@@ -229,12 +229,14 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
 ### Adding a bot
 - **US-C16.** As a visitor, when I click **Add bot anonymously**, I am asked "Enter invite link:".
-- **US-C17.** As a visitor, when I enter the bot's short link there, `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, its key 32 bytes in base64url, or its full address, `https://simplex.chat/contact#/?v=2-7&smp=smp%3A%2F%2F…`, I am told:
+- **US-C17.** As a visitor, when I enter the bot's short link there, `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, its key 32 bytes in base64url, or that link with the bot's own server's other hosts, port and certificate, `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0?h=abcdefghijklmnop.onion&p=5223&c=<fingerprint>`, or its full address, `https://simplex.chat/contact#/?v=2-7&smp=smp%3A%2F%2F…`, I am told:
 
   > The bot was submitted and will appear after it has been moderated and approved.
 
   It is not listed until the maintainer approves it (US-C22).
-- **US-C18.** As a visitor, when I enter a bot's short link with anything after its key, such as the certificate of a bot's own server, `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0?c=…`, I am told "URL has invalid format. Invalid contact data.", and nothing is added.
+- **US-C18.** As a visitor, when I enter a bot's short link whose host, port or certificate after its key cannot be read, I am told "URL has invalid format. Invalid contact data.", and nothing is added:
+  - a host `h`, port `p` or certificate fingerprint `c` that cannot be read, such as `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0?c=abc`;
+  - a port in the link's host part, `https://smp.example.com:5223/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`.
 - **US-C19.** As a visitor, when I enter an address the catalog has already, I am told:
 
   > The bot was submitted and will appear after it has been moderated and approved.
@@ -244,7 +246,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - not a link at all: "Invalid URL format";
   - not HTTPS, `http://smp.example.com/a#…`: "URL has invalid format. Schema must be HTTPS";
   - a group's link, or a link to anything but a contact, `https://smp.example.com/g#…`: "URL is not a bot address";
-  - on `localhost`: "Hostname is not allowed";
+  - on `localhost`, or naming `localhost` among its hosts: "Hostname is not allowed";
   - a short link whose key is not 32 bytes, or a full address without its SMP server: "URL has invalid format. Invalid contact data."
 - **US-C21.** As a visitor, when I cancel the question, or enter nothing, nothing happens.
 
