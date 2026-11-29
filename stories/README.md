@@ -229,14 +229,30 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
 ### Adding a bot
 - **US-C16.** As a visitor, when I click **Add bot anonymously**, I am asked "Enter invite link:".
-- **US-C17.** As a visitor, when I enter the bot's short link there, `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, its key 32 bytes in base64url, or that link with the bot's own server's other hosts, port and certificate, `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0?h=abcdefghijklmnop.onion&p=5223&c=<fingerprint>`, or its full address, `https://simplex.chat/contact#/?v=2-7&smp=smp%3A%2F%2F…`, I am told:
+- **US-C17.** As a visitor, when I enter a bot's address there, a short link or a full address in one of the forms below, I am told:
 
   > The bot was submitted and will appear after it has been moderated and approved.
 
   It is not listed until the maintainer approves it (US-C22).
-- **US-C18.** As a visitor, when I enter a bot's short link whose host, port or certificate after its key cannot be read, I am told "URL has invalid format. Invalid contact data.", and nothing is added:
-  - a host `h`, port `p` or certificate fingerprint `c` that cannot be read, such as `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0?c=abc`;
-  - a port in the link's host part, `https://smp.example.com:5223/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`.
+
+  A short link has this form, its parts in `[ ]` optional:
+
+  `https://<host>/a#<key>[?h=<host>[,<host>…]&p=<port>&c=<fingerprint>]`
+
+  - **Scheme:** `https`.
+  - **Host:** the public host name or IP address of the bot's SMP server, without a port; the port goes in `p`. `localhost` is refused (US-C20).
+  - **Path:** `/a`, and nothing after it.
+  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, and only these are read:
+    - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not;
+    - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
+    - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
+  - Any other parameter is not read.
+
+  A full address has this form, `https://simplex.chat/contact#/?v=2-7&smp=<smp address>`, its `smp` parameter an `smp:` address of the bot's SMP server.
+- **US-C18.** As a visitor, when I enter a bot's address with a part that cannot be read, I am told "URL has invalid format. Invalid contact data.", and nothing is added, the parts refused being:
+  - a port in the host, `https://smp.example.com:5223/a#…`, or a query before the `#`, `https://smp.example.com/a?p=5223#…`;
+  - a key or a `c` that is not 32 bytes in base64url, a `p` that is not digits at most 65535, or an `h` with a host that cannot be read;
+  - a full address without its `smp` parameter, or whose `smp` is not an `smp:` address.
 - **US-C19.** As a visitor, when I enter an address the catalog has already, I am told:
 
   > The bot was submitted and will appear after it has been moderated and approved.
@@ -246,8 +262,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - not a link at all: "Invalid URL format";
   - not HTTPS, `http://smp.example.com/a#…`: "URL has invalid format. Schema must be HTTPS";
   - a group's link, or a link to anything but a contact, `https://smp.example.com/g#…`: "URL is not a bot address";
-  - on `localhost`, or naming `localhost` among its hosts: "Hostname is not allowed";
-  - a short link whose key is not 32 bytes, or a full address without its SMP server: "URL has invalid format. Invalid contact data."
+  - on `localhost`: "Hostname is not allowed".
 - **US-C21.** As a visitor, when I cancel the question, or enter nothing, nothing happens.
 
 ### Approval and checks
@@ -300,22 +315,37 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
 ### Adding a relay
 - **US-D17.** As a visitor, when I click **Add relay anonymously**, I am asked "Enter relay URI:".
-- **US-D18.** As a visitor, when I enter the relay's address there, `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ`, or one that names its server's other hosts, port and certificate, `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ?h=abcdefghijklmnop.onion&p=5223&c=<fingerprint>`, I am told:
+- **US-D18.** As a visitor, when I enter a relay's short link there, in the form below, I am told:
 
   > The relay is added to the database. If the relay is available, it will soon appear in the table for everyone.
 
   It is listed once a check has reached it (US-D22).
+
+  A short link has this form, its parts in `[ ]` optional:
+
+  `https://<host>/r[/]#<key>[?h=<host>[,<host>…]&p=<port>&c=<fingerprint>]`
+
+  - **Scheme:** `https`.
+  - **Host:** the public host name or IP address of the relay's SMP server, without a port; the port goes in `p`. `localhost` is refused (US-D20).
+  - **Path:** `/r`, or `/r/`, and nothing after it.
+  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, and only these are read:
+    - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not; `localhost` among them is refused;
+    - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
+    - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
+  - Any other parameter is not read.
 - **US-D19.** As a visitor, when I enter an address the catalog has already, I am told:
 
   > The relay is added to the database. If the relay is available, it will soon appear in the table for everyone.
 
   and nothing changes.
-- **US-D20.** As a visitor, when I enter an address that is not a relay's, I am told why, and nothing is added:
+- **US-D20.** As a visitor, when I enter an address that is not a relay's short link, I am told why, and nothing is added:
   - not a link at all: "Invalid URL format";
   - not HTTPS: "URL has invalid format. Schema must be HTTPS";
-  - a link to anything but a relay, `https://smp.example.com/a#…`: "URL is not a relay address";
+  - a path other than `/r` or `/r/`, `https://smp.example.com/a#…`: "URL is not a relay address";
   - on `localhost`, or naming `localhost` among its hosts: "Hostname is not allowed";
-  - a key that is not 32 bytes in base64url, a port in the link's host part, a host, port or certificate that cannot be read: "URL has invalid format. Invalid contact data."
+  - a part that cannot be read: "URL has invalid format. Invalid contact data.", the parts refused being:
+    - a port in the host, `https://smp.example.com:5223/r#…`, or a query before the `#`, `https://smp.example.com/r?p=5223#…`;
+    - a key or a `c` that is not 32 bytes in base64url, a `p` that is not digits at most 65535, or an `h` with a host that cannot be read.
 - **US-D21.** As a visitor, when I cancel the question, or enter nothing, nothing happens.
 
 ### Checks
