@@ -227,7 +227,9 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 - **US-C11.** As a visitor, when I click a page's button under the cards, or **← Previous page** or **Next page →**, the cards are that page's, and the page goes into the address.
 
   Under the cards are a button for each page, the current one marked, and **← Previous page** and **Next page →**, each shown when there is a page that way.
-- **US-C11b.** As a visitor, when I open a link to `/#/bots` with a page after the last one its filter finds (`/#/bots?filterStatus=true&pageNumber=2` when 10 bots are online and a page holds 12), I see the cards of the last page, its button marked, and the page in the address is that last page.
+- **US-C11b.** As a visitor, when I open a link to `/#/bots` whose page number is past the last page of the bots it finds, I see the last page: its cards, its button marked, and its number in the address.
+
+  For example, when 10 bots are online and a page holds 12, `/#/bots?filterStatus=true&pageNumber=2` shows the only page there is, and the address becomes `/#/bots?filterStatus=true&pageNumber=1`.
 
 ### A bot's page
 - **US-C12.** As a visitor, when I open a bot's page, `/#/bots/<id>`, I see:
