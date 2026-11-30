@@ -172,14 +172,26 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
 ### Adding a server
 - **US-B43.** As a visitor, when I click **Add server anonymously**, I am asked "Enter SMP or XFTP server URI:".
-- **US-B44.** As a visitor, when I enter `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` there, I am told:
+- **US-B44.** As a visitor, when I enter a SMP or XFTP server's address there, in the form below, I am told:
 
   > The server is added to the database. If the server is available, it will soon appear in the table for everyone.
 
   and the server is in the table at once, *Unknown* until its first check (US-B48); it shows under **Status** *Any*, not under the *Active* of a first visit.
+
+  An address is a URL with:
+
+  - **Scheme:** `smp` for a SMP server, `xftp` for a XFTP server, in lower case.
+  - **Username:** the server certificate's fingerprint, 32 bytes in base64url, which is the server's identity, and, optionally, after a `:`, the server's password, printable ASCII without whitespace, `@`, `:` or `/`.
+  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host, and optionally, after a `:`, a port, digits only, at most 65535.
+  - **Forbidden hosts:** `localhost`, and the loopback, private and link-local addresses: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`. None of the hosts may be one (US-B47).
+  - **Path, query and fragment:** none.
+
+  For example `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, or `xftp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com:443`.
 - **US-B45.** As a visitor, when I enter an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity.
 - **US-B46.** As a visitor, when I enter an address the catalog has already, I am told the same, and nothing changes.
-- **US-B47.** As a visitor, when I enter an address that is not a SMP or XFTP server's, `https://smp.example.com`, or one without its identity, `smp://smp.example.com`, I am told "Invalid URI format", and nothing is added.
+- **US-B47.** As a visitor, when I enter an address that is not a SMP or XFTP server's address, I am told why, and nothing is added:
+  - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
+  - on a forbidden host, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@localhost` or `…@192.168.0.5`, or naming one among its hosts, `…@smp.example.com,10.0.0.1`: "Hostname is not allowed".
 - **US-B54.** As a visitor, when I cancel the question, or enter nothing, nothing happens.
 
 ### Checks
