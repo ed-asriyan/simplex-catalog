@@ -85,7 +85,7 @@ function waitForLog(service: string, pattern: RegExp): string {
 }
 
 /** The services of the local Supabase the catalog does not use. */
-const UNUSED = ['studio', 'imgproxy', 'inbucket', 'logflare', 'vector', 'supavisor', 'postgres-meta'];
+const UNUSED = ['studio', 'imgproxy', 'mailpit', 'logflare', 'vector', 'supavisor', 'postgres-meta'];
 
 /** Starts the stack from an empty database; returns what the tests need of it. */
 export function start(): State {
