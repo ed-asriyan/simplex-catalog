@@ -238,7 +238,8 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   A short link is a URL with:
 
   - **Scheme:** `https`.
-  - **Host:** the public host name or IP address of the bot's SMP server. `localhost` is refused (US-C20).
+  - **Host:** the public host name or IP address of the bot's SMP server, other than a forbidden host.
+  - **Forbidden hosts:** `localhost`, and the loopback, private and link-local addresses: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`. Neither the host nor any host of `h` may be one (US-C20).
   - **Port:** none; the server's port is the parameter `p`.
   - **Path:** `/a`, and nothing after it.
   - **Query:** none; the parameters below are in the fragment.
@@ -262,7 +263,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - not a link at all: "Invalid URL format";
   - not HTTPS, `http://smp.example.com/a#…`: "URL has invalid format. Schema must be HTTPS";
   - a group's link, or a link to anything but a contact, `https://smp.example.com/g#…`: "URL is not a bot address";
-  - on `localhost`: "Hostname is not allowed".
+  - on a forbidden host, `https://localhost/a#…` or `https://192.168.0.5/a#…`: "Hostname is not allowed".
 - **US-C21.** As a visitor, when I cancel the question, or enter nothing, nothing happens.
 
 ### Approval and checks
@@ -324,12 +325,13 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   A short link is a URL with:
 
   - **Scheme:** `https`.
-  - **Host:** the public host name or IP address of the relay's SMP server. `localhost` is refused (US-D20).
+  - **Host:** the public host name or IP address of the relay's SMP server, other than a forbidden host.
+  - **Forbidden hosts:** `localhost`, and the loopback, private and link-local addresses: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`. Neither the host nor any host of `h` may be one (US-D20).
   - **Port:** none; the server's port is the parameter `p`.
   - **Path:** `/r`, or `/r/`, and nothing after it.
   - **Query:** none; the parameters below are in the fragment.
   - **Fragment:** the key, 32 bytes in base64url, and then, after a `?`, parameters separated by `&`, in any order, each optional, and only these are read:
-    - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not; `localhost` among them is refused;
+    - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not;
     - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
     - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
   - Any other parameter is not read.
@@ -342,7 +344,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - not a link at all: "Invalid URL format";
   - not HTTPS: "URL has invalid format. Schema must be HTTPS";
   - a path other than `/r` or `/r/`, `https://smp.example.com/a#…`: "URL is not a relay address";
-  - on `localhost`, or naming `localhost` among its hosts: "Hostname is not allowed";
+  - on a forbidden host, `https://localhost/r#…` or `https://192.168.0.5/r#…`, or naming one among its hosts, `…#<key>?h=10.0.0.1`: "Hostname is not allowed";
   - a part that cannot be read: "URL has invalid format. Invalid contact data.", the parts refused being:
     - a port in the host, `https://smp.example.com:5223/r#…`, or a query before the `#`, `https://smp.example.com/r?p=5223#…`;
     - a key or a `c` that is not 32 bytes in base64url, a `p` that is not a number up to 65535, or an `h` with a host that cannot be read.
