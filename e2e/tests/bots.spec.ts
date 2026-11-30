@@ -389,8 +389,8 @@ test('a bot\'s short link, with the hosts, port and certificate of its server or
     `${shortLink()}?c=${fingerprint()}&p=5223&h=smp2.e2e.test`,
     // a parameter that is not read does not matter
     `${shortLink()}?p=5223&other=1`,
-    // a public address next to the private ones
-    `https://172.32.0.1/a#${fingerprint()}`,
+    // public addresses next to the private ranges, on both sides
+    ...['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'].map((host) => `https://${host}/a#${fingerprint()}`),
     full,
   ];
   for (const address of addresses) {
@@ -442,11 +442,13 @@ test('an address that is not a bot\'s is refused with the reason, and nothing is
   const key = randomBytes(32).toString('base64url');
   const refused: [string, string][] = [
     ['smp.e2e.test/a', 'Invalid URL format'],
+    ['1001', 'Invalid URL format'],
+    ['just some words', 'Invalid URL format'],
     [`http://smp.e2e.test/a#${key}`, 'URL has invalid format. Schema must be HTTPS'],
     [`https://smp.e2e.test/g#${key}`, 'URL is not a bot address'],
     [`https://simplex.chat/contact#/?data=${encodeURIComponent(JSON.stringify({ groupLinkId: 'abc' }))}&smp=${encodeURIComponent('smp://a@b.c')}`, 'URL is not a bot address'],
     // the forbidden hosts: localhost, loopback, private and link-local addresses, as the link's host and among its `h`
-    ...['localhost', '127.0.0.1', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]'].map(
+    ...['localhost', 'LOCALHOST', '127.0.0.1', '127.255.255.254', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]'].map(
       (host): [string, string] => [`https://${host}/a#${key}`, 'Hostname is not allowed'],
     ),
     ...['localhost', '127.0.0.1', '10.0.0.1', '192.168.0.5', '[::1]'].map(

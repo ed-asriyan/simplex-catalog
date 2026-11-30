@@ -915,8 +915,10 @@ test('a SMP or XFTP address is added in every form: with a port, a password, sev
     [`smp://${fingerprint()}@${c}:5223,${d}:443`, [c, d]],
     [`smp://${fingerprint()}@203.0.113.7`, ['203.0.113.7']],
     [`smp://${fingerprint()}@[2001:db8::1]:5223`, ['2001:db8::1']],
-    // a public address next to the private ones
-    [`smp://${fingerprint()}@172.32.0.1`, ['172.32.0.1']],
+    // public addresses next to the private ranges, on both sides
+    ...['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'].map(
+      (host): [string, string[]] => [`smp://${fingerprint()}@${host}`, [host]],
+    ),
     // the fingerprint as a server prints it, with its padding
     [`smp://${fingerprint()}=@${e}`, [e]],
   ];
@@ -964,6 +966,7 @@ test('an address that is not a SMP or XFTP server\'s address is refused with the
     ['https://smp.example.com', 'Invalid URI format'],
     ['smp://smp.example.com', 'Invalid URI format'],
     ['not an address', 'Invalid URI format'],
+    ['1001', 'Invalid URI format'],
     [`ftp://${id}@${host}`, 'Invalid URI format'],
     [`smp://${randomBytes(20).toString('base64url')}@${host}`, 'Invalid URI format'],
     [`smp://${id}@${host}:99999`, 'Invalid URI format'],
@@ -972,7 +975,7 @@ test('an address that is not a SMP or XFTP server\'s address is refused with the
     [`smp://${id}@${host}?x=1`, 'Invalid URI format'],
     [`smp://${id}@${host}#x`, 'Invalid URI format'],
     // the forbidden hosts: localhost, loopback, private and link-local addresses, alone, with a port, and among others
-    ...['localhost', 'localhost:5223', '127.0.0.1', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]:5223'].map(
+    ...['localhost', 'LOCALHOST', 'localhost:5223', '127.0.0.1', '127.255.255.254', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]:5223'].map(
       (forbidden): [string, string] => [`smp://${id}@${forbidden}`, 'Hostname is not allowed'],
     ),
     [`xftp://${id}@${host},10.0.0.1`, 'Hostname is not allowed'],

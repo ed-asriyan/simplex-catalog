@@ -362,8 +362,8 @@ test('a relay\'s short link is added, with the hosts, port and certificate of it
     `${unreachable()}?c=${fingerprint()}&p=5223&h=smp2.e2e.test`,
     // a parameter that is not read does not matter
     `${unreachable()}?p=5223&other=1`,
-    // a public address next to the private ones
-    `https://172.32.0.1/r#${fingerprint()}`,
+    // public addresses next to the private ranges, on both sides
+    ...['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'].map((host) => `https://${host}/r#${fingerprint()}`),
   ];
   for (const address of addresses) {
     expect((await add(page, ADD, address)).told, address).toBe(ADDED);
@@ -390,11 +390,13 @@ test('an address that is not a relay\'s short link is refused with the reason, a
   const fp = randomBytes(32).toString('base64url');
   const refused: [string, string][] = [
     ['smp.e2e.test/r', 'Invalid URL format'],
+    ['1001', 'Invalid URL format'],
+    ['just some words', 'Invalid URL format'],
     [`http://smp.e2e.test/r#${key}`, 'URL has invalid format. Schema must be HTTPS'],
     [`https://smp.e2e.test/a#${key}`, 'URL is not a relay address'],
     [`https://smp.e2e.test/r/x#${key}`, 'URL is not a relay address'],
     // the forbidden hosts: localhost, loopback, private and link-local addresses, as the link's host and among its `h`
-    ...['localhost', '127.0.0.1', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]'].map(
+    ...['localhost', 'LOCALHOST', '127.0.0.1', '127.255.255.254', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]'].map(
       (host): [string, string] => [`https://${host}/r#${key}`, 'Hostname is not allowed'],
     ),
     ...['localhost', '127.0.0.1', '10.0.0.1', '192.168.0.5', '[::1]'].map(
