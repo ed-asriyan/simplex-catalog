@@ -8,9 +8,9 @@ import type { Protocol, Result } from './types.ts';
  * an error with the database's message when it could not.
  */
 export interface ServerStore {
-  /** The id of the identity. */
+  /** The id of the identity: a certificate fingerprint, without any password (US-B44). */
   identity(identity: string): Promise<Result<string>>;
-  /** The id of the host. */
+  /** The id of the host, as the address names it: a name, an IPv4 address or an IPv6 address in brackets, and its port when it has one (US-B44). */
   host(host: string): Promise<Result<string>>;
   /** Stores the server of that protocol, host and identity. */
   server(protocol: Protocol, hostId: string, identityId: string): Promise<Result<void>>;
