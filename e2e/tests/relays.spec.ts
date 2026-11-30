@@ -346,14 +346,29 @@ test('Add relay anonymously asks for the relay\'s address', async ({ page }) => 
 });
 
 // US-D18
-test('a relay\'s address is added, with or without the hosts, port and certificate of its server', async ({ page }) => {
+test('a relay\'s short link is added, with the hosts, port and certificate of its server or without', async ({ page }) => {
   await relaysPage(page);
-  const plain = unreachable();
-  expect((await add(page, ADD, plain)).told).toBe(ADDED);
-  expect(await relayAdded(plain)).toBe(true);
-  const named = `${unreachable()}?h=abcdefghijklmnop.onion&p=5223&c=${randomBytes(32).toString('base64url')}`;
-  expect((await add(page, ADD, named)).told).toBe(ADDED);
-  expect(await relayAdded(named)).toBe(true);
+  const fingerprint = () => randomBytes(32).toString('base64url');
+  const addresses = [
+    unreachable(),
+    // a trailing slash of the path
+    `https://smp.e2e.test/r/#${fingerprint()}`,
+    // all three parameters, several hosts of every kind
+    `${unreachable()}?h=abcdefghijklmnop.onion,203.0.113.7,[2001:db8::1]&p=5223&c=${fingerprint()}`,
+    // each alone, and in another order
+    `${unreachable()}?h=smp2.e2e.test`,
+    `${unreachable()}?p=5223`,
+    `${unreachable()}?c=${fingerprint()}`,
+    `${unreachable()}?c=${fingerprint()}&p=5223&h=smp2.e2e.test`,
+    // a parameter that is not read does not matter
+    `${unreachable()}?p=5223&other=1`,
+    // a public address next to the private ones
+    `https://172.32.0.1/r#${fingerprint()}`,
+  ];
+  for (const address of addresses) {
+    expect((await add(page, ADD, address)).told, address).toBe(ADDED);
+    expect(await relayAdded(address), address).toBe(true);
+  }
   // Not listed: nobody has answered for it yet (US-D22).
   await relaysPage(page, 'filterStatus=any&filterUrl=abcdefghijklmnop');
   await expect(page.getByText('No relays found.')).toBeVisible();
@@ -369,7 +384,7 @@ test('an address the catalog has already is accepted the same way, and nothing c
 });
 
 // US-D20
-test('an address that is not a relay\'s is refused with the reason, and nothing is added', async ({ page }) => {
+test('an address that is not a relay\'s short link is refused with the reason, and nothing is added', async ({ page }) => {
   await relaysPage(page);
   const key = randomBytes(32).toString('base64url');
   const fp = randomBytes(32).toString('base64url');
@@ -377,11 +392,21 @@ test('an address that is not a relay\'s is refused with the reason, and nothing 
     ['smp.e2e.test/r', 'Invalid URL format'],
     [`http://smp.e2e.test/r#${key}`, 'URL has invalid format. Schema must be HTTPS'],
     [`https://smp.e2e.test/a#${key}`, 'URL is not a relay address'],
-    [`https://localhost/r#${key}`, 'Hostname is not allowed'],
-    [`https://smp.e2e.test/r#${key}?h=localhost`, 'Hostname is not allowed'],
+    [`https://smp.e2e.test/r/x#${key}`, 'URL is not a relay address'],
+    // the forbidden hosts: localhost, loopback, private and link-local addresses, as the link's host and among its `h`
+    ...['localhost', '127.0.0.1', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]'].map(
+      (host): [string, string] => [`https://${host}/r#${key}`, 'Hostname is not allowed'],
+    ),
+    ...['localhost', '127.0.0.1', '10.0.0.1', '192.168.0.5', '[::1]'].map(
+      (host): [string, string] => [`https://smp.e2e.test/r#${key}?h=${host}`, 'Hostname is not allowed'],
+    ),
+    [`https://smp.e2e.test/r#${key}?h=smp2.e2e.test,192.168.0.5&p=5223`, 'Hostname is not allowed'],
     [`https://smp.e2e.test/r#${randomBytes(20).toString('base64url')}`, 'URL has invalid format. Invalid contact data.'],
+    ['https://smp.e2e.test/r', 'URL has invalid format. Invalid contact data.'],
     [`https://smp.e2e.test:5223/r#${key}`, 'URL has invalid format. Invalid contact data.'],
+    [`https://smp.e2e.test/r?p=5223#${key}`, 'URL has invalid format. Invalid contact data.'],
     [`https://smp.e2e.test/r#${key}?p=99999`, 'URL has invalid format. Invalid contact data.'],
+    [`https://smp.e2e.test/r#${key}?p=abc`, 'URL has invalid format. Invalid contact data.'],
     [`https://smp.e2e.test/r#${key}?c=${randomBytes(10).toString('base64url')}`, 'URL has invalid format. Invalid contact data.'],
     [`https://smp.e2e.test/r#${key}?h=a;b&c=${fp}`, 'URL has invalid format. Invalid contact data.'],
   ];
