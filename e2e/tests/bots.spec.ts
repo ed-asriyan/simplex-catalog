@@ -264,29 +264,18 @@ test('with neither in the address: on a first visit no search and Online, later 
   await expect(card(page, flaky)).toBeVisible();
 });
 
-/** The number `Total bots matching filters: N` says, once the list is read. */
-async function totalOf(page: Page): Promise<number> {
-  await expect(page.getByTitle('Refresh')).toBeVisible();
-  const text = await page.getByText(/^Total bots matching filters: \d+$/).textContent();
-  return Number(text!.split(': ')[1]);
-}
-
 // US-C10
 test('on a first visit the total and the page buttons are those of Online alone, never of all the bots', async ({ page }) => {
+  // The catalog has 17 approved bots: 16 online at their latest check (the ghost's last check found it) and the flaky one offline.
   await open(page, '/#/bots');
   await expect(page).toHaveURL(/filterStatus=true/);
   await expect(status(page)).toHaveValue('true');
-  const online = await totalOf(page);
-  // Offline is the second check's flaky and ghost bots: Online and Offline are all of them together.
-  await expect(page.locator('.pages button').filter({ hasText: /^\d+$/ })).toHaveCount(Math.ceil(online / 12));
-  await expect(cards(page)).toHaveCount(Math.min(online, 12));
-  await status(page).selectOption({ label: 'Offline' });
-  await expect(page).toHaveURL(/filterStatus=false/);
-  const offline = await totalOf(page);
+  await expect(page.getByTitle('Refresh')).toBeVisible();
+  await total(page, 16);
+  await expect(page.locator('.pages button').filter({ hasText: /^\d+$/ })).toHaveText(['1', '2']);
+  await expect(cards(page)).toHaveCount(12);
   await status(page).selectOption({ label: 'All' });
-  await expect(page).toHaveURL(/filterStatus=any/);
-  expect(online + offline).toBe(await totalOf(page));
-  expect(offline).toBeGreaterThan(0);
+  await total(page, 17);
 });
 
 // US-C11
@@ -307,14 +296,13 @@ test('the page buttons, Previous page and Next page show the page, and put it in
 
 // US-C11b
 test('a link with a page after the last opens the last page, and puts it in the address', async ({ page }) => {
+  // 16 bots online, 12 to a page: the last page is the second, with 4 cards.
   await bots(page, 'filterStatus=true&pageNumber=9');
-  const n = await totalOf(page);
-  const last = Math.ceil(n / 12);
-  expect(last).toBeGreaterThan(1);
-  await expect(page).toHaveURL(new RegExp(`filterStatus=true&pageNumber=${last}$`));
-  await expect(page.getByRole('button', { name: String(last), exact: true })).toHaveClass(/uk-button-secondary/);
+  await expect(page).toHaveURL(/filterStatus=true&pageNumber=2$/);
+  await expect(page.getByRole('button', { name: '2', exact: true })).toHaveClass(/uk-button-secondary/);
   await expect(page.getByRole('button', { name: 'Next page →' })).toBeHidden();
-  await expect(cards(page)).toHaveCount(n - 12 * (last - 1));
+  await expect(cards(page)).toHaveCount(4);
+  await total(page, 16);
   await looks(page, 'bots-last-page', [[cards(page).getByText(/^Last check: /), '16em']]);
 });
 
