@@ -114,3 +114,80 @@ Deno.test('add-relay: a store that fails is a 500 with status 3 and its message'
   store.failWith = 'database down';
   assertEquals(await logic.add({ url: SHORT }), { http: 500, body: { status: 3, error: 'database down' } });
 });
+
+// The addresses next to the forbidden ranges, which are public.
+const PUBLIC_HOSTS = ['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'];
+const FORBIDDEN_HOSTS = [
+  'localhost', 'LOCALHOST', '127.0.0.1', '127.255.255.254', '10.0.0.1', '10.255.255.255', '172.16.0.1', '172.31.255.254',
+  '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fd12:3456::1]', '[fe80::1]',
+];
+const NOT_ALLOWED = refused(4, 'Hostname is not allowed');
+
+// US-D18
+Deno.test('add-relay: a short link with a trailing slash, and its parameters in any order and each alone, is stored as given', async () => {
+  const urls = [
+    `https://smp.example.com/r/#${KEY}`,
+    `${SHORT}?h=abcdefghijklmnop.onion,203.0.113.7,[2001:db8::1]&p=5223&c=${FINGERPRINT}`,
+    `${SHORT}?h=smp2.example.com`,
+    `${SHORT}?p=5223`,
+    `${SHORT}?c=${FINGERPRINT}`,
+    `${SHORT}?c=${FINGERPRINT}&p=5223&h=smp2.example.com`,
+    `${SHORT}?p=5223&other=1`,
+  ];
+  for (const url of urls) {
+    const { store, logic } = setup();
+    assertEquals(await logic.add({ url }), { http: 204 }, url);
+    assertEquals(store.urls, [url]);
+  }
+});
+
+// US-D18
+Deno.test('add-relay: a public address next to the private ranges is stored', async () => {
+  for (const host of PUBLIC_HOSTS) {
+    const { store, logic } = setup();
+    const url = `https://${host}/r#${KEY}`;
+    assertEquals(await logic.add({ url }), { http: 204 }, host);
+    assertEquals(store.urls, [url]);
+  }
+});
+
+// US-D20
+Deno.test('add-relay: a path below /r is a 400 with status 3', async () => {
+  const { store, logic } = setup();
+  assertEquals(await logic.add({ url: `https://smp.example.com/r/x#${KEY}` }), NOT_RELAY);
+  assertEquals(store.urls, []);
+});
+
+// US-D20
+Deno.test('add-relay: a port in the host, or a query before the fragment, is a 400 with status 6', async () => {
+  const { store, logic } = setup();
+  assertEquals(await logic.add({ url: `https://smp.example.com:5223/r#${KEY}` }), CONTACT);
+  assertEquals(await logic.add({ url: `https://smp.example.com/r?p=5223#${KEY}` }), CONTACT);
+  assertEquals(store.urls, []);
+});
+
+// US-D20
+Deno.test('add-relay: a certificate that is not 32 bytes, a port that is not a number up to 65535, or a host that cannot be read is a 400 with status 6', async () => {
+  const { store, logic } = setup();
+  const urls = [
+    `${SHORT}?c=abc`,
+    `${SHORT}?c=`,
+    `${SHORT}?p=65536`,
+    `${SHORT}?p=`,
+    `${SHORT}?h=a;b&c=${FINGERPRINT}`,
+    `${SHORT}?h=smp2.example.com,a b`,
+  ];
+  for (const url of urls) assertEquals(await logic.add({ url }), CONTACT, url);
+  assertEquals(store.urls, []);
+});
+
+// US-D20
+Deno.test('add-relay: a forbidden host, as the link\'s host or among its hosts, is a 400 with status 4', async () => {
+  const { store, logic } = setup();
+  for (const host of FORBIDDEN_HOSTS) {
+    assertEquals(await logic.add({ url: `https://${host}/r#${KEY}` }), NOT_ALLOWED, host);
+    assertEquals(await logic.add({ url: `${SHORT}?h=${host}` }), NOT_ALLOWED, `h=${host}`);
+  }
+  assertEquals(await logic.add({ url: `${SHORT}?h=smp2.example.com,192.168.0.5&p=5223` }), NOT_ALLOWED);
+  assertEquals(store.urls, []);
+});

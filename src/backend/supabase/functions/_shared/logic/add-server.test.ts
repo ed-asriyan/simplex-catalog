@@ -4,6 +4,7 @@ import type { Answer, Protocol, Result } from '../ports/types.ts';
 import { AddServerLogic } from './add-server.ts';
 
 const KEY = '64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E';
+const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** In-memory server store: rows are found before they are inserted; `failOn` makes one step fail. */
 class FakeServerStore implements ServerStore {
@@ -114,4 +115,86 @@ Deno.test('add-server: a store that fails is a 500 with its status and message',
     );
     assertEquals(store.servers, []);
   }
+});
+
+// The addresses next to the forbidden ranges, which are public.
+const PUBLIC_HOSTS = ['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'];
+const FORBIDDEN_HOSTS = [
+  'localhost', 'LOCALHOST', 'localhost:5223', '127.0.0.1', '127.255.255.254', '10.0.0.1', '10.255.255.255', '172.16.0.1',
+  '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fd12:3456::1]', '[fe80::1]:5223',
+];
+const NOT_ALLOWED: Answer = { http: 400, body: { status: 4, error: 'Hostname is not allowed' } };
+
+// US-B44
+Deno.test('add-server: a password in the address is not kept, only the fingerprint is the identity', async () => {
+  const { store, logic } = setup();
+  assertEquals(await logic.add({ uri: `smp://${KEY}:pa55w0rd!@smp.example.com` }), { http: 204 });
+  assertEquals(store.servers, [{ protocol: 1, host: 'smp.example.com', identity: KEY }]);
+  assertEquals([...store.identities.keys()], [KEY]);
+});
+
+// US-B44
+Deno.test('add-server: hosts with ports, an IPv4 address and an IPv6 address in brackets are stored as the address names them', async () => {
+  const { store, logic } = setup();
+  assertEquals(await logic.add({ uri: `smp://${KEY}@smp.example.com:5223,smp2.example.com:443` }), { http: 204 });
+  assertEquals(await logic.add({ uri: `xftp://${KEY}@203.0.113.7` }), { http: 204 });
+  assertEquals(await logic.add({ uri: `smp://${KEY}@[2001:db8::1]:5223` }), { http: 204 });
+  assertEquals(store.servers.map((s) => [s.protocol, s.host]), [
+    [1, 'smp.example.com:5223'],
+    [1, 'smp2.example.com:443'],
+    [2, '203.0.113.7'],
+    [1, '[2001:db8::1]:5223'],
+  ]);
+});
+
+// US-B44
+Deno.test('add-server: a fingerprint with its padding is accepted', async () => {
+  const { store, logic } = setup();
+  assertEquals(await logic.add({ uri: `smp://${KEY}=@smp.example.com` }), { http: 204 });
+  assertEquals(store.servers.length, 1);
+});
+
+// US-B44
+Deno.test('add-server: a public address next to the private ranges is stored', async () => {
+  for (const host of PUBLIC_HOSTS) {
+    const { store, logic } = setup();
+    assertEquals(await logic.add({ uri: `smp://${KEY}@${host}` }), { http: 204 }, host);
+    assertEquals(store.servers, [{ protocol: 1, host, identity: KEY }]);
+  }
+});
+
+// US-B47
+Deno.test('add-server: an address not of the form of a SMP or XFTP server\'s is a 400 with status 1', async () => {
+  const { store, logic } = setup();
+  const uris = [
+    '1001',
+    `SMP://${KEY}@smp.example.com`,
+    `ftp://${KEY}@smp.example.com`,
+    `smp://${b64url(new Uint8Array(20))}@smp.example.com`,
+    `smp://@smp.example.com`,
+    `smp://${KEY}@`,
+    `smp://${KEY}@smp.example.com:99999`,
+    `smp://${KEY}@smp.example.com:`,
+    `smp://${KEY}@a;b`,
+    `smp://${KEY}@smp.example.com,`,
+    `smp://${KEY}@smp.example.com/path`,
+    `smp://${KEY}@smp.example.com?x=1`,
+    `smp://${KEY}@smp.example.com#x`,
+    `smp://${KEY}:pa ss@smp.example.com`,
+    `smp://${KEY}:pa/ss@smp.example.com`,
+  ];
+  for (const uri of uris) assertEquals(await logic.add({ uri }), invalid, uri);
+  assertEquals(store.servers, []);
+});
+
+// US-B47
+Deno.test('add-server: a forbidden host, alone or among others, is a 400 with status 4 and stores none of the hosts', async () => {
+  const { store, logic } = setup();
+  for (const host of FORBIDDEN_HOSTS) {
+    assertEquals(await logic.add({ uri: `smp://${KEY}@${host}` }), NOT_ALLOWED, host);
+    assertEquals(await logic.add({ uri: `xftp://${KEY}@smp.example.com,${host}` }), NOT_ALLOWED, `after ${host}`);
+  }
+  assertEquals(store.servers, []);
+  assertEquals(store.hosts.size, 0);
+  assertEquals(store.identities.size, 0);
 });
