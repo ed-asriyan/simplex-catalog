@@ -2,9 +2,11 @@
 // (US-C16…US-C21). A bot is stored by the address as given, not approved; one already stored is the store's
 // error, which the visitor reads as it is.
 //
-// A bot's address is a short link (`/a#<32-byte key>`) or a full address (`/contact`, with the bot's SMP server in
-// the fragment's `smp`). A group's link is the same full address with a `groupLinkId` in its `data`, and is not a
-// bot's. The host is checked before the path, so `localhost` is refused whatever it points to.
+// A bot's address is a short link (`/a#<32-byte key>`, which may go on with the hosts, port and certificate of its
+// server, `short-link.ts`) or a full address (`/contact`, with the bot's SMP server in the fragment's `smp`). A group's
+// link is the same full address with a `groupLinkId` in its `data`, and is not a bot's. A short link is read first, so
+// what is unreadable in it is refused before its hosts are; any other address has its host checked before its path, so
+// a forbidden host is refused whatever it points to.
 
 import type { AddBot } from '../ports/inbound.ts';
 import type { BotStore } from '../ports/outbound.ts';
@@ -21,19 +23,7 @@ import {
   notStored,
   parseUrl,
 } from './address.ts';
-
-const INVITATION_CODE_LENGTH = 32;
-
-/** The bytes of a base64url text, or null when it is not one. */
-const decodeBase64Url = (input: string): Uint8Array | null => {
-  let base64 = input.replace(/-/g, '+').replace(/_/g, '/');
-  while (base64.length % 4) base64 += '=';
-  try {
-    return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  } catch {
-    return null;
-  }
-};
+import { parseShortLink } from './short-link.ts';
 
 const parseJson = (input: string): unknown => {
   try {
@@ -49,11 +39,13 @@ const isGroupLink = (data: string): boolean =>
 /** The answer that refuses the URL, or null when it is a bot's. */
 const refusalOf = (url: URL): Answer | null => {
   if (url.protocol !== 'https:') return notHttps();
-  if (isBannedHost(url.hostname)) return hostNotAllowed();
 
   if (url.pathname === '/a') {
-    return decodeBase64Url(url.hash.slice(1))?.length === INVITATION_CODE_LENGTH ? null : invalidContactData();
+    const { link } = parseShortLink(url, 'bot');
+    if (!link) return invalidContactData();
+    return link.hosts.some(isBannedHost) ? hostNotAllowed() : null;
   }
+  if (isBannedHost(url.hostname)) return hostNotAllowed();
   if (url.pathname === '/contact') {
     const params = new URLSearchParams(url.hash.slice(2));
     const data = params.get('data');

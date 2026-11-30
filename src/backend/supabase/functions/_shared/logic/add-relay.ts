@@ -3,7 +3,7 @@
 // visitor reads as it is.
 //
 // The address is read as a short link first (`short-link.ts`), so its path, its authority and its fragment are
-// refused before its hosts are: `localhost` among the hosts is refused only for an address that is otherwise a
+// refused before its hosts are: a forbidden host among the hosts is refused only for an address that is otherwise a
 // relay's.
 
 import type { AddRelay } from '../ports/inbound.ts';
@@ -21,16 +21,16 @@ import {
   notStored,
   parseUrl,
 } from './address.ts';
-import { parseRelayShortLink, ShortLinkError } from './short-link.ts';
+import { parseShortLink, ShortLinkError } from './short-link.ts';
 
 /** The answer that refuses the URL, or null when it is a relay's. */
 const refusalOf = (url: URL): Answer | null => {
-  const { link, error } = parseRelayShortLink(url);
+  const { link, error } = parseShortLink(url, 'relay');
   if (!link) {
     switch (error) {
       case ShortLinkError.InvalidProtocol:
         return notHttps();
-      case ShortLinkError.NotRelayAddress:
+      case ShortLinkError.NotOfKind:
         return notOfKind('relay');
       default:
         return invalidContactData();

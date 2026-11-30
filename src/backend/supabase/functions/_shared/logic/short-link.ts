@@ -1,18 +1,23 @@
-// Parser for SimpleX relay short links.
+// Parser for the SimpleX short links of a bot (`/a`, a contact address) and of a relay (`/r`), which are the same
+// link of a different type (US-C17, US-C18, US-D18, US-D20).
 // Syntax (simplexmq protocol/agent-protocol.md, "Short connection link syntax"):
-//   https://<host>/r#<linkKey>[?h=<host>[,<host>...]&p=<port>&c=<keyHash>]
-// The query string lives inside the URL fragment, so it is not part of URL.search.
+//   https://<host>/<type>#<linkKey>[?h=<host>[,<host>...]&p=<port>&c=<keyHash>]
+// The query string lives inside the URL fragment, so it is not part of URL.search. The grammar has `h` first, but the
+// catalog reads each of the three on its own and in any order, as the stories say; a parameter it does not know is
+// not read.
 
 const LINK_KEY_LENGTH = 32;
 const KEY_HASH_LENGTH = 32;
 
-const RELAY_PATH_REGEX = /^\/r\/?$/i;
+/** The path of a link of each kind: a relay's may end with a slash, a bot's may not. */
+const PATHS = { bot: /^\/a$/, relay: /^\/r\/?$/i };
+export type ShortLinkKind = keyof typeof PATHS;
 const BASE64URL_REGEX = /^[A-Za-z0-9_-]+={0,2}$/;
 const PORT_REGEX = /^\d{1,5}$/;
 // Mirrors TransportHost parser in simplexmq: IPv6 (optionally in brackets) or any name without separators
 const HOST_REGEX = /^(?:\[[\da-fA-F:]+\]|[\da-fA-F]*:[\da-fA-F:]+|[^:#,;/\s\[\]]+)$/;
 
-export interface RelayShortLink {
+export interface ShortLink {
   // SMP router hosts: URL hostname first, then hosts from `h` parameter
   hosts: string[];
   // `p` parameter; null means the router default port
@@ -25,12 +30,12 @@ export interface RelayShortLink {
 
 export enum ShortLinkError {
   InvalidProtocol,
-  NotRelayAddress,
+  NotOfKind,
   InvalidContactData,
 }
 
 export type ShortLinkParseResult =
-  | { link: RelayShortLink; error?: undefined }
+  | { link: ShortLink; error?: undefined }
   | { link?: undefined; error: ShortLinkError };
 
 const decodeBase64Url = function (input: string): Uint8Array | null {
@@ -61,13 +66,13 @@ const decodeBase64Url = function (input: string): Uint8Array | null {
 const isBase64UrlOfLength = (input: string, length: number): boolean =>
   decodeBase64Url(input)?.length === length;
 
-export const parseRelayShortLink = function (url: URL): ShortLinkParseResult {
+export const parseShortLink = function (url: URL, kind: ShortLinkKind): ShortLinkParseResult {
   if (url.protocol !== 'https:') {
     return { error: ShortLinkError.InvalidProtocol };
   }
 
-  if (!RELAY_PATH_REGEX.test(url.pathname)) {
-    return { error: ShortLinkError.NotRelayAddress };
+  if (!PATHS[kind].test(url.pathname)) {
+    return { error: ShortLinkError.NotOfKind };
   }
 
   // Router port is passed in `p` parameter, simplexmq does not accept it in the authority
