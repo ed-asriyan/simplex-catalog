@@ -265,7 +265,7 @@ export class SupabaseBots implements BotsRead {
                 q = byUuids(q, filter.uuids);
                 if (filter.text) q = q.or(`name.ilike.%${filter.text}%,description.ilike.%${filter.text}%`);
                 q = atLeast(q, filter);
-                return q.order(BOTS_SORT_COLUMN[sort.field], { ascending: sort.order === 'asc' }).order('uuid');
+                return q.order(BOTS_SORT_COLUMN[sort.field], { ascending: sort.order === 'asc' }).order('name').order('uuid');
             },
             page,
             parseBot,

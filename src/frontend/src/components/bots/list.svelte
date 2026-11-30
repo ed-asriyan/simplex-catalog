@@ -4,6 +4,7 @@
   import type { Bot, BotsFilter as Filter, BotsSortField, PageOf, Sort as SortOf } from "@/ports";
   import { useWebsite } from "@/store/website";
   import { valueOf } from "@/store/result";
+  import { pageCount as pageCountOf, pageToOpen } from "@/logic/paging";
   import { convertUTCDateToLocalDate, delay, setQueryParam } from "@/utils";
   import Icon from "@/components/icon.svelte";
   import { goto } from "@mateothegreat/svelte5-router";
@@ -36,12 +37,13 @@
 
   const defaultFilter: Filter = { status: true };
 
+  // The address names a filter, or the one this browser used last (or the default) is written into it first.
+  let hasFilter = $derived(
+    params?.filterStatus !== undefined || !!params?.q,
+  );
+
   onMount(() => {
-    const generatedFilter = generateFilter(params);
-    if (
-      Object.values(generatedFilter || {}).filter((x) => x !== undefined)
-        .length === 0
-    ) {
+    if (!hasFilter) {
       const stored = ports.filters.recall("bots") as Filter | null;
       setFilter(stored ?? defaultFilter);
     }
@@ -67,34 +69,40 @@
   };
 
   let sort: Sort = {
-    field: "is_online",
+    field: "lastCheck",
     order: "desc",
   };
 
   let pageNumber: number = $derived(+params.pageNumber || 1);
   let pageSize: number = $derived(+params.pageSize || 12);
 
-  // The total of the list last read, kept while the next one is read.
-  let totalCount: number = $state(0);
-  let pageCount: number = $derived(Math.ceil(totalCount / pageSize) || 1);
-
-  const changePage = function (newPage: number) {
+  const changePage = function (newPage: number, pageCount: number) {
     if (newPage < 1 || newPage > pageCount) return;
     setQueryParam(route, {
       pageNumber: String(newPage),
     });
   };
 
+  // The list is read once the address holds its filter, and the total and the page buttons are those of what is read.
   let currentPage: Promise<PageOf<Bot>> = $derived(
-    ports.bots.list(filter, sort, { size: pageSize, number: pageNumber }).then((result) => {
-      const page = valueOf(result);
-      totalCount = page.total;
-      return page;
-    }),
+    hasFilter
+      ? ports.bots
+          .list(filter, sort, { size: pageSize, number: pageNumber })
+          .then(valueOf)
+      : new Promise<PageOf<Bot>>(() => {}),
   );
-  let currentPageBots: Promise<Bot[]> = $derived(
-    currentPage.then((page) => page.items),
-  );
+
+  // A page past the last one the filter finds opens the last.
+  $effect(() => {
+    const read = currentPage;
+    read
+      .then((page) => {
+        if (read !== currentPage) return;
+        const opened = pageToOpen(pageNumber, page.total, pageSize);
+        if (opened !== pageNumber) changePage(opened, opened);
+      })
+      .catch(() => {});
+  });
 
   let _searchText = $derived(filter.text || "");
 
@@ -196,9 +204,12 @@
 </div>
 <div class="uk-section uk-section-muted uk-section-small uk-padding-remove-top">
   <div class="uk-container uk-container-default">
-    {#await currentPageBots}
+    {#await currentPage}
       <span class="uk-margin-small-right" uk-spinner="ratio: 1.2"></span>
-    {:then currentPageBots}
+    {:then page}
+      {@const currentPageBots = page.items}
+      {@const totalCount = page.total}
+      {@const pageCount = pageCountOf(page.total, pageSize)}
       <div uk-grid class="uk-grid-medium uk-grid-match">
         {#each currentPageBots as bot}
           <div class="uk-width-1-3@m">
@@ -272,20 +283,20 @@
         {#if totalCount > 0}
           <div>
             <div class="uk-margin-bottom">
-              {#each Array.from({ length: pageCount }, (_, i) => i + 1) as page}
+              {#each Array.from({ length: pageCount }, (_, i) => i + 1) as number}
                 <button
                   class="uk-button uk-button-default uk-button-small uk-margin-small-right"
-                  class:uk-button-secondary={page === pageNumber}
-                  onclick={() => changePage(page)}
+                  class:uk-button-secondary={number === pageNumber}
+                  onclick={() => changePage(number, pageCount)}
                 >
-                  {page}
+                  {number}
                 </button>
               {/each}
             </div>
             {#if pageNumber > 1}
               <button
                 class="uk-button uk-button-default uk-margin-small-right"
-                onclick={() => changePage(pageNumber - 1)}
+                onclick={() => changePage(pageNumber - 1, pageCount)}
               >
                 ← Previous page
               </button>
@@ -293,7 +304,7 @@
             {#if pageNumber < pageCount}
               <button
                 class="uk-button uk-button-default"
-                onclick={() => changePage(pageNumber + 1)}
+                onclick={() => changePage(pageNumber + 1, pageCount)}
               >
                 Next page →
               </button>
