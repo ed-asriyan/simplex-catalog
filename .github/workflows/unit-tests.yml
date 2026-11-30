@@ -115,7 +115,7 @@ jobs:
 
       - name: Start the database
         working-directory: src/backend
-        run: ../../e2e/node_modules/.bin/supabase start -x studio,imgproxy,inbucket,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
+        run: ../../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
 
       - name: pgTAP tests
         working-directory: src/backend
