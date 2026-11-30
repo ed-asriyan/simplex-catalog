@@ -25,7 +25,7 @@ export interface Page {
     number: number;
 }
 
-/** One page of a list, and how many the list holds in all. */
+/** One page of a list, and how many the list holds in all; a page after the last has no items, and `total` is still all the list holds (US-C11b). */
 export interface PageOf<T> {
     items: T[];
     total: number;
