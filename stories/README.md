@@ -242,7 +242,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - **Scheme:** `https`.
   - **Host:** the public host name or IP address of the bot's SMP server, without a port; the port goes in `p`. `localhost` is refused (US-C20).
   - **Path:** `/a`, and nothing after it.
-  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, and only these are read:
+  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, each parameter optional, and only these are read:
     - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not;
     - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
     - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
@@ -250,9 +250,9 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
   A full address has this form, `https://simplex.chat/contact#/?v=2-7&smp=<smp address>`, its `smp` parameter an `smp:` address of the bot's SMP server.
 - **US-C18.** As a visitor, when I enter a bot's address with a part that cannot be read, I am told "URL has invalid format. Invalid contact data.", and nothing is added, the parts refused being:
-  - a port in the host, `https://smp.example.com:5223/a#…`, or a query before the `#`, `https://smp.example.com/a?p=5223#…`;
-  - a key or a `c` that is not 32 bytes in base64url, a `p` that is not digits at most 65535, or an `h` with a host that cannot be read;
-  - a full address without its `smp` parameter, or whose `smp` is not an `smp:` address.
+  - in a short link, a port in the host, `https://smp.example.com:5223/a#…`, or a query before the `#`, `https://smp.example.com/a?p=5223#…`;
+  - in a short link, a key or a `c` that is not 32 bytes in base64url, a `p` that is not a number up to 65535, or an `h` with a host that cannot be read;
+  - in a full address, no `smp` parameter, or an `smp` that is not an `smp:` address.
 - **US-C19.** As a visitor, when I enter an address the catalog has already, I am told:
 
   > The bot was submitted and will appear after it has been moderated and approved.
@@ -328,7 +328,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - **Scheme:** `https`.
   - **Host:** the public host name or IP address of the relay's SMP server, without a port; the port goes in `p`. `localhost` is refused (US-D20).
   - **Path:** `/r`, or `/r/`, and nothing after it.
-  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, and only these are read:
+  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, each parameter optional, and only these are read:
     - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not; `localhost` among them is refused;
     - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
     - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
@@ -345,7 +345,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   - on `localhost`, or naming `localhost` among its hosts: "Hostname is not allowed";
   - a part that cannot be read: "URL has invalid format. Invalid contact data.", the parts refused being:
     - a port in the host, `https://smp.example.com:5223/r#…`, or a query before the `#`, `https://smp.example.com/r?p=5223#…`;
-    - a key or a `c` that is not 32 bytes in base64url, a `p` that is not digits at most 65535, or an `h` with a host that cannot be read.
+    - a key or a `c` that is not 32 bytes in base64url, a `p` that is not a number up to 65535, or an `h` with a host that cannot be read.
 - **US-D21.** As a visitor, when I cancel the question, or enter nothing, nothing happens.
 
 ### Checks
