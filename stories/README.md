@@ -222,9 +222,12 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 - **US-C8.** As a visitor, when my search or filter finds no bot after one that found some, I read `Total bots matching filters: 0`, and no page buttons.
 - **US-C9.** As a visitor, when I open a link to `/#/bots` with a search and a filter in its address, as the page wrote them (`/#/bots?filterStatus=false&q=echo`), I see the cards they find.
 - **US-C10.** As a visitor, when I open `/#/bots` with neither in its address, the search and the filter are those I used last in this browser; on my first visit, no search and *Online*.
+
+  The cards, `Total bots matching filters: 10` and the page buttons are those of that filter alone, the same on every visit.
 - **US-C11.** As a visitor, when I click a page's button under the cards, or **← Previous page** or **Next page →**, the cards are that page's, and the page goes into the address.
 
   Under the cards are a button for each page, the current one marked, and **← Previous page** and **Next page →**, each shown when there is a page that way.
+- **US-C11b.** As a visitor, when I open a link to `/#/bots` with a page after the last one its filter finds (`/#/bots?filterStatus=true&pageNumber=2` when 10 bots are online and a page holds 12), I see the cards of the last page, its button marked, and the page in the address is that last page.
 
 ### A bot's page
 - **US-C12.** As a visitor, when I open a bot's page, `/#/bots/<id>`, I see:
