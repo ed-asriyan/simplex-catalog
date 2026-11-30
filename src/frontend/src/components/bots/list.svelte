@@ -4,6 +4,7 @@
   import type { Bot, BotsFilter as Filter, BotsSortField, PageOf, Sort as SortOf } from "@/ports";
   import { useWebsite } from "@/store/website";
   import { valueOf } from "@/store/result";
+  import { pageCount as pageCountOf, pageToOpen } from "@/logic/paging";
   import { convertUTCDateToLocalDate, delay, setQueryParam } from "@/utils";
   import Icon from "@/components/icon.svelte";
   import { goto } from "@mateothegreat/svelte5-router";
@@ -68,15 +69,12 @@
   };
 
   let sort: Sort = {
-    field: "is_online",
+    field: "lastCheck",
     order: "desc",
   };
 
   let pageNumber: number = $derived(+params.pageNumber || 1);
   let pageSize: number = $derived(+params.pageSize || 12);
-
-  const pageCountOf = (total: number): number =>
-    Math.ceil(total / pageSize) || 1;
 
   const changePage = function (newPage: number, pageCount: number) {
     if (newPage < 1 || newPage > pageCount) return;
@@ -100,8 +98,8 @@
     read
       .then((page) => {
         if (read !== currentPage) return;
-        const last = pageCountOf(page.total);
-        if (pageNumber > last) changePage(last, last);
+        const opened = pageToOpen(pageNumber, page.total, pageSize);
+        if (opened !== pageNumber) changePage(opened, opened);
       })
       .catch(() => {});
   });
@@ -211,7 +209,7 @@
     {:then page}
       {@const currentPageBots = page.items}
       {@const totalCount = page.total}
-      {@const pageCount = pageCountOf(page.total)}
+      {@const pageCount = pageCountOf(page.total, pageSize)}
       <div uk-grid class="uk-grid-medium uk-grid-match">
         {#each currentPageBots as bot}
           <div class="uk-width-1-3@m">

@@ -24,7 +24,7 @@ export interface ServersRead {
 
 /** The catalog's bots, as the backend has them: approved bots only. */
 export interface BotsRead {
-    /** The page of the bots the filter lets through, sorted, and how many it lets through in all, also for a page after the last (US-C1, US-C6…US-C11b). */
+    /** The page of the bots the filter lets through, sorted, and how many it lets through in all, also for a page after the last; bots equal in the sort field come by their names, `A` to `Z` (US-C1, US-C6…US-C11b). */
     list(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>>;
 
     /** The commands and first message of a bot; `null` when the backend knows no such bot (US-C12, US-C15, US-C23). */

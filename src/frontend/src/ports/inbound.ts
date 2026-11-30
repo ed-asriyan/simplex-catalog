@@ -33,7 +33,7 @@ export interface ServersCatalog {
 /** The bots' cards and a bot's page (US-C1…US-C15). */
 export interface BotsCatalog {
     /**
-     * The page of the bots the filter lets through, sorted, and how many it lets through in all (US-C1, US-C8).
+     * The page of the bots the filter lets through, sorted, and how many it lets through in all (US-C1, US-C8). Bots equal in the sort field come by their names, `A` to `Z`, so a bot is on one page only, and the same whenever the list is read (US-C1, US-C11).
      */
     list(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>>;
 

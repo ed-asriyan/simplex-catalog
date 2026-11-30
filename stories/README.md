@@ -210,7 +210,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   > Discover and share community-run SimpleX bots.
   > Here anyone can anonymously add bots to the public list. The availability of each bot is checked periodically.
 
-  then **Add bot anonymously** and the link [How to create your own bot?](/#/faq); below, 🔄 (*Refresh*), the search field *Search* and the status filter, and the bots as cards, 12 a page, those online at their latest check first. A bot's card shows its image, or 🤖 without one; its name; *Offline* (red) when it was offline at its latest check; `Last check: 2 hours ago`; its description, or "No description"; and **Visit**. Under the cards I read `Total bots matching filters: 14`; with no bot to show, `Total bots matching filters: 0`.
+  then **Add bot anonymously** and the link [How to create your own bot?](/#/faq); below, 🔄 (*Refresh*), the search field *Search* and the status filter, and the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`. A bot's card shows its image, or 🤖 without one; its name; *Offline* (red) when it was offline at its latest check; `Last check: 2 hours ago`; its description, or "No description"; and **Visit**. Under the cards I read `Total bots matching filters: 14`; with no bot to show, `Total bots matching filters: 0`.
 - **US-C2.** As a visitor, when I click **Visit** on a bot's card, the bot's address opens in a new tab, for SimpleX to connect to it.
 - **US-C3.** As a visitor, when I click a bot's card anywhere but **Visit**, I am on the bot's page, `/#/bots/<id>` (US-C12).
 - **US-C4.** As a visitor, when I click [How to create your own bot?](/#/faq) on `/#/bots`, I am on `/#/faq` (US-A14).

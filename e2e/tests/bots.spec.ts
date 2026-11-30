@@ -62,7 +62,7 @@ test.beforeAll(async ({ browser }) => {
         pending: await Bot.create(profile('Pending Bot {}')),
         fillers: [],
       };
-      for (let i = 1; i <= 12; i++) c.fillers.push(await Bot.create(profile(`Filler Bot ${String(i).padStart(2, '0')} {}`)));
+      for (let i = 1; i <= 9; i++) c.fillers.push(await Bot.create(profile(`Filler Bot ${String(i).padStart(2, '0')} {}`)));
       const others = [c.flaky, c.quiet, c.plain, c.ghost, ...c.fillers];
       // The stack's bots are on a server of their own, which their short links name (`?h=…&p=…&c=…`): the website takes them (US-C17).
       const page = await browser.newPage();
@@ -114,7 +114,7 @@ async function openBotPage(page: Page, bot: Bot) {
 // ---- The page
 
 // US-C1
-test('the bots page: the text, the controls, and the cards, the bots online first', async ({ page }) => {
+test('the bots page: the text, the controls, and the cards', async ({ page }) => {
   await bots(page, 'filterStatus=true&q=Bot');
   await expect(cards(page)).toHaveCount(12);
   await bots(page, `filterStatus=true&q=${key(echo)}`);
@@ -145,21 +145,25 @@ test('the bots page: the text, the controls, and the cards, the bots online firs
   await looks(page, 'bots', [[cards(page).getByText(/^Last check: /), '16em']]);
 });
 
-// US-C1 (the order: online first; a bot offline is marked)
-test('the bots online come first, and a bot offline at its latest check is marked', async ({ page }) => {
+// US-C1 (the order: the most recently checked first; a bot offline is marked)
+test('the bots come the most recently checked first, and a bot offline at its latest check is marked', async ({ page }) => {
+  // The ghost's address is gone from the second check on, which records nothing: its last check is the first one, older than every other bot's.
   await bots(page, 'filterStatus=any&q=Bot&pageNumber=2');
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).last()).toContainText(ghost.name);
+  await bots(page, 'filterStatus=any&q=Bot&pageNumber=1');
+  await expect(cards(page)).toHaveCount(12);
+  await expect(card(page, ghost)).toHaveCount(0);
+  await bots(page, `filterStatus=any&q=${key(flaky)}`);
   const offline = card(page, flaky);
   await expect(offline.getByText('Offline', { exact: true })).toBeVisible();
   await expect(offline).toContainText(/Last check: .*ago/);
   await expect(offline).toContainText('Sometimes there.');
-  // Last of all, after those online.
-  await expect(cards(page).last()).toContainText(flaky.name);
-  // Not on the first page, where those online are.
-  await bots(page, 'filterStatus=any&q=Bot&pageNumber=1');
-  await expect(cards(page)).toHaveCount(12);
-  await expect(card(page, flaky)).toHaveCount(0);
-  await expect(cards(page).getByText('Offline', { exact: true })).toHaveCount(0);
+  await bots(page, `filterStatus=any&q=${key(echo)}`);
+  await expect(card(page, echo).getByText('Offline', { exact: true })).toHaveCount(0);
 });
+
+// US-C1 (bots checked at the same time by their names: the checks are made one after another, never at the same time, so it cannot be caused from outside; left to the unit tests)
 
 // US-C2
 test('Visit opens the bot\'s address in a new tab and not the bot\'s page', async ({ page, context }) => {
@@ -223,7 +227,7 @@ test('the status filter shows the bots online, offline, or all, from the first p
   await expect(cards(page)).toHaveCount(12);
   await status(page).selectOption({ label: 'All' });
   await expect(page).toHaveURL(/filterStatus=any/);
-  await total(page, /^Total bots matching filters: 1[5-9]$/);
+  await total(page, 14);
 });
 
 // US-C8
@@ -266,16 +270,16 @@ test('with neither in the address: on a first visit no search and Online, later 
 
 // US-C10
 test('on a first visit the total and the page buttons are those of Online alone, never of all the bots', async ({ page }) => {
-  // The catalog has 17 approved bots: 16 online at their latest check (the ghost's last check found it) and the flaky one offline.
+  // The catalog has 14 approved bots: 13 online at their latest check (the ghost's last check found it) and the flaky one offline.
   await open(page, '/#/bots');
   await expect(page).toHaveURL(/filterStatus=true/);
   await expect(status(page)).toHaveValue('true');
   await expect(page.getByTitle('Refresh')).toBeVisible();
-  await total(page, 16);
+  await total(page, 13);
   await expect(page.locator('.pages button').filter({ hasText: /^\d+$/ })).toHaveText(['1', '2']);
   await expect(cards(page)).toHaveCount(12);
   await status(page).selectOption({ label: 'All' });
-  await total(page, 17);
+  await total(page, 14);
 });
 
 // US-C11
@@ -286,7 +290,7 @@ test('the page buttons, Previous page and Next page show the page, and put it in
   await page.getByRole('button', { name: 'Next page →' }).click();
   await expect(page).toHaveURL(/pageNumber=2/);
   await expect(page.getByRole('button', { name: '2', exact: true })).toHaveClass(/uk-button-secondary/);
-  await expect(card(page, flaky)).toBeVisible();
+  await expect(card(page, ghost)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next page →' })).toBeHidden();
   await page.getByRole('button', { name: '← Previous page' }).click();
   await expect(page).toHaveURL(/pageNumber=1/);
@@ -296,13 +300,14 @@ test('the page buttons, Previous page and Next page show the page, and put it in
 
 // US-C11b
 test('a link with a page after the last opens the last page, and puts it in the address', async ({ page }) => {
-  // 16 bots online, 12 to a page: the last page is the second, with 4 cards.
+  // 13 bots online, 12 to a page: the last page is the second, with the ghost alone, the bot checked longest ago.
   await bots(page, 'filterStatus=true&pageNumber=9');
   await expect(page).toHaveURL(/filterStatus=true&pageNumber=2$/);
   await expect(page.getByRole('button', { name: '2', exact: true })).toHaveClass(/uk-button-secondary/);
   await expect(page.getByRole('button', { name: 'Next page →' })).toBeHidden();
-  await expect(cards(page)).toHaveCount(4);
-  await total(page, 16);
+  await expect(card(page, ghost)).toBeVisible();
+  await expect(cards(page)).toHaveCount(1);
+  await total(page, 13);
   await looks(page, 'bots-last-page', [[cards(page).getByText(/^Last check: /), '16em']]);
 });
 

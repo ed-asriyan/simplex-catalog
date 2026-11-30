@@ -6,10 +6,10 @@
 
 /** How many pages `total` items fill, `size` to a page; at least 1 (US-C10). */
 export function pageCount(total: number, size: number): number {
-    throw new Error('todo');
+    return Math.max(1, Math.ceil(total / size));
 }
 
 /** The page a link to `requested` opens: that page, or the last one when it is past it (US-C11b). */
 export function pageToOpen(requested: number, total: number, size: number): number {
-    throw new Error('todo');
+    return Math.min(requested, pageCount(total, size));
 }
