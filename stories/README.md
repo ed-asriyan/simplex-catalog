@@ -235,20 +235,20 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
   It is not listed until the maintainer approves it (US-C22).
 
-  A short link has this form, its parts in `[ ]` optional:
-
-  `https://<host>/a#<key>[?h=<host>[,<host>…]&p=<port>&c=<fingerprint>]`
+  A short link is a URL with:
 
   - **Scheme:** `https`.
-  - **Host:** the public host name or IP address of the bot's SMP server, without a port; the port goes in `p`. `localhost` is refused (US-C20).
+  - **Host:** the public host name or IP address of the bot's SMP server. `localhost` is refused (US-C20).
+  - **Port:** none; the server's port is the parameter `p`.
   - **Path:** `/a`, and nothing after it.
-  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, each parameter optional, and only these are read:
+  - **Query:** none; the parameters below are in the fragment.
+  - **Fragment:** the key, 32 bytes in base64url, and then, after a `?`, parameters separated by `&`, in any order, each optional, and only these are read:
     - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not;
     - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
     - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
   - Any other parameter is not read.
 
-  A full address has this form, `https://simplex.chat/contact#/?v=2-7&smp=<smp address>`, its `smp` parameter an `smp:` address of the bot's SMP server.
+  A full address is a URL with the scheme `https`, the path `/contact`, and a fragment that is `/?` and then parameters separated by `&`, in any order: `smp`, an `smp:` address of the bot's SMP server, is required; `data`, when it is a group's, makes the link not a bot's (US-C20); the others, such as `v`, are not read. For example `https://simplex.chat/contact#/?v=2-7&smp=smp%3A%2F%2F…`.
 - **US-C18.** As a visitor, when I enter a bot's address with a part that cannot be read, I am told "URL has invalid format. Invalid contact data.", and nothing is added, the parts refused being:
   - in a short link, a port in the host, `https://smp.example.com:5223/a#…`, or a query before the `#`, `https://smp.example.com/a?p=5223#…`;
   - in a short link, a key or a `c` that is not 32 bytes in base64url, a `p` that is not a number up to 65535, or an `h` with a host that cannot be read;
@@ -321,14 +321,14 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
   It is listed once a check has reached it (US-D22).
 
-  A short link has this form, its parts in `[ ]` optional:
-
-  `https://<host>/r[/]#<key>[?h=<host>[,<host>…]&p=<port>&c=<fingerprint>]`
+  A short link is a URL with:
 
   - **Scheme:** `https`.
-  - **Host:** the public host name or IP address of the relay's SMP server, without a port; the port goes in `p`. `localhost` is refused (US-D20).
+  - **Host:** the public host name or IP address of the relay's SMP server. `localhost` is refused (US-D20).
+  - **Port:** none; the server's port is the parameter `p`.
   - **Path:** `/r`, or `/r/`, and nothing after it.
-  - **Fragment:** the key, 32 bytes in base64url. Its query, after `?`, is part of the fragment: `&`-separated, each parameter optional, and only these are read:
+  - **Query:** none; the parameters below are in the fragment.
+  - **Fragment:** the key, 32 bytes in base64url, and then, after a `?`, parameters separated by `&`, in any order, each optional, and only these are read:
     - `h`: further hosts of the same server, `,`-separated, each a host name, an IPv4 address, or an IPv6 address, in brackets or not; `localhost` among them is refused;
     - `p`: the server's port, digits only, at most 65535; absent, the server's default port;
     - `c`: the server's certificate fingerprint, 32 bytes in base64url; absent, none is given.
