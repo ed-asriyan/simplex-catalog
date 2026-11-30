@@ -47,12 +47,3 @@ export async function serverAdded(host: string): Promise<boolean> {
   const rows = (await rest('GET', `server_hosts?select=uuid&host=eq.${encodeURIComponent(host)}`)) as unknown[];
   return rows.length > 0;
 }
-
-/**
- * Puts a bot in the Supabase project as the website's *Add bot anonymously* would
- * have, for an address the website refuses (US-C18): a short link of a bot on a
- * server of its own, which the stack's bots all have. Not approved.
- */
-export async function submitBot(address: string) {
-  await rest('POST', 'bots', { address });
-}

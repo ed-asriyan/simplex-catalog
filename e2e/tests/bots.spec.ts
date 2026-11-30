@@ -9,7 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { Bot, type SavedBot } from '../harness/bots';
 import { once } from '../harness/fixture';
-import { addedBot, approveBot, submitBot } from '../harness/maintainer';
+import { addedBot, approveBot } from '../harness/maintainer';
 import { add, allowClipboard, answering, clipboard, DATE_TIME, looks, open, opensTab, stubOtherWebsites, typeInto, WEBSITE } from '../harness/site';
 import { validate } from '../harness/validators';
 
@@ -30,6 +30,9 @@ let fillers: Bot[]; // to fill the pages
 /** A made-up address of a bot: a short link whose key is 32 bytes. */
 const shortLink = () => `https://smp.e2e.test/a#${randomBytes(32).toString('base64url')}`;
 
+/** A certificate fingerprint: 32 bytes in base64url. */
+const fingerprint = () => randomBytes(32).toString('base64url');
+
 
 interface Catalog {
   echo: Bot;
@@ -41,7 +44,7 @@ interface Catalog {
   fillers: Bot[];
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ browser }) => {
   test.setTimeout(1_500_000);
   const made = await once<Catalog, Record<keyof Catalog, unknown>>(
     'bots',
@@ -61,8 +64,11 @@ test.beforeAll(async () => {
       };
       for (let i = 1; i <= 12; i++) c.fillers.push(await Bot.create(profile(`Filler Bot ${String(i).padStart(2, '0')} {}`)));
       const others = [c.flaky, c.quiet, c.plain, c.ghost, ...c.fillers];
-      // The stack's bots are on a server of their own: the website refuses their addresses (US-C18).
-      for (const b of [c.echo, ...others, c.pending]) await submitBot(b.address);
+      // The stack's bots are on a server of their own, which their short links name (`?h=…&p=…&c=…`): the website takes them (US-C17).
+      const page = await browser.newPage();
+      await open(page, '/#/bots');
+      for (const b of [c.echo, ...others, c.pending]) expect((await add(page, ADD, b.address)).told).toBe(SUBMITTED);
+      await page.close();
       for (const b of [c.echo, ...others]) await approveBot(b.address);
       await validate('bots');
       await c.flaky.goOffline();
@@ -369,26 +375,56 @@ test('Add bot anonymously asks for the invite link', async ({ page }) => {
 const SUBMITTED = 'The bot was submitted and will appear after it has been moderated and approved.';
 
 // US-C17
-test('a bot\'s short link, or its full address, is submitted, and is not listed until approved', async ({ page }) => {
+test('a bot\'s short link, with the hosts, port and certificate of its server or without, or its full address, is submitted, and is not listed until approved', async ({ page }) => {
   await bots(page);
-  const short = shortLink();
-  expect((await add(page, ADD, short)).told).toBe(SUBMITTED);
-  const full = `https://simplex.chat/contact#/?v=2-7&smp=${encodeURIComponent(`smp://${randomBytes(32).toString('base64url')}@smp.e2e.test`)}&e2e=${Date.now()}`;
-  expect((await add(page, ADD, full)).told).toBe(SUBMITTED);
-  // The maintainer sees both, neither approved.
-  expect(await addedBot(short)).toMatchObject({ approved: null });
-  expect(await addedBot(full)).toMatchObject({ approved: null });
+  const full = `https://simplex.chat/contact#/?v=2-7&smp=${encodeURIComponent(`smp://${fingerprint()}@smp.e2e.test`)}&e2e=${Date.now()}`;
+  const addresses = [
+    shortLink(),
+    // all three parameters, several hosts of every kind
+    `${shortLink()}?h=abcdefghijklmnop.onion,203.0.113.7,[2001:db8::1]&p=5223&c=${fingerprint()}`,
+    // each alone, and in another order
+    `${shortLink()}?h=smp2.e2e.test`,
+    `${shortLink()}?p=5223`,
+    `${shortLink()}?c=${fingerprint()}`,
+    `${shortLink()}?c=${fingerprint()}&p=5223&h=smp2.e2e.test`,
+    // a parameter that is not read does not matter
+    `${shortLink()}?p=5223&other=1`,
+    // public addresses next to the private ranges, on both sides
+    ...['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'].map((host) => `https://${host}/a#${fingerprint()}`),
+    full,
+  ];
+  for (const address of addresses) {
+    expect((await add(page, ADD, address)).told, address).toBe(SUBMITTED);
+    // The maintainer sees it, not approved.
+    expect(await addedBot(address), address).toMatchObject({ approved: null });
+  }
 });
 
 // US-C18
-test('a short link with anything after its key is refused, and nothing is added', async ({ page }) => {
+test('a bot\'s address with a part that cannot be read is refused, and nothing is added', async ({ page }) => {
   await bots(page);
-  const link = `${shortLink()}?c=${randomBytes(32).toString('base64url')}`;
-  expect((await add(page, ADD, link)).told).toBe('URL has invalid format. Invalid contact data.');
-  expect(await addedBot(link)).toBeUndefined();
-  // The address of a bot of the stack, on a server of its own, is one of them.
-  expect(echo.address).toContain('?c=');
-  expect((await add(page, ADD, echo.address)).told).toBe('URL has invalid format. Invalid contact data.');
+  const key = fingerprint();
+  const refused = [
+    // a port in the host, a query before the `#`
+    `https://smp.e2e.test:5223/a#${key}`,
+    `https://smp.e2e.test/a?p=5223#${key}`,
+    // a key that is not 32 bytes, or none
+    `https://smp.e2e.test/a#${randomBytes(20).toString('base64url')}`,
+    'https://smp.e2e.test/a',
+    // a certificate that is not 32 bytes, a port that is not a number up to 65535, a host that cannot be read
+    `${shortLink()}?c=${randomBytes(10).toString('base64url')}`,
+    `${shortLink()}?c=abc`,
+    `${shortLink()}?p=99999`,
+    `${shortLink()}?p=abc`,
+    `${shortLink()}?h=a;b&c=${fingerprint()}`,
+    // a full address without its `smp`, or with one that is not an `smp:` address
+    `https://simplex.chat/contact#/?v=2-7&e2e=${Date.now()}`,
+    `https://simplex.chat/contact#/?v=2-7&smp=${encodeURIComponent('https://smp.e2e.test')}&e2e=${Date.now()}`,
+  ];
+  for (const address of refused) {
+    expect((await add(page, ADD, address)).told, address).toBe('URL has invalid format. Invalid contact data.');
+    expect(await addedBot(address), address).toBeUndefined();
+  }
 });
 
 // US-C19
@@ -406,12 +442,19 @@ test('an address that is not a bot\'s is refused with the reason, and nothing is
   const key = randomBytes(32).toString('base64url');
   const refused: [string, string][] = [
     ['smp.e2e.test/a', 'Invalid URL format'],
+    ['1001', 'Invalid URL format'],
+    ['just some words', 'Invalid URL format'],
     [`http://smp.e2e.test/a#${key}`, 'URL has invalid format. Schema must be HTTPS'],
     [`https://smp.e2e.test/g#${key}`, 'URL is not a bot address'],
     [`https://simplex.chat/contact#/?data=${encodeURIComponent(JSON.stringify({ groupLinkId: 'abc' }))}&smp=${encodeURIComponent('smp://a@b.c')}`, 'URL is not a bot address'],
-    [`https://localhost/a#${key}`, 'Hostname is not allowed'],
-    [`https://smp.e2e.test/a#${randomBytes(20).toString('base64url')}`, 'URL has invalid format. Invalid contact data.'],
-    [`https://simplex.chat/contact#/?v=2-7&e2e=${Date.now()}`, 'URL has invalid format. Invalid contact data.'],
+    // the forbidden hosts: localhost, loopback, private and link-local addresses, as the link's host and among its `h`
+    ...['localhost', 'LOCALHOST', '127.0.0.1', '127.255.255.254', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]'].map(
+      (host): [string, string] => [`https://${host}/a#${key}`, 'Hostname is not allowed'],
+    ),
+    ...['localhost', '127.0.0.1', '10.0.0.1', '192.168.0.5', '[::1]'].map(
+      (host): [string, string] => [`https://smp.e2e.test/a#${key}?h=${host}`, 'Hostname is not allowed'],
+    ),
+    [`https://smp.e2e.test/a#${key}?h=smp2.e2e.test,192.168.0.5&p=5223`, 'Hostname is not allowed'],
   ];
   for (const [address, told] of refused) {
     expect((await add(page, ADD, address)).told, address).toBe(told);

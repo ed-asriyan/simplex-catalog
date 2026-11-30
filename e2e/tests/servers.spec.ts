@@ -4,15 +4,20 @@
 // The tests share one catalog set up once (beforeAll): servers added on the
 // website, then checked by the servers validator, and one added after it, which
 // stays unchecked. What a test changes — labels, filters — is its own browser's.
+import { randomBytes } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
-  downServer, i2pServer, onionServer, smpServer, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
+  downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
 } from '../harness/hosts';
+import { serverAdded } from '../harness/maintainer';
 import { add, allowClipboard, answering, clipboard, DATE_TIME, looks, open, qrText, stubMap, typeInto, WEBSITE, type Masked } from '../harness/site';
 import { once } from '../harness/fixture';
 import { validate } from '../harness/validators';
 
 const ADD = 'Add server anonymously';
+
+/** A certificate fingerprint: 32 bytes in base64url. */
+const fingerprint = () => randomBytes(32).toString('base64url');
 
 interface Catalog {
   online: Address; // answers, in Germany, and shares its identity with `sibling`
@@ -899,6 +904,35 @@ test('a server entered is added, and is in the table at once, Unknown until its 
   await shows(page, a.host.slice(-30));
 });
 
+// US-B44
+test('a SMP or XFTP address is added in every form: with a port, a password, several hosts, an IP address, a padded fingerprint', async ({ page }) => {
+  const name = () => `form-${token()}.nowhere.test`;
+  const [a, b, c, d, e] = [name(), name(), name(), name(), name()];
+  // [the address, the hosts it names as the table shows them]
+  const forms: [string, string[]][] = [
+    [`xftp://${fingerprint()}@${a}:443`, [a]],
+    [`smp://${fingerprint()}:pa55w0rd!@${b}`, [b]],
+    [`smp://${fingerprint()}@${c}:5223,${d}:443`, [c, d]],
+    [`smp://${fingerprint()}@203.0.113.7`, ['203.0.113.7']],
+    [`smp://${fingerprint()}@[2001:db8::1]:5223`, ['2001:db8::1']],
+    // public addresses next to the private ranges, on both sides
+    ...['11.0.0.1', '172.15.255.255', '172.32.0.1', '169.253.255.255', '192.167.255.255', '192.169.0.1'].map(
+      (host): [string, string[]] => [`smp://${fingerprint()}@${host}`, [host]],
+    ),
+    // the fingerprint as a server prints it, with its padding
+    [`smp://${fingerprint()}=@${e}`, [e]],
+  ];
+  await servers(page);
+  for (const [address, named] of forms) {
+    const { told } = await add(page, ADD, address);
+    expect(told, address).toBe('The server is added to the database. If the server is available, it will soon appear in the table for everyone.');
+    for (const host of named) {
+      await servers(page, `filterHost=${encodeURIComponent(host)}&filterStatus=`);
+      await shows(page, host.slice(-30));
+    }
+  }
+});
+
 // US-B45
 test('an address with several hosts adds a server for each, with the same identity', async ({ page }) => {
   const first = smpServer('JP');
@@ -922,14 +956,37 @@ test('an address the catalog has already is accepted the same way, and changes n
 });
 
 // US-B47, US-B54
-test('an address that is not a SMP or XFTP server\'s is refused, and cancelling does nothing', async ({ page }) => {
+test('an address that is not a SMP or XFTP server\'s address is refused with the reason, and cancelling does nothing', async ({ page }) => {
   await servers(page);
-  for (const wrong of ['https://smp.example.com', 'smp://smp.example.com']) {
-    const { told } = await add(page, ADD, wrong);
-    expect(told).toBe('Invalid URI format');
+  const id = fingerprint();
+  const host = `refused-${token()}.nowhere.test`;
+  const refused: [string, string][] = [
+    // not of the form: not an address, no identity, an identity that is not 32 bytes, a port above 65535, a host that cannot be
+    // read, a path, a query, a fragment
+    ['https://smp.example.com', 'Invalid URI format'],
+    ['smp://smp.example.com', 'Invalid URI format'],
+    ['not an address', 'Invalid URI format'],
+    ['1001', 'Invalid URI format'],
+    [`ftp://${id}@${host}`, 'Invalid URI format'],
+    [`smp://${randomBytes(20).toString('base64url')}@${host}`, 'Invalid URI format'],
+    [`smp://${id}@${host}:99999`, 'Invalid URI format'],
+    [`smp://${id}@a;b`, 'Invalid URI format'],
+    [`smp://${id}@${host}/path`, 'Invalid URI format'],
+    [`smp://${id}@${host}?x=1`, 'Invalid URI format'],
+    [`smp://${id}@${host}#x`, 'Invalid URI format'],
+    // the forbidden hosts: localhost, loopback, private and link-local addresses, alone, with a port, and among others
+    ...['localhost', 'LOCALHOST', 'localhost:5223', '127.0.0.1', '127.255.255.254', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.0.5', '169.254.1.1', '[::1]', '[fc00::1]', '[fe80::1]:5223'].map(
+      (forbidden): [string, string] => [`smp://${id}@${forbidden}`, 'Hostname is not allowed'],
+    ),
+    [`xftp://${id}@${host},10.0.0.1`, 'Hostname is not allowed'],
+  ];
+  for (const [address, expected] of refused) {
+    expect((await add(page, ADD, address)).told, address).toBe(expected);
   }
-  await servers(page, 'filterHost=https');
+  // Nothing is added: not the public host of an address that names a forbidden one too.
+  await servers(page, `filterHost=${encodeURIComponent(host)}&filterStatus=`);
   await expect(page.getByText('Total servers matching filters: 0')).toBeVisible();
+  expect(await serverAdded(host)).toBe(false);
 
   const dialogs = answering(page, { prompt: null });
   await page.getByRole('button', { name: ADD }).click();
