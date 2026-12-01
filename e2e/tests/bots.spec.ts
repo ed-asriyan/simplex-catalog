@@ -594,3 +594,38 @@ test('the bot the maintainer approves is checked from the next check on, and lis
   await expect(card(page, pending)).toBeVisible();
   await expect(card(page, pending)).toContainText('Pending description.');
 });
+
+// US-C24b comes after US-C22 for the same reason: it adds a bot of its own and checks three more times.
+test('after a check a bot no longer shows a command its profile does not list, and shows the ones it lists now', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  const help = { keyword: 'help', label: 'Show help' };
+  const old = { keyword: 'legacy', label: 'The old command' };
+  const fresh = { keyword: 'fresh', label: 'The new command' };
+  const changing = await Bot.create({ name: 'Changing Menu {}', description: 'Changes its commands.', greeting: 'Hello from the menu.', commands: [help, old] });
+  await bots(page);
+  expect((await add(page, ADD, changing.address)).told).toBe(SUBMITTED);
+  await approveBot(changing.address);
+  const row = (c: { keyword: string; label: string }) => page.getByRole('row', { name: new RegExp(`${c.keyword} ${c.label}`) });
+
+  await validate('bots');
+  await openBotPage(page, changing);
+  await expect(row(help)).toBeVisible();
+  await expect(row(old)).toBeVisible();
+
+  // Its profile now lists a new command and not the old one.
+  await changing.setCommands([help, fresh]);
+  await validate('bots');
+  await openBotPage(page, changing);
+  await expect(page.getByRole('heading', { name: 'Commands' })).toBeVisible();
+  await expect(row(help)).toBeVisible();
+  await expect(row(fresh)).toBeVisible();
+  await expect(row(old)).toHaveCount(0);
+
+  // Its profile lists none.
+  await changing.setCommands([]);
+  await validate('bots');
+  await openBotPage(page, changing);
+  await expect(page.getByRole('heading', { name: 'Commands' })).toBeHidden();
+  await expect(row(help)).toHaveCount(0);
+  await expect(row(fresh)).toHaveCount(0);
+});
