@@ -25,7 +25,7 @@
 		"@types/d3": "^7.4.3",
 		"@types/node": "^26.6.7",
 		"d3": "^7.9.0",
-		"eslint": "^10.15.0",
+		"eslint": "^10.16.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.14.0",
 		"i18n-iso-countries": "^7.14.0",
