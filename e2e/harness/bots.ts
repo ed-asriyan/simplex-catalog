@@ -57,6 +57,7 @@ export interface SavedBot {
   userId: number;
   address: string;
   greeting?: string;
+  profile?: Record<string, unknown>;
 }
 
 export class Bot {
@@ -68,16 +69,18 @@ export class Bot {
     readonly address: string,
     private events: Queue,
     private greeting?: string,
+    /** Its profile as the CLI was last given it, for `setCommands` to change the commands of. */
+    private profile: Record<string, unknown> = {},
   ) {}
 
   toJSON(): SavedBot {
-    return { name: this.name, userId: this.userId, address: this.address, greeting: this.greeting };
+    return { name: this.name, userId: this.userId, address: this.address, greeting: this.greeting, profile: this.profile };
   }
 
   /** A bot made earlier in the run, answering whoever connects again. */
   static async revive(saved: SavedBot): Promise<Bot> {
     const c = await shared();
-    const bot = new Bot(c, saved.name, saved.userId, saved.address, c.listen(saved.userId), saved.greeting);
+    const bot = new Bot(c, saved.name, saved.userId, saved.address, c.listen(saved.userId), saved.greeting, saved.profile);
     void bot.answer(saved.greeting);
     return bot;
   }
@@ -107,9 +110,19 @@ export class Bot {
       'userContactLinkUpdated',
       name,
     );
-    const bot = new Bot(c, name, userId, address.connLinkContact.connShortLink, events, profile.greeting);
+    const bot = new Bot(c, name, userId, address.connLinkContact.connShortLink, events, profile.greeting, full);
     void bot.answer(profile.greeting);
     return bot;
+  }
+
+  /**
+   * Puts these commands in place of the ones its profile lists, as a bot does when its program changes them; the rest
+   * of its profile stays.
+   */
+  async setCommands(commands: Command[]) {
+    const full = { ...this.profile, preferences: { commands: commands.map((c) => ({ type: 'command', ...c })) } };
+    await expect(this.cli.commandAs(this.userId, `/_profile ${this.userId} ${JSON.stringify(full)}`), 'userProfileUpdated', this.name);
+    this.profile = full;
   }
 
   /** Greets whoever connects, for as long as the run lasts. */
