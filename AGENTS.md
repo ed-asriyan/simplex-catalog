@@ -1,5 +1,5 @@
 # SimpleX Catalog — Agent Guide
-Read this fully before making changes. It says what the project is and how work on it proceeds; how it is built is in [`design/README.md`](design/README.md).
+Read this fully before making changes. It says what the project is and the values the method's skills use; how work on it proceeds is the method, [`.claude/skills/METHOD.md`](.claude/skills/METHOD.md) (the [aidlc](https://github.com/ed-asriyan/aidlc) repository, a git submodule: `git submodule update --init` in a fresh clone); how it is built is in [`design/README.md`](design/README.md).
 
 ## What this project is
 The unofficial catalog of SimpleX servers, relays and bots at https://simplex-catalog.asriyan.me. Anyone adds a server, a relay or a bot by its address on the website; validators check every one of them, every 12 hours, and the website shows whether each works, its history, its uptime and, for a bot, what it says and what commands it offers.
@@ -17,27 +17,8 @@ A component's unit tests live in it, beside its code; the root holds what is abo
 ## Status
 The code is implemented and in production. The stories and the design describe it; the end-to-end tests play every story that can be played from outside; every component has unit tests, and all but the database an architecture check.
 
-## How work proceeds
-Every feature, however small, goes through the same stages, and each stage is reviewed by the maintainer before the next one starts:
-
-1. **User stories.** Change the stories first, if the behaviour changes. They are a living document: they describe the current intended behaviour only; stories that no longer apply are removed, not kept as history (git has the history).
-2. **User experience.** The website as the changed stories need it, built for real — every page, element and state, with the stories' texts and its look finished — with stubs behind what later stages write. The maintainer reviews it by using it and from its screenshots. A story with no page has no user experience.
-3. **End-to-end tests.** Each changed story played from the outside against the running catalog, with the points where a page is compared with its approved screenshot; they depend on the stories and the website of stage 2 alone, so they come before the design, and they fail.
-4. **Design.** The ports (interfaces and the value types they exchange) of every component the stories reach, the edge functions' requests and answers, and the migration the stories need, and `design/README.md` when the stories give a component a new responsibility or interaction, or need a new component — which most stories do not. Those files only: the rest of the code may stop compiling against them. This is what the maintainer decides on; everything behind it is the later stages'.
-5. **Unit tests.** The code compiles again with stub bodies where it no longer fits the ports, and unit tests are written against the ports and pure functions. They compile and fail.
-6. **Implementation.** Code that makes the unit and end-to-end tests pass, screenshots ignored: the stubs of stage 2 filled and its temporary code removed, the website otherwise as stage 2 built it.
-7. **Finalize.** Every end-to-end test run with its screenshots compared: the screenshots the changed stories add or change are taken, judged against the stories and stage 2's review by a subagent, and shown to the maintainer; any other page that changed is a regression, back to stage 6.
-
-A feature that reaches several components is one change: the stories, the design, the tests and the code of every component it touches, in one pull request.
-
-If a later stage needs to deviate from an earlier one, the earlier stage's artefact is updated in the same change, and the maintainer is told.
-
-Write only what is true now, in the stories, the design, code comments and test names. When something is removed or renamed, delete every mention of it: never write that a page, rule or type "no longer exists", "was replaced by", "is gone" or "used to", and never explain a decision by the old state of things.
-
-Each stage is a skill in `.claude/skills/`, started by the maintainer: `/stories`, `/ux`, `/e2e-tests`, `/design`, `/unit-tests`, `/implement`, `/finalize`; `/screenshots` shows the website in the chat at any time. A skill does its own stage only, within the files it names, and stops for review; **never start the next stage on your own**, and never do a stage's work outside its skill. A stage with nothing to change says so instead of inventing work. `/coverage` checks, at any time, which stories the tests do not really cover. The skills hold nothing particular to this project: what they need from it is *Workflow*. They grew from a set other projects started from too (see `.claude/skills/README.md`), and this project keeps its own copy: a change to the method rather than to this project is pointed out to the maintainer, who decides whether the other projects take it.
-
 ## Workflow
-The project's values the stage skills use.
+The project's values the method's skills use ([`.claude/skills/README.md`](.claude/skills/README.md) says what each is for).
 
 - **Stories:** `stories/README.md`. A story id is `US-<epic letter><n>`, with an optional lower-case letter for a variant (`US-A1b`); its regex is `US-[A-Z][0-9]+[a-z]?`, and a story is defined as `**US-X1.**` at the start of its item. A story is written as the person sees the website: the page they open, what they type or press, named as the page labels it, and what they read, written out exactly. What a validator finds is a story of its check, `when the catalog's check finds …`, and what the website then shows: a server *Online*, its uptime, a bot's greeting.
 - **UX:** the website, `src/frontend/`: its pages and components (`src/components/`), its stores (`src/store/`), its styles. It runs locally with `make dev_install` and `make dev_serve` in `src/frontend/` (at `http://localhost:5173`), against a local Supabase started with `npx supabase start` in `src/backend/`, whose URL and public key go in `src/frontend/.env`; the local database holds the data of `src/backend/supabase/seed.sql`. A page is reached by its address; a state by the data the database holds, added on the website or by the seed.
@@ -50,7 +31,7 @@ The project's values the stage skills use.
 - **Commands**: the frontend, from `src/frontend/`: build `make prod_build_bundle`, check `npm run check`, test `npm test`, the architecture check `npm run lint`; the database, from `src/backend/`, with the Supabase CLI `e2e/package.json` pins (`../../e2e/node_modules/.bin/supabase`, after `npm ci` in `e2e/`): start locally `supabase start`, bring it to the migrations `supabase db reset`, test it `supabase test db`; the functions, from `src/backend/supabase/functions/`: test `deno test --allow-read` (the architecture check reads their sources); a validator, from `src/<name>-validator/validator/`: build `cargo build`, test `cargo test`, lint `cargo clippy`. End-to-end, from `e2e/` (needs Docker, Node and Git LFS): `npm ci`, then `npx playwright test`; type-check `npx tsc -p .`. Coverage, from the repository root: `.claude/skills/coverage/scripts/story_coverage.sh stories/README.md 'US-[A-Z][0-9]+[a-z]?' 'unit=src:*test*' 'e2e=e2e/tests:*.spec.ts'`.
 
 ## Language
-Everything committed to this repository is in **English** — code, comments, docs, commit messages — regardless of the language the conversation with the maintainer happens in. The website speaks English only.
+The website speaks English only.
 
 ## Design
 [`design/README.md`](design/README.md) is how the catalog is built: its components, what each is responsible for and interacts with, the rules every change keeps, and where code goes. Read it before changing code; its rules hold for every change, inside a stage or not.
@@ -60,12 +41,7 @@ The schema is changed by migrations in `src/backend/supabase/migrations/`, appli
 
 - Files are named `<UTC timestamp>_<description>.sql` (`20260919194029_simplify_server_summaries.sql`) and applied in that order; Supabase records which have run.
 - **Never rename, edit or delete a migration that has reached `master`**: it has run against the production database. Change the schema with a new one.
-- The validators and the frontend read and write the database: a migration that changes what they use is part of the same change as their code (*How work proceeds*).
-
-## General conventions
-- A module's doc comment says what its code cannot: the rule it keeps that its callers rely on, the outside constraint it works around (a messenger's limit, an API's behaviour), why it is built the way it is. It cites the stories it serves. It does not retell the code.
-- A diagram is drawn in Mermaid, never in ASCII art.
-- Keep changes minimal and within the established structure; if a change seems to require breaking a rule of `design/README.md`, stop and ask rather than working around it.
+- The validators and the frontend read and write the database: a migration that changes what they use is part of the same change as their code (`METHOD.md`, *How work proceeds*).
 
 ## Deployment
 Every commit to `master` is the release of the components it changes: the frontend is published to GitHub Pages, the database and the functions are pushed to Supabase (`supabase db push`, `supabase functions deploy`), and the validators run from `master` on their schedule. There is no separate release step, which is why a migration counts as released the moment it lands on `master`. Pull requests build the frontend, dry-run the validators, run each changed component's unit tests and architecture check (`unit-tests.yml`) and run the end-to-end tests (`.github/workflows/`).
