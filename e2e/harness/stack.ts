@@ -1,11 +1,11 @@
-// The whole catalog, run locally, as the tests find it: the backend on a local
-// Supabase (started by the Supabase CLI, from src/backend, with its migrations
-// and seed), and e2e/docker-compose.yml beside it — the servers the tests add,
+// The whole catalog, run locally, as the tests find it: the database and the
+// functions on a local Supabase (started by the Supabase CLI, from src/, with
+// the database's migrations and seed), and e2e/docker-compose.yml beside it — the servers the tests add,
 // the bots' SimpleX CLI, the website and the browser. It is brought up once per
 // run by global-setup.ts, from an empty database, left running afterwards for
 // a look at its logs, and replaced at the start of the next run.
 //
-// The local Supabase is the one `npx supabase start` in src/backend gives a
+// The local Supabase is the one `npx supabase start` in src/ gives a
 // developer: a run replaces its data.
 //
 // Environment:
@@ -21,14 +21,14 @@ import { forgetFixtures } from './fixture';
 
 export const ROOT = path.resolve(__dirname, '..', '..');
 const E2E = path.join(ROOT, 'e2e');
-const BACKEND = path.join(ROOT, 'src', 'backend');
+const SUPABASE = path.join(ROOT, 'src');
 /** The website, as the browser opens it. */
 export const WEBSITE = 'http://127.0.0.1:18081';
 /** The bots' SimpleX CLI. */
 export const BOTS_WS = 'ws://127.0.0.1:15226';
 /** The browser of the tests, in Docker (`browser` in e2e/docker-compose.yml). */
 export const BROWSER = 'ws://127.0.0.1:13000/';
-/** The Supabase project of src/backend/supabase/config.toml. */
+/** The Supabase project of src/supabase/config.toml. */
 export const SUPABASE_PROJECT = 'simplex-catalog';
 const STATE_FILE = path.join(os.tmpdir(), 'simplex-catalog-e2e.json');
 /** The hosts of the stack's servers the tests have taken (harness/hosts.ts); a new stack has none taken. */
@@ -71,7 +71,7 @@ export function compose(args: string[], env: Record<string, string> = {}): strin
 }
 
 function supabase(args: string[]): string {
-  return run(path.join(E2E, 'node_modules', '.bin', 'supabase'), args, BACKEND);
+  return run(path.join(E2E, 'node_modules', '.bin', 'supabase'), args, SUPABASE);
 }
 
 function waitForLog(service: string, pattern: RegExp): string {

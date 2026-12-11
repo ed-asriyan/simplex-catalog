@@ -5,7 +5,9 @@ on:
     branches:
       - master
     paths:
-      - 'src/relays-validator/**'
+      - 'src/apps/relays-validator/**'
+      - 'src/components/relays_check/**'
+      - 'src/components/simplex/**'
       - '.github/workflows/relays-validator-*.yml'
 
 concurrency:
@@ -14,7 +16,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: src/relays-validator
+    working-directory: src/apps/relays-validator
 
 jobs:
   validate:

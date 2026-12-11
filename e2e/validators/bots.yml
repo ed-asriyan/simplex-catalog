@@ -1,5 +1,5 @@
 # The bots validator in the end-to-end stack, over its own compose file
-# (src/bots-validator/docker-compose.yml): the same CLI and validator, with a
+# (src/apps/bots-validator/docker-compose.yml): the same CLI and validator, with a
 # stand-in for Tor that does nothing — the CLI goes through Tor for onion
 # addresses only, and the stack's bots are not on one — and the CLI on the
 # stack's SMP server, joined to the stack and the local Supabase. The harness

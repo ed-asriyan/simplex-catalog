@@ -1,6 +1,6 @@
 name: Unit tests
 
-# Every component's unit tests and architecture check (AGENTS.md, *Workflow*), each run when its component changes.
+# Every component's unit tests, each run when its component changes, and the project's architecture check (AGENTS.md, *Workflow*).
 
 on:
   pull_request:
@@ -10,6 +10,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The rules of *Components and glue*, on the source of every component and app.
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache the build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src/architecture-test/rust
+
+      - name: The architecture check
+        run: src/architecture-test/check.sh
+
+      - name: Lint the check in Rust
+        working-directory: src/architecture-test/rust
+        run: cargo clippy --all-targets -- -D warnings
+
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -23,36 +52,45 @@ jobs:
         uses: dorny/paths-filter@v4
         with:
           filters: |
-            frontend:
-              - 'src/frontend/**'
+            website:
+              - 'src/components/website/**'
+              - 'src/apps/website/**'
               - '.github/workflows/unit-tests.yml'
             functions:
-              - 'src/backend/supabase/functions/**'
+              - 'src/components/submissions/**'
+              - 'src/apps/add-*/**'
               - '.github/workflows/unit-tests.yml'
             database:
-              - 'src/backend/supabase/migrations/**'
-              - 'src/backend/supabase/tests/**'
-              - 'src/backend/supabase/seed.sql'
-              - 'src/backend/supabase/config.toml'
+              - 'src/components/database/**'
+              - 'src/apps/database/**'
+              - 'src/supabase/**'
               - 'e2e/package.json'
               - '.github/workflows/unit-tests.yml'
             servers:
-              - 'src/servers-validator/**'
+              - 'src/apps/servers-validator/**'
+              - 'src/components/servers_check/**'
+              - 'src/components/geoip/**'
+              - 'src/components/info_page/**'
+              - 'src/components/simplex/**'
               - '.github/workflows/unit-tests.yml'
             relays:
-              - 'src/relays-validator/**'
+              - 'src/apps/relays-validator/**'
+              - 'src/components/relays_check/**'
+              - 'src/components/simplex/**'
               - '.github/workflows/unit-tests.yml'
             bots:
-              - 'src/bots-validator/**'
+              - 'src/apps/bots-validator/**'
+              - 'src/components/bots_check/**'
+              - 'src/components/simplex/**'
+              - '.github/workflows/unit-tests.yml'
+            simplex:
+              - 'src/components/simplex/**'
               - '.github/workflows/unit-tests.yml'
 
-  frontend:
+  website:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.changed), 'frontend')
+    if: contains(fromJSON(needs.changes.outputs.changed), 'website')
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: src/frontend
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -62,24 +100,38 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: src/frontend/package-lock.json
+          cache-dependency-path: |
+            src/components/website/package-lock.json
+            src/apps/website/package-lock.json
 
-      - name: Install dependencies
+      - name: Install the component's dependencies
+        working-directory: src/components/website
         run: npm ci
 
-      - name: Unit tests
+      - name: Install the app's dependencies
+        working-directory: src/apps/website
+        run: npm ci
+
+      - name: The component's unit tests
+        working-directory: src/components/website
         run: npm test
 
-      - name: Architecture check
+      - name: The component's architecture check
+        working-directory: src/components/website
         run: npm run lint
+
+      - name: The app's glue tests
+        working-directory: src/apps/website
+        run: npm test
+
+      - name: The app's type check
+        working-directory: src/apps/website
+        run: npm run check
 
   functions:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.changed), 'functions')
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: src/backend/supabase/functions
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -89,9 +141,12 @@ jobs:
         with:
           deno-version: v2.x
 
-      # The architecture check reads the functions' sources.
-      - name: Unit tests and architecture check
-        run: deno test --allow-read
+      - name: The component's unit tests
+        working-directory: src/components/submissions
+        run: deno test
+
+      - name: The functions' type check
+        run: for app in src/apps/add-*/; do (cd "$app" && deno check index.ts) || exit 1; done
 
   database:
     needs: changes
@@ -114,48 +169,59 @@ jobs:
         run: npm ci
 
       - name: Start the database
-        working-directory: src/backend
-        run: ../../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
+        working-directory: src
+        run: ../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
 
       - name: pgTAP tests
-        working-directory: src/backend
-        run: ../../e2e/node_modules/.bin/supabase test db
+        working-directory: src
+        run: ../e2e/node_modules/.bin/supabase test db
 
-  validator:
+  # Every crate of the validators: each component alone, and each app.
+  rust:
     needs: changes
     strategy:
       fail-fast: false
       matrix:
-        name: [servers, relays, bots]
+        include:
+          - { crate: components/servers_check, group: servers }
+          - { crate: components/geoip, group: servers }
+          - { crate: components/info_page, group: servers }
+          - { crate: apps/servers-validator, group: servers }
+          - { crate: components/relays_check, group: relays }
+          - { crate: apps/relays-validator, group: relays }
+          - { crate: components/bots_check, group: bots }
+          - { crate: apps/bots-validator, group: bots }
+          - { crate: components/simplex, group: simplex }
     if: >-
       contains(fromJSON(needs.changes.outputs.changed), 'servers') ||
       contains(fromJSON(needs.changes.outputs.changed), 'relays') ||
-      contains(fromJSON(needs.changes.outputs.changed), 'bots')
+      contains(fromJSON(needs.changes.outputs.changed), 'bots') ||
+      contains(fromJSON(needs.changes.outputs.changed), 'simplex')
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/${{ matrix.name }}-validator/validator
+        working-directory: src/${{ matrix.crate }}
     steps:
       - name: Checkout
-        if: contains(fromJSON(needs.changes.outputs.changed), matrix.name)
+        if: contains(fromJSON(needs.changes.outputs.changed), matrix.group)
         uses: actions/checkout@v7
 
       - name: Set up Rust
-        if: contains(fromJSON(needs.changes.outputs.changed), matrix.name)
+        if: contains(fromJSON(needs.changes.outputs.changed), matrix.group)
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
 
       - name: Cache the build
-        if: contains(fromJSON(needs.changes.outputs.changed), matrix.name)
+        if: contains(fromJSON(needs.changes.outputs.changed), matrix.group)
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src/${{ matrix.name }}-validator/validator
+          workspaces: src/${{ matrix.crate }}
 
-      - name: Unit tests and architecture check
-        if: contains(fromJSON(needs.changes.outputs.changed), matrix.name)
+      - name: Unit tests
+        if: contains(fromJSON(needs.changes.outputs.changed), matrix.group)
         run: cargo test
 
       - name: Lint
-        if: contains(fromJSON(needs.changes.outputs.changed), matrix.name)
+        if: contains(fromJSON(needs.changes.outputs.changed), matrix.group)
         run: cargo clippy --all-targets -- -D warnings

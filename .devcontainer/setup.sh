@@ -17,6 +17,7 @@ fi
 git lfs install
 git lfs pull || true
 
-npm --prefix src/frontend ci
+npm --prefix src/components/website ci
+npm --prefix src/apps/website ci
 npm --prefix e2e ci
 ./e2e/node_modules/.bin/playwright install chromium --with-deps

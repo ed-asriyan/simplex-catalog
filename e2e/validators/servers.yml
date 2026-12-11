@@ -1,5 +1,5 @@
 # The servers validator in the end-to-end stack, over its own compose file
-# (src/servers-validator/docker-compose.yml): the same gateway, CLI and
+# (src/apps/servers-validator/docker-compose.yml): the same gateway, CLI and
 # validator, with no overlay network behind them — Tor, I2P and Yggdrasil are
 # stand-ins that do nothing, so the gateway reaches clearnet only — and the CLI
 # on the stack's SMP server. Its network holder joins the stack and the local

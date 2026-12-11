@@ -5,7 +5,9 @@ on:
     branches:
       - master
     paths:
-      - 'src/bots-validator/**'
+      - 'src/apps/bots-validator/**'
+      - 'src/components/bots_check/**'
+      - 'src/components/simplex/**'
       - '.github/workflows/bots-validator-*.yml'
 
 concurrency:
@@ -14,7 +16,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: src/bots-validator
+    working-directory: src/apps/bots-validator
 
 jobs:
   validate:

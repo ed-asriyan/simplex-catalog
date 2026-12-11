@@ -1,0 +1,10 @@
+[package]
+name = "geoip"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+maxminddb = "0.33.0"
+
+[lints.clippy]
+unwrap_used = "deny"

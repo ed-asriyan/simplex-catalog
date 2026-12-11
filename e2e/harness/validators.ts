@@ -1,6 +1,6 @@
 // The validators, run as production runs them on their schedule — once, over
 // everything in the catalog — but when a test says so: by their own compose
-// files (src/<name>-validator/docker-compose.yml), overridden for the stack by
+// files (src/apps/<name>-validator/docker-compose.yml), overridden for the stack by
 // e2e/validators/<name>.yml. A run returns when the validator has finished;
 // what it found is then in the database, for the website to show.
 import { spawn } from 'node:child_process';
@@ -22,7 +22,7 @@ function compose(name: Validator, args: string[], running = false): Promise<stri
     [
       'compose',
       '-p', `simplex-catalog-e2e-${name}-validator`,
-      '-f', path.join(ROOT, 'src', `${name}-validator`, 'docker-compose.yml'),
+      '-f', path.join(ROOT, 'src', 'apps', `${name}-validator`, 'docker-compose.yml'),
       '-f', path.join(ROOT, 'e2e', 'validators', `${name}.yml`),
       ...args,
     ],

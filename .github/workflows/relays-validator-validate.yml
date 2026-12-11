@@ -7,7 +7,7 @@ on:
 
 defaults:
   run:
-    working-directory: src/relays-validator
+    working-directory: src/apps/relays-validator
 
 jobs:
   validate:
@@ -21,7 +21,7 @@ jobs:
         id: cache-docker
         with:
           path: /tmp/docker
-          key: relays-validator-docker-${{ hashFiles('src/relays-validator/**') }}
+          key: relays-validator-docker-${{ hashFiles('src/apps/relays-validator/**', 'src/components/relays_check/**', 'src/components/simplex/**') }}
 
       - name: Load Docker images
         run: |

@@ -1,0 +1,443 @@
+//! The servers check, through its `Inbound`, on an in-memory fake of its `Outbound`.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use servers_check::ports::{
+    Availability, Inbound, Outbound, Page, PageOf, Protocol, RunError, Server, ServerCheck,
+};
+
+// ---- fakes ----------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+struct Written {
+    server_id: String,
+    country: String,
+    info_page_available: bool,
+    availability: Availability,
+}
+
+#[derive(Default)]
+struct State {
+    /// (is XFTP, id, identity, host)
+    servers: Vec<(bool, String, String, String)>,
+    unreadable: bool,
+    rejects_writes: bool,
+    pages_asked: Vec<Page>,
+    writes: Vec<Written>,
+    /// What each url answers, in order; the last answer repeats.
+    script: HashMap<String, Vec<Option<Availability>>>,
+    asked: Vec<String>,
+    countries: HashMap<String, String>,
+    /// The info pages that answer.
+    pages: HashSet<String>,
+    countries_asked: Vec<String>,
+}
+
+/// The outside of the check: the database, the SimpleX network, the GeoIP database and the web.
+#[derive(Clone, Default)]
+struct World(Rc<RefCell<State>>);
+
+impl Outbound for World {
+    async fn test_server(&self, url: &str) -> Option<Availability> {
+        let mut state = self.0.borrow_mut();
+        let n = state.asked.iter().filter(|u| *u == url).count();
+        state.asked.push(url.to_string());
+        let answers = state.script.get(url)?;
+        *answers.get(n).or(answers.last())?
+    }
+
+    async fn country(&self, host: &str) -> Option<String> {
+        let mut state = self.0.borrow_mut();
+        state.countries_asked.push(host.to_string());
+        state.countries.get(host).cloned()
+    }
+
+    async fn available(&self, url: &str) -> bool {
+        self.0.borrow().pages.contains(url)
+    }
+
+    async fn read_servers(&self, page: Page) -> Option<PageOf<Server>> {
+        let mut state = self.0.borrow_mut();
+        state.pages_asked.push(page);
+        if state.unreadable {
+            return None;
+        }
+        let from = (page.number.saturating_sub(1) as usize).saturating_mul(page.size as usize);
+        let items = state
+            .servers
+            .iter()
+            .skip(from)
+            .take(page.size as usize)
+            .map(|(xftp, id, identity, host)| Server {
+                id: id.clone(),
+                protocol: if *xftp { Protocol::Xftp } else { Protocol::Smp },
+                identity: identity.clone(),
+                host: host.clone(),
+            })
+            .collect();
+        Some(PageOf {
+            items,
+            total: state.servers.len() as u32,
+        })
+    }
+
+    async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
+        let mut state = self.0.borrow_mut();
+        if state.rejects_writes {
+            return None;
+        }
+        state.writes.push(Written {
+            server_id: server_id.to_string(),
+            country: check.country.clone(),
+            info_page_available: check.info_page_available,
+            availability: check.availability,
+        });
+        Some(())
+    }
+}
+
+impl World {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    fn asked(&self, url: &str) -> usize {
+        self.0.borrow().asked.iter().filter(|u| *u == url).count()
+    }
+
+    /// A server of the catalog, with what each of its checks answers; its info page is
+    /// `https://<host>`, as for a host on the clearnet.
+    fn server(
+        &self,
+        xftp: bool,
+        id: &str,
+        host: &str,
+        tests: &[Option<Availability>],
+        country: Option<&str>,
+        info_page: bool,
+    ) {
+        self.server_with_page(xftp, id, host, tests, country, info_page.then(|| format!("https://{host}")));
+    }
+
+    fn server_with_page(
+        &self,
+        xftp: bool,
+        id: &str,
+        host: &str,
+        tests: &[Option<Availability>],
+        country: Option<&str>,
+        info_page: Option<String>,
+    ) {
+        let identity = format!("identity-{id}");
+        let scheme = if xftp { "xftp" } else { "smp" };
+        let mut state = self.0.borrow_mut();
+        state
+            .servers
+            .push((xftp, id.to_string(), identity.clone(), host.to_string()));
+        state
+            .script
+            .insert(format!("{scheme}://{identity}@{host}"), tests.to_vec());
+        if let Some(country) = country {
+            state.countries.insert(host.to_string(), country.to_string());
+        }
+        if let Some(page) = info_page {
+            state.pages.insert(page);
+        }
+    }
+
+    async fn run_result(&self, retry_count: u32) -> Result<(), RunError> {
+        servers_check::new(self.clone()).check_servers(retry_count).await
+    }
+
+    async fn run(&self, retry_count: u32) {
+        assert_eq!(self.run_result(retry_count).await, Ok(()));
+    }
+
+    fn writes(&self) -> Vec<Written> {
+        let mut writes = self.0.borrow().writes.clone();
+        writes.sort_by(|a, b| a.server_id.cmp(&b.server_id));
+        writes
+    }
+}
+
+const ONLINE: Option<Availability> = Some(Availability::Online);
+const OFFLINE: Option<Availability> = Some(Availability::Offline);
+
+// ---- tests ----------------------------------------------------------------------------------------------
+
+// US-B48: the check reads every page of the servers, however many pages the backend has.
+#[tokio::test]
+async fn every_page_of_the_servers_is_read() {
+    let world = World::new();
+    let total = 2500;
+    for i in 0..total {
+        world.server(
+            false,
+            &format!("s{i:05}"),
+            &format!("h{i}.example"),
+            &[ONLINE],
+            Some("DE"),
+            true,
+        );
+    }
+
+    world.run(1).await;
+
+    let writes = world.writes();
+    assert_eq!(writes.len(), total);
+    let ids: HashSet<_> = writes.iter().map(|w| w.server_id.clone()).collect();
+    assert_eq!(ids.len(), total, "every server is checked once");
+    let pages = world.0.borrow().pages_asked.clone();
+    assert!(
+        pages.iter().all(|p| p.size >= 1 && p.number >= 1),
+        "pages count from 1: {pages:?}"
+    );
+    assert!(pages.iter().any(|p| p.number == 1));
+}
+
+// US-B48: an empty catalog is read and nothing is written.
+#[tokio::test]
+async fn no_servers_write_nothing() {
+    let world = World::new();
+    world.run(1).await;
+    assert!(world.writes().is_empty());
+}
+
+// US-B48: when the backend cannot be read, nothing is checked or written.
+#[tokio::test]
+async fn unreadable_backend_writes_nothing() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], Some("DE"), true);
+    world.0.borrow_mut().unreadable = true;
+
+    let result = world.run_result(1).await;
+
+    assert_eq!(result, Err(RunError::NotRead));
+    assert!(world.writes().is_empty());
+    assert!(world.0.borrow().asked.is_empty());
+}
+
+// US-B48, US-B49, US-B50: a server that answered is written Online with its country and info page.
+#[tokio::test]
+async fn online_server_is_written_online_with_country_and_info_page() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], Some("DE"), true);
+
+    world.run(2).await;
+
+    assert_eq!(
+        world.writes(),
+        vec![Written {
+            server_id: "a".into(),
+            country: "DE".into(),
+            info_page_available: true,
+            availability: Availability::Online,
+        }]
+    );
+    assert_eq!(
+        world.asked("smp://identity-a@a.example"),
+        1,
+        "an Online answer is not asked again"
+    );
+}
+
+// US-B48: a SMP server is tested as smp://, an XFTP one as xftp://, by its identity and host.
+#[tokio::test]
+async fn servers_are_tested_by_their_protocol_identity_and_host() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], Some("DE"), false);
+    world.server(true, "b", "b.example", &[ONLINE], Some("DE"), false);
+
+    world.run(1).await;
+
+    let mut asked = world.0.borrow().asked.clone();
+    asked.sort();
+    assert_eq!(
+        asked,
+        vec!["smp://identity-a@a.example", "xftp://identity-b@b.example"]
+    );
+}
+
+// US-B48: a server that did not answer, even after the tries, is written Offline.
+#[tokio::test]
+async fn offline_server_is_written_offline_after_every_try() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[OFFLINE], Some("DE"), false);
+
+    world.run(3).await;
+
+    let writes = world.writes();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].availability, Availability::Offline);
+    assert_eq!(
+        world.asked("smp://identity-a@a.example"),
+        4,
+        "once, and again 3 times"
+    );
+}
+
+// US-B48: a server that answers a later try is Online.
+#[tokio::test]
+async fn server_that_answers_a_later_try_is_written_online() {
+    let world = World::new();
+    world.server(
+        false,
+        "a",
+        "a.example",
+        &[OFFLINE, OFFLINE, ONLINE],
+        Some("DE"),
+        false,
+    );
+
+    world.run(3).await;
+
+    assert_eq!(world.writes()[0].availability, Availability::Online);
+    assert_eq!(world.asked("smp://identity-a@a.example"), 3);
+}
+
+// US-B48: with no tries again, the server is still tested once.
+#[tokio::test]
+async fn with_no_retries_a_server_is_tested_once() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[OFFLINE], Some("DE"), false);
+
+    world.run(0).await;
+
+    assert_eq!(world.asked("smp://identity-a@a.example"), 1);
+    assert_eq!(world.writes()[0].availability, Availability::Offline);
+}
+
+// US-B48: a test that could not be asked is asked again up to `retry_count` times, and then nothing is written
+// of that server; the others are checked all the same.
+#[tokio::test]
+async fn test_that_cannot_be_asked_is_asked_again_and_then_nothing_is_written() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[None], Some("DE"), true);
+    world.server(false, "b", "b.example", &[ONLINE], Some("DE"), true);
+
+    world.run(3).await;
+
+    assert_eq!(
+        world.asked("smp://identity-a@a.example"),
+        4,
+        "once, and again 3 times"
+    );
+    let writes = world.writes();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].server_id, "b");
+}
+
+// US-B48: a test that could not be asked once and then is answered is written as it answered.
+#[tokio::test]
+async fn test_that_cannot_be_asked_once_is_asked_again() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[None, ONLINE], Some("DE"), true);
+
+    world.run(2).await;
+
+    assert_eq!(world.asked("smp://identity-a@a.example"), 2);
+    assert_eq!(world.writes()[0].availability, Availability::Online);
+}
+
+// US-B49: a server whose host has no country has no check written.
+#[tokio::test]
+async fn server_with_no_country_has_no_check_written() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], None, true);
+    world.server(false, "b", "b.example", &[ONLINE], Some("JP"), true);
+
+    world.run(1).await;
+
+    let writes = world.writes();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].server_id, "b");
+}
+
+// US-B49: a host on Tor, I2P or Yggdrasil has that network as its location, and no country is looked up.
+#[tokio::test]
+async fn hidden_network_location_is_written_as_given() {
+    let world = World::new();
+    world.server(false, "a", "a.onion", &[ONLINE], None, false);
+    world.server(true, "b", "b.b32.i2p:443", &[ONLINE], None, false);
+    world.server(false, "c", "c.ygg", &[ONLINE], None, false);
+    world.server(false, "d", "[200:abcd::1]:5223", &[ONLINE], None, false);
+
+    world.run(1).await;
+
+    let countries: Vec<_> = world.writes().into_iter().map(|w| w.country).collect();
+    assert_eq!(countries, vec!["TOR", "I2P", "YGGDRASIL", "YGGDRASIL"]);
+    assert!(world.0.borrow().countries_asked.is_empty());
+}
+
+// US-B49: a host on the clearnet is looked up by its name or address, without its port.
+#[tokio::test]
+async fn clearnet_country_is_looked_up_without_the_port() {
+    let world = World::new();
+    world.server(false, "a", "a.example:5223", &[ONLINE], None, false);
+    world.0.borrow_mut().countries.insert("a.example".into(), "JP".into());
+    world.server(false, "b", "[2001:db8::1]:443", &[ONLINE], None, false);
+    world.0.borrow_mut().countries.insert("2001:db8::1".into(), "BR".into());
+
+    world.run(1).await;
+
+    let countries: Vec<_> = world.writes().into_iter().map(|w| w.country).collect();
+    assert_eq!(countries, vec!["JP", "BR"]);
+}
+
+// US-B50: the info page is asked by `https` on the clearnet and by `http` on an overlay network, with the
+// host's port, an IPv6 address in brackets.
+#[tokio::test]
+async fn info_page_is_asked_by_the_scheme_of_the_hosts_network() {
+    let world = World::new();
+    world.server_with_page(false, "a", "a.example:8443", &[ONLINE], Some("DE"), Some("https://a.example:8443".into()));
+    world.server_with_page(false, "b", "b.onion", &[ONLINE], None, Some("http://b.onion".into()));
+    world.server_with_page(false, "c", "[200:abcd::1]:5223", &[ONLINE], None, Some("http://[200:abcd::1]:5223".into()));
+
+    world.run(1).await;
+
+    assert!(world.writes().iter().all(|w| w.info_page_available));
+}
+
+// US-B50: the info page is written as available or not, per host, and does not keep the check from being written.
+#[tokio::test]
+async fn info_page_is_written_per_server() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], Some("DE"), true);
+    world.server(false, "b", "b.example", &[ONLINE], Some("DE"), false);
+
+    world.run(1).await;
+
+    let writes = world.writes();
+    assert!(writes[0].info_page_available);
+    assert!(!writes[1].info_page_available);
+}
+
+// US-B50: an offline server's info page is still looked at.
+#[tokio::test]
+async fn offline_server_still_has_its_info_page_checked() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[OFFLINE], Some("DE"), true);
+
+    world.run(1).await;
+
+    let writes = world.writes();
+    assert_eq!(writes[0].availability, Availability::Offline);
+    assert!(writes[0].info_page_available);
+}
+
+// US-B48: a check the backend did not take does not stop the others from being checked.
+#[tokio::test]
+async fn rejected_write_does_not_stop_the_run() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], Some("DE"), true);
+    world.server(false, "b", "b.example", &[ONLINE], Some("DE"), true);
+    world.0.borrow_mut().rejects_writes = true;
+
+    let result = world.run_result(1).await;
+
+    assert_eq!(result, Err(RunError::NotWritten));
+    assert_eq!(world.asked("smp://identity-a@a.example"), 1);
+    assert_eq!(world.asked("smp://identity-b@b.example"), 1);
+}
