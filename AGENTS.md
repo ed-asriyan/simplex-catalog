@@ -18,7 +18,7 @@ A component's unit tests live in it; the root holds what is about the whole cata
 The code is implemented and in production. The stories and the design describe it; the end-to-end tests play every story that can be played from outside; every component has unit tests, and the architecture check reads every component and app but the database.
 
 ## Workflow
-The project's values the method's skills use ([`.claude/skills/README.md`](.claude/skills/README.md) says what each is for).
+The project's values the method's skills use; each skill names those it reads.
 
 - **Stories:** `stories/README.md`. A story id is `US-<epic letter><n>`, with an optional lower-case letter for a variant (`US-A1b`); its regex is `US-[A-Z][0-9]+[a-z]?`, and a story is defined as `**US-X1.**` at the start of its item. A story is written as the person sees the website: the page they open, what they type or press, named as the page labels it, and what they read, written out exactly. What a validator finds is a story of its check, `when the catalog's check finds …`, and what the website then shows: a server *Online*, its uptime, a bot's greeting.
 - **UX:** the website, the component `src/components/website/`: its pages and their parts (`src/components/`), its stores (`src/store/`), its styles. It runs locally with `make dev_install` and `make dev_serve` in its app, `src/apps/website/` (at `http://localhost:5173`), against a local Supabase started with `npx supabase start` in `src/`, whose URL and public key go in `src/apps/website/.env`; the local database holds the data of `src/apps/database/seed.sql`. A page is reached by its address; a state by the data the database holds, added on the website or by the seed.
