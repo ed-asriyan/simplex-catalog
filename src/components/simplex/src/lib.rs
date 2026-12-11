@@ -5,7 +5,8 @@ mod cli;
 pub mod ports;
 mod probe;
 
-/// The CLI at `uri` (`ws://<host>:<port>`); `None` when it could not be reached.
-pub async fn new(uri: &str) -> Option<impl ports::Inbound> {
-    cli::SimplexCli::connect(uri).await
+/// The CLI at `uri` (`ws://<host>:<port>`). It is reached by each function that needs it: one that cannot
+/// reach it gives `None`.
+pub fn new(uri: &str) -> impl ports::Inbound {
+    cli::SimplexCli::new(uri)
 }

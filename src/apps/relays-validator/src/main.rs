@@ -9,7 +9,7 @@ use std::sync::Arc;
 use chrono::Local;
 use clap::{Arg, ArgAction, Command, parser::ValueSource, value_parser};
 use env_logger::Builder;
-use log::{LevelFilter, error, info};
+use log::{LevelFilter, info};
 use relays_check::ports::Inbound;
 
 use glue::database::Database;
@@ -86,10 +86,7 @@ async fn main() {
         info!("Running in dry mode. No changes will be made to the database.");
     }
 
-    let Some(simplex) = simplex::new(arg("smp-client-ws-url")).await else {
-        error!("No relay can be checked without the SimpleX CLI");
-        std::process::exit(1);
-    };
+    let simplex = simplex::new(arg("smp-client-ws-url"));
     let database = Database::new(arg("supabase-url"), arg("supabase-key"), dry);
     let check = relays_check::new(RelaysCheckGlue {
         simplex: Arc::new(simplex),

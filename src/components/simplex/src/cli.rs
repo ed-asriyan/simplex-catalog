@@ -1,5 +1,9 @@
 //! The CLI, over its websocket: one client and the one stream of its events, which a visitor of a bot shares.
 //!
+//! The client is made at the first thing a visitor does, not before: the client library speaks to CLIs of
+//! one range of versions only, and a test of a server or a relay, which talks to the CLI on its own
+//! (`probe`), works with a CLI outside it.
+//!
 //! The CLI sends every event of every user it holds down that one stream, so a wait reads it and passes by
 //! the events of other users, and those of a visitor an earlier check gave up on. A visitor is a new user of
 //! the CLI, made the active one, that connects incognito (US-C25).
@@ -14,7 +18,7 @@ use simploxide_client::{
     types::{ChatBotCommand, ConnectionPlan, ContactAddressPlan},
     ws::{Client, EventStream},
 };
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, OnceCell};
 
 use crate::ports::{
     Availability, BotAddress, BotCommand, BotProfile, Connection, Contact, FirstMessage, Inbound,
@@ -22,28 +26,45 @@ use crate::ports::{
 };
 use crate::probe;
 
-/// One client of the CLI and its events, and the CLI's address, which a test of a server or a relay connects
-/// to on its own.
+/// The CLI's address, which a test of a server or a relay connects to on its own, and the one client of the
+/// CLI and its events, once a visitor has needed them.
 pub(crate) struct SimplexCli {
     uri: String,
+    session: OnceCell<Option<Session>>,
+}
+
+/// One client of the CLI and its events.
+struct Session {
     client: Client,
     events: Arc<Mutex<EventStream>>,
 }
 
 impl SimplexCli {
-    /// Connects to the CLI's websocket at `uri`; `None` when it could not.
-    pub(crate) async fn connect(uri: &str) -> Option<Self> {
-        match simploxide_client::ws::connect(uri).await {
-            Ok((client, events)) => Some(Self {
-                uri: uri.to_string(),
-                client,
-                events: Arc::new(Mutex::new(events)),
-            }),
-            Err(e) => {
-                error!("Could not connect to the SimpleX CLI at {uri}: {e}");
-                None
-            }
+    pub(crate) fn new(uri: &str) -> Self {
+        Self {
+            uri: uri.to_string(),
+            session: OnceCell::new(),
         }
+    }
+
+    /// The client and its events, connected at the first call; `None` when the CLI could not be reached,
+    /// then and at every later call.
+    async fn session(&self) -> Option<&Session> {
+        self.session
+            .get_or_init(|| async {
+                match simploxide_client::ws::connect(&self.uri).await {
+                    Ok((client, events)) => Some(Session {
+                        client,
+                        events: Arc::new(Mutex::new(events)),
+                    }),
+                    Err(e) => {
+                        error!("Could not connect to the SimpleX CLI at {}: {e}", self.uri);
+                        None
+                    }
+                }
+            })
+            .await
+            .as_ref()
     }
 
     /// Reads the events until `pick` picks one, for up to `within`: `Some(None)` when the time ran out,
@@ -53,7 +74,7 @@ impl SimplexCli {
         within: Duration,
         mut pick: impl FnMut(&Event) -> Option<T>,
     ) -> Option<Option<T>> {
-        let mut events = self.events.lock().await;
+        let mut events = self.session().await?.events.lock().await;
         let wait = async {
             while let Some(event) = events.next().await {
                 match event {
@@ -157,6 +178,8 @@ impl Inbound for SimplexCli {
 
     async fn new_visitor(&self) -> Option<Visitor> {
         let created = self
+            .session()
+            .await?
             .client
             .create_active_user(
                 NewUser::builder()
@@ -176,6 +199,8 @@ impl Inbound for SimplexCli {
 
     async fn look_up(&self, visitor: Visitor, address: &str) -> Option<BotAddress> {
         let plan = self
+            .session()
+            .await?
             .client
             .api_connect_plan(
                 ApiConnectPlan::builder()
@@ -199,6 +224,8 @@ impl Inbound for SimplexCli {
 
     async fn connect(&self, visitor: Visitor, link: &str, within: Duration) -> Option<Connection> {
         let asked = self
+            .session()
+            .await?
             .client
             .api_connect(
                 ApiConnect::builder()
@@ -243,6 +270,8 @@ impl Inbound for SimplexCli {
 
     async fn delete_contact(&self, _visitor: Visitor, contact: Contact) -> Option<()> {
         let deleted = self
+            .session()
+            .await?
             .client
             .api_delete_chat(
                 ChatRef::builder()
