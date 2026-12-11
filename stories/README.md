@@ -4,7 +4,7 @@ The requirements baseline for the catalog. The design, the contracts, the schema
 
 This is a living document: it always describes the current intended behaviour, and stories are rewritten or removed as that changes. Story ids (`US-<epic><n>`) are what the code and its tests cite, so a change here that renumbers stories updates the references there in the same commit.
 
-## The catalog in one paragraph
+## Overview
 The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it writes first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
 
 ## Roles
@@ -18,6 +18,9 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 - The examples use the SMP server `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` in Germany, the XFTP server `xftp://xyz1_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com`, the bot **Echo Bot** at `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, and the relay **Relay One** at `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ`.
 
 ## A. Getting around
+How a visitor gets from page to page: the website's root, the header and its menu, the footer of every page, and the FAQ.
+
+### The header and the menu
 - **US-A1.** As a visitor, when I open the website at its root, `/` or `/#/`, I am taken to `/#/servers`.
 - **US-A2.** As a visitor, when I open any page on a computer, its header shows the logo **SimpleX Catalog** and the menu **🌐 Servers**, **🤖 Bots**, **📡 Relays**, **👥 Groups**, **📢 Channels**, **🎨 Themes**, **❓ FAQ**, the item of the page I am on marked; on its right, on a wide computer, the link **Join the group chat @ SimpleX!** and the sponsor buttons of US-A13, and on a narrower computer the link **💬 Chat** (hover: *Join the group chat @ SimpleX!*); and in the top right corner the GitHub corner, *View source on GitHub*.
 - **US-A3.** As a visitor, when I open any page on a phone, its header shows a button, *Open menu*, and the logo **SimpleX Catalog**, with the GitHub corner in the top right corner.
@@ -31,6 +34,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 - **US-A10.** As a visitor, when I click **🎨 Themes** in the menu, the SimpleX themes, [slcw.github.io/SimpleX-Themes](https://slcw.github.io/SimpleX-Themes/), open in a new tab.
 - **US-A11.** As a visitor, when I click **Join the group chat @ SimpleX!** or **💬 Chat**, the catalog's group link opens in a new tab, for SimpleX to join the catalog's group.
 - **US-A12.** As a visitor, when I click the logo **SimpleX Catalog** (*Back to Home*), I am on `/#/`, and so on `/#/servers` (US-A1); when I click the GitHub corner, [the catalog's code](https://github.com/ed-asriyan/simplex-catalog-frontend) opens in a new tab.
+### The footer
 - **US-A13.** As a visitor, when I open any page, at its bottom I read:
 
   > The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.
@@ -41,6 +45,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   > [Ed Asriyan](https://asriyan.me)
 
   On a computer that is not a wide one, the sponsor buttons are between the first lines and *Powered by*: the GitHub Sponsors button, *Sponsor ed-asriyan* (a frame showing https://github.com/sponsors/ed-asriyan/button), and the link [Donate using Liberapay](https://liberapay.com/ed-asriyan/donate). On a wide computer they are in the header (US-A2), on a phone in the menu (US-A4).
+### The FAQ
 - **US-A14.** As a visitor, when I open `/#/faq`, I read the heading **❓ FAQ** and the questions, each with its answer open:
   - **How to deploy your own server?**
 
@@ -60,6 +65,8 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
     > 2. If the bot hasn't appeared after 3 days, check that the bot is online, the submitted contact link is active, and it does not contain NSFW or other unacceptable content. If everything looks good, please submit [a bug report](https://github.com/ed-asriyan/simplex-catalog/issues/new).
 
 ## B. Servers
+The SMP and XFTP servers the catalog lists: their list and how to narrow, sort and label it, acting on several at once, a server's own page, adding a server, and what the catalog's checks find.
+
 ### The page
 - **US-B1.** As a visitor, when I open `/#/servers`, I read:
 
@@ -203,6 +210,8 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server never checked has `N/A`.
 
 ## C. Bots
+The bots the catalog lists: their list and its search, a bot's own page, adding a bot, the maintainer's approval, and what the catalog's checks find.
+
 ### The page
 - **US-C1.** As a visitor, when I open `/#/bots`, I read:
 
@@ -300,6 +309,8 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 - **US-C28.** As a visitor, when the catalog's check of a bot is over, the bot's uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is in its timeline when it found it different from the one before.
 
 ## D. Relays
+The chat relays the catalog lists: their list, a relay's own page, adding a relay, and what the catalog's checks find.
+
 ### The page
 - **US-D1.** As a visitor, when I open `/#/relays`, I read:
 
