@@ -1744,7 +1744,6 @@ dependencies = [
  "serde_json",
  "servers_check",
  "simplex",
- "syn 2.0.111",
  "tokio",
 ]
 

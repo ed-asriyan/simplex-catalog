@@ -53,6 +53,7 @@ updates:
   - /src/apps/servers-validator
   - /src/apps/relays-validator
   - /src/apps/bots-validator
+  - /architecture/rust
   schedule:
     interval: weekly
   open-pull-requests-limit: 1

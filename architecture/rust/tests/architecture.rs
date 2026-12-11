@@ -1,5 +1,5 @@
 //! The rules of the method's *Components and glue* that the compiler does not keep, checked on the source
-//! of this app and of the components it is made of:
+//! of every component and app in Rust (each a crate of its own, with a `Cargo.toml`):
 //!
 //! - a component depends on no other component, and shows the outside only its ports (`pub mod ports`) and
 //!   how to make an instance of it (`pub fn new`);
@@ -10,8 +10,6 @@
 //! - the glue decides nothing: a method of an outbound port is one call of one provider's function, and a
 //!   converter only moves fields and variants to the same-named ones. The half of the glue to the database
 //!   across the network (`glue/database.rs`) is requests, and is not held to that.
-//!
-//! The same file is in every validator app.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeSet;
@@ -22,24 +20,30 @@ use syn::{Expr, FnArg, ImplItem, Item, Pat, ReturnType, Stmt, Visibility};
 
 /// `src/`, where the components and the apps are.
 fn workspace() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src")
 }
 
-fn app() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-}
-
-/// The components this app is made of: its dependencies by path.
-fn components() -> Vec<String> {
-    let manifest = fs::read_to_string(app().join("Cargo.toml")).unwrap();
-    let mut names: Vec<String> = manifest
-        .lines()
-        .filter_map(|line| line.split_once("path = \"../../components/"))
-        .map(|(_, rest)| rest.split('"').next().unwrap().to_string())
+/// The crates of a directory of `src/`: its subdirectories with a `Cargo.toml`.
+fn crates(dir: &str) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(workspace().join(dir))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.join("Cargo.toml").is_file())
+        .map(|path| path.file_name().unwrap().to_str().unwrap().to_string())
         .collect();
     names.sort();
-    assert!(!names.is_empty(), "no components found");
+    assert!(!names.is_empty(), "no crates in src/{dir}");
     names
+}
+
+/// The components in Rust.
+fn components() -> Vec<String> {
+    crates("components")
+}
+
+/// The apps in Rust.
+fn apps() -> Vec<String> {
+    crates("apps")
 }
 
 fn parse(path: &Path) -> syn::File {
@@ -330,10 +334,11 @@ fn rust_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// The glue of this app, but for its half to the database.
+/// The glue of every app, but for its half to the database.
 fn glue_files() -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = rust_files(&app().join("src/glue"))
-        .into_iter()
+    let mut files: Vec<PathBuf> = apps()
+        .iter()
+        .flat_map(|app| rust_files(&workspace().join("apps").join(app).join("src/glue")))
         .filter(|file| file.file_name().unwrap() != "database.rs")
         .collect();
     files.sort();
@@ -705,7 +710,7 @@ fn the_glue_decides_nothing() {
     let mut problems = Vec::new();
     for file in glue_files() {
         let name = file
-            .strip_prefix(app())
+            .strip_prefix(workspace())
             .unwrap()
             .display()
             .to_string();

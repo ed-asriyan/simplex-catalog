@@ -1,6 +1,6 @@
 name: Unit tests
 
-# Every component's unit tests and architecture check (AGENTS.md, *Workflow*), each run when its component changes.
+# Every component's unit tests, each run when its component changes, and the project's architecture check (AGENTS.md, *Workflow*).
 
 on:
   pull_request:
@@ -10,6 +10,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The rules of *Components and glue*, on the source of every component and app.
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache the build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: architecture/rust
+
+      - name: The architecture check
+        run: architecture/check.sh
+
+      - name: Lint the check in Rust
+        working-directory: architecture/rust
+        run: cargo clippy --all-targets -- -D warnings
+
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -91,7 +120,7 @@ jobs:
         working-directory: src/components/website
         run: npm run lint
 
-      - name: The app's glue tests and architecture check
+      - name: The app's glue tests
         working-directory: src/apps/website
         run: npm test
 
@@ -103,13 +132,6 @@ jobs:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.changed), 'functions')
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        dir: [components/submissions, apps/add-server, apps/add-bot, apps/add-relay]
-    defaults:
-      run:
-        working-directory: src/${{ matrix.dir }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -119,9 +141,12 @@ jobs:
         with:
           deno-version: v2.x
 
-      # The architecture check reads the sources.
-      - name: Unit tests and architecture check
-        run: deno test --allow-read
+      - name: The component's unit tests
+        working-directory: src/components/submissions
+        run: deno test
+
+      - name: The functions' type check
+        run: for app in src/apps/add-*/; do (cd "$app" && deno check index.ts) || exit 1; done
 
   database:
     needs: changes
@@ -151,7 +176,7 @@ jobs:
         working-directory: src
         run: ../e2e/node_modules/.bin/supabase test db
 
-  # Every crate of the validators: each component alone, and each app, whose tests are its architecture check.
+  # Every crate of the validators: each component alone, and each app.
   rust:
     needs: changes
     strategy:
@@ -193,7 +218,7 @@ jobs:
         with:
           workspaces: src/${{ matrix.crate }}
 
-      - name: Unit tests and architecture check
+      - name: Unit tests
         if: contains(fromJSON(needs.changes.outputs.changed), matrix.group)
         run: cargo test
 

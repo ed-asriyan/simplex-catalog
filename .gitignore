@@ -12,6 +12,7 @@
 
 # Rust
 /src/**/target
+/architecture/rust/target
 
 # Node
 /src/**/node_modules

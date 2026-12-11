@@ -23,7 +23,6 @@
     "settings.ts",
     "vite-env.d.ts",
     "glue/**/*.ts",
-    "architecture.test.ts",
     "vite.config.ts"
   ]
 }

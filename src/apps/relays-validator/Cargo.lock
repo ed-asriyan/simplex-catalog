@@ -1224,7 +1224,6 @@ dependencies = [
  "serde",
  "serde_json",
  "simplex",
- "syn 2.0.111",
  "tokio",
 ]
 
