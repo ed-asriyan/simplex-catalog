@@ -5,7 +5,11 @@ on:
     branches:
       - master
     paths:
-      - 'src/servers-validator/**'
+      - 'src/apps/servers-validator/**'
+      - 'src/components/servers_check/**'
+      - 'src/components/simplex/**'
+      - 'src/components/geoip/**'
+      - 'src/components/info_page/**'
       - '.github/workflows/servers-validator-*.yml'
 
 concurrency:
@@ -14,7 +18,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: src/servers-validator
+    working-directory: src/apps/servers-validator
 
 jobs:
   validate:

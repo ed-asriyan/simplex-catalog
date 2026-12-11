@@ -1,0 +1,12 @@
+name: Website CI
+
+on:
+  pull_request:
+    paths:
+      - 'src/apps/website/**'
+      - 'src/components/website/**'
+      - '.github/workflows/website-*.yml'
+
+jobs:
+  build:
+    uses: ./.github/workflows/website-build.yml

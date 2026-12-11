@@ -1,7 +1,9 @@
 version: 2
 updates:
 - package-ecosystem: npm
-  directory: /src/frontend
+  directories:
+  - /src/components/website
+  - /src/apps/website
   schedule:
     interval: weekly
   open-pull-requests-limit: 1
@@ -12,19 +14,19 @@ updates:
     update-types:
     - version-update:semver-patch
 - package-ecosystem: docker
-  directory: /src/frontend
-  open-pull-requests-limit: 1
+  directory: /src/apps/website
   schedule:
     interval: weekly
+  open-pull-requests-limit: 1
   ignore:
   - dependency-name: '*'
     update-types:
     - version-update:semver-patch
 - package-ecosystem: github-actions
   directory: /
-  open-pull-requests-limit: 1
   schedule:
     interval: weekly
+  open-pull-requests-limit: 1
   ignore:
   - dependency-name: '*'
     update-types:
@@ -40,130 +42,48 @@ updates:
   - dependency-name: '*'
     update-types:
     - version-update:semver-patch
-- package-ecosystem: npm
-  directory: /src/backend
-  schedule:
-    interval: weekly
-  open-pull-requests-limit: 1
-  labels:
-  - dependencies
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
 - package-ecosystem: cargo
-  directory: /src/servers-validator/validator
-  open-pull-requests-limit: 1
+  directories:
+  - /src/components/servers_check
+  - /src/components/relays_check
+  - /src/components/bots_check
+  - /src/components/simplex
+  - /src/components/geoip
+  - /src/components/info_page
+  - /src/apps/servers-validator
+  - /src/apps/relays-validator
+  - /src/apps/bots-validator
   schedule:
     interval: weekly
+  open-pull-requests-limit: 1
   ignore:
   - dependency-name: '*'
     update-types:
     - version-update:semver-patch
 - package-ecosystem: docker
-  directory: /src/servers-validator/validator
-  open-pull-requests-limit: 1
+  directories:
+  - /src/apps/servers-validator
+  - /src/apps/servers-validator/gateway
+  - /src/apps/servers-validator/yggdrasil
+  - /src/apps/relays-validator
+  - /src/apps/relays-validator/gateway
+  - /src/apps/relays-validator/yggdrasil
+  - /src/apps/bots-validator
+  - /src/apps/bots-validator/tor
   schedule:
     interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/servers-validator/gateway
   open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
   ignore:
   - dependency-name: '*'
     update-types:
     - version-update:semver-patch
 - package-ecosystem: pip
-  directory: /src/servers-validator/gateway
-  open-pull-requests-limit: 1
+  directories:
+  - /src/apps/servers-validator/gateway
+  - /src/apps/relays-validator/gateway
   schedule:
     interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/servers-validator/yggdrasil
   open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: cargo
-  directory: /src/relays-validator/validator
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/relays-validator/validator
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/relays-validator/yggdrasil
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/relays-validator/gateway
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: pip
-  directory: /src/relays-validator/gateway
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: cargo
-  directory: /src/bots-validator/validator
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/bots-validator/validator
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
-  ignore:
-  - dependency-name: '*'
-    update-types:
-    - version-update:semver-patch
-- package-ecosystem: docker
-  directory: /src/bots-validator/tor
-  open-pull-requests-limit: 1
-  schedule:
-    interval: weekly
   ignore:
   - dependency-name: '*'
     update-types:

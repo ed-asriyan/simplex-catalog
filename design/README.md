@@ -155,7 +155,7 @@ flowchart LR
 
 **Outbound:** none.
 
-**Stateful:** No.
+**Stateful:** Yes. The SimpleX CLI's own database, in its app's container, which lives for one run: the CLI's user profiles, the visitors' among them, their contacts and the connections it has made. A run starts from an empty one.
 
 ### geoip
 **Responsible for:** resolving a host to its address, and the country a GeoIP database has for it.

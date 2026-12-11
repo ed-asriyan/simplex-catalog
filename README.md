@@ -11,21 +11,22 @@ The root holds the project's projections, each a view of the same catalog:
 | `e2e/` | the end-to-end tests: the stories played against the whole running catalog |
 | [`src/`](src) | the code: how it works in fact |
 
-## Components
-The code is six components, each deployed on its own; `src/backend/` holds two, the database and the functions, as the one Supabase project they are deployed to:
+## Components and apps
+The code is components joined by glue ([`design/README.md`](design/README.md)): each component in [`src/components/`](src/components), each app — a thing deployed on its own — in [`src/apps/`](src/apps), with its composition root and its glue.
 
-| Directory | What it is | Runs on |
-|---|---|---|
-| [`src/frontend/`](src/frontend) | the web application, in Svelte | GitHub Pages, deployed on every change to it on `master` |
-| [`src/backend/`](src/backend) | the database and the edge functions that add servers, relays and bots, on Supabase | Supabase, deployed on every change to it on `master` |
-| [`src/servers-validator/`](src/servers-validator) | checks the SMP servers and writes their status | GitHub Actions, every 12 hours |
-| [`src/relays-validator/`](src/relays-validator) | checks the relays, over clearnet, Tor, I2P and Yggdrasil | GitHub Actions, every 12 hours |
-| [`src/bots-validator/`](src/bots-validator) | checks the bots | GitHub Actions, every 12 hours |
+| App | What it is | Made of | Runs on |
+|---|---|---|---|
+| [`website`](src/apps/website) | the website, in Svelte | `website` | GitHub Pages, deployed on every change to it on `master` |
+| [`add-server`](src/apps/add-server), [`add-bot`](src/apps/add-bot), [`add-relay`](src/apps/add-relay) | the edge functions that take what a visitor adds | `submissions` | Supabase, deployed on every change to them on `master` |
+| [`database`](src/apps/database) | the database: its migrations and tests are the component, the seed is the app's | `database` | Supabase, deployed on every change to it on `master` |
+| [`servers-validator`](src/apps/servers-validator) | checks the SMP and XFTP servers and writes their status | `servers_check`, `simplex`, `geoip`, `info_page` | GitHub Actions, every 12 hours |
+| [`relays-validator`](src/apps/relays-validator) | checks the relays, over clearnet, Tor, I2P and Yggdrasil | `relays_check`, `simplex` | GitHub Actions, every 12 hours |
+| [`bots-validator`](src/apps/bots-validator) | checks the bots | `bots_check`, `simplex` | GitHub Actions, every 12 hours |
 
-Each component's README says how to run it locally. The workflows are in [`.github/workflows`](.github/workflows), one set per component, each started by changes to its own directory.
+The database and the functions are one Supabase project, [`src/supabase/`](src/supabase): the Supabase CLI runs from `src/`. Each app's README says how to run it locally. The workflows are in [`.github/workflows`](.github/workflows), one set per app, each started by changes to the app or to its components.
 
 ## Configuration
-The workflows read their settings from the repository's secrets and variables (GitHub: **Settings → Secrets and variables → Actions**, the **Secrets** and **Variables** tabs, **New repository secret** / **New repository variable**). A secret is what must not be seen; a variable, what may: everything the website is built with is in the pages it serves, so it is a variable. The workflows write each component's `.env` from them.
+The workflows read their settings from the repository's secrets and variables (GitHub: **Settings → Secrets and variables → Actions**, the **Secrets** and **Variables** tabs, **New repository secret** / **New repository variable**). A secret is what must not be seen; a variable, what may: everything the website is built with is in the pages it serves, so it is a variable. The workflows write each app's `.env` from them.
 
 Secrets:
 

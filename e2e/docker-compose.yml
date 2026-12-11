@@ -140,7 +140,7 @@ services:
   bots:
     image: simplex-catalog-e2e/simplex-chat:latest
     build:
-      context: ../src/bots-validator/smp-client
+      context: ../src/apps/bots-validator/smp-client
     command: ["sh", "-c", './simplex-chat --create-bot-display-name e2e -p 5225 -d /bots -s "$$SMP_SERVER"']
     environment:
       - SMP_SERVER=${E2E_SMP_SERVER:-}
@@ -162,7 +162,7 @@ services:
   relay:
     image: simplex-catalog-e2e/simplex-chat-relay:latest
     build:
-      context: ../src/relays-validator/smp-client
+      context: ../src/apps/relays-validator/smp-client
     # Its terminal is a pseudo-terminal `script` gives it, fed from the FIFO.
     command: ["sh", "-c", 'mkfifo /commands && tail -f /commands | script -qfc "stty cols 200 rows 50; ./simplex-chat --relay --create-bot-display-name relay -d /relay -s $$SMP_SERVER" /dev/null']
     environment:
@@ -174,7 +174,8 @@ services:
   website:
     image: simplex-catalog-e2e/website:latest
     build:
-      context: ../src/frontend
+      context: ../src
+      dockerfile: apps/website/Dockerfile
       target: app
       args:
         - VITE_URL=http://127.0.0.1:${E2E_WEBSITE_PORT:-18081}

@@ -7,7 +7,7 @@ on:
 
 defaults:
   run:
-    working-directory: src/servers-validator
+    working-directory: src/apps/servers-validator
 
 jobs:
   validate:
@@ -21,7 +21,7 @@ jobs:
         id: cache-docker
         with:
           path: /tmp/docker
-          key: servers-validator-docker-${{ hashFiles('src/servers-validator/**') }}
+          key: servers-validator-docker-${{ hashFiles('src/apps/servers-validator/**', 'src/components/servers_check/**', 'src/components/simplex/**', 'src/components/geoip/**', 'src/components/info_page/**') }}
 
       - name: Load Docker images
         run: |

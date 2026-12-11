@@ -7,7 +7,7 @@ on:
 
 defaults:
   run:
-    working-directory: src/bots-validator
+    working-directory: src/apps/bots-validator
 
 jobs:
   validate:
@@ -21,7 +21,7 @@ jobs:
         id: cache-docker
         with:
           path: /tmp/docker
-          key: bots-validator-docker-${{ hashFiles('src/bots-validator/**') }}
+          key: bots-validator-docker-${{ hashFiles('src/apps/bots-validator/**', 'src/components/bots_check/**', 'src/components/simplex/**') }}
 
       - name: Load Docker images
         run: |
