@@ -291,6 +291,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
   The catalog never checks or lists a bot the maintainer has not approved.
 - **US-C24.** As a visitor, when the catalog's check, which runs every 12 hours, reads the profile at an approved bot's address, the bot shows the name, description, image and commands the profile gives.
+- **US-C24b.** As a visitor, when the catalog's check reads the profile at an approved bot's address and the profile no longer lists a command an earlier check found, the bot's page, `/#/bots/<id>`, no longer shows that command in its table of `Keyword` and `Label`, and shows the commands the profile lists now, a new one among them; when the profile lists none, the page has no **Commands** heading.
 - **US-C25.** As a visitor, when the catalog's check finds that a bot accepted the catalog as a contact within the time limit, the bot shows *Online*, and when it finds it did not, even after a few tries, *Offline*; its `Last check` is the check's time.
 
   The catalog connects incognito, and deletes the contact once the check is over.
