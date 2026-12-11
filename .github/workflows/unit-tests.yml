@@ -30,13 +30,13 @@ jobs:
       - name: Cache the build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: architecture/rust
+          workspaces: src/architecture-test/rust
 
       - name: The architecture check
-        run: architecture/check.sh
+        run: src/architecture-test/check.sh
 
       - name: Lint the check in Rust
-        working-directory: architecture/rust
+        working-directory: src/architecture-test/rust
         run: cargo clippy --all-targets -- -D warnings
 
   changes:

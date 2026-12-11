@@ -20,7 +20,7 @@ use syn::{Expr, FnArg, ImplItem, Item, Pat, ReturnType, Stmt, Visibility};
 
 /// `src/`, where the components and the apps are.
 fn workspace() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// The crates of a directory of `src/`: its subdirectories with a `Cargo.toml`.
