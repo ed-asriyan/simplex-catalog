@@ -1,3 +1,4 @@
+//! A check holds the address the server gave for complaints only when it is a SimpleX address (US-B56, US-B56b).
 //! A check is written only when the server's test was answered and its host has a location; a test that could
 //! not be asked is asked again, like one that failed, and writes nothing if it never is. The servers are
 //! checked in a random order, so that a server late in the list is not always the one a long run reaches last.
@@ -5,9 +6,10 @@
 use log::{error, info};
 use rand::seq::SliceRandom;
 
+use crate::address::simplex_address;
 use crate::host::parse_origin;
 use crate::ports::{
-    Availability, Inbound, Outbound, Page, Protocol, RunError, Server, ServerCheck,
+    Availability, Inbound, Outbound, Page, Protocol, RunError, Server, ServerCheck, ServerTest,
 };
 
 /// The servers asked for at once; PostgREST gives 1000 rows at most.
@@ -43,14 +45,17 @@ impl<O: Outbound> ServersCheck<O> {
     }
 
     /// The test's answer: asked once, and again up to `retry_count` times while it is not Online.
-    async fn test_server(&self, url: &str, retry_count: u32) -> Option<Availability> {
+    async fn test_server(&self, url: &str, retry_count: u32) -> Option<ServerTest> {
         let mut answer = None;
         for attempt in 0..=retry_count {
             if attempt > 0 {
                 info!("Server check failed for {url}. Retrying... (attempt {attempt}/{retry_count})");
             }
             answer = self.outbound.test_server(url).await;
-            if answer == Some(Availability::Online) {
+            if answer
+                .as_ref()
+                .is_some_and(|test| test.availability == Availability::Online)
+            {
                 break;
             }
         }
@@ -60,7 +65,11 @@ impl<O: Outbound> ServersCheck<O> {
     async fn check_server(&self, server: &Server, retry_count: u32) -> Result<(), RunError> {
         let url = server_url(server);
         info!("Checking server status: {url}");
-        let Some(availability) = self.test_server(&url, retry_count).await else {
+        let Some(ServerTest {
+            availability,
+            complaints_address,
+        }) = self.test_server(&url, retry_count).await
+        else {
             error!("Could not test server {url}");
             return Ok(());
         };
@@ -81,6 +90,7 @@ impl<O: Outbound> ServersCheck<O> {
             availability,
             country,
             info_page_available,
+            complaints_address: complaints_address.as_deref().and_then(simplex_address),
         };
         if self
             .outbound

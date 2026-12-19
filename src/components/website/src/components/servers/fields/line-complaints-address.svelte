@@ -1,8 +1,7 @@
 <script lang="ts">
-    // A server's complaints address, as the server gives it (US-B40, US-B56): the website alone decides how
-    // to show it. An email address is a `mailto:` link (US-B55b); a URL is a link that opens in a new tab
-    // (US-B55), but only for the schemes `https`, `http` and `simplex`, so a server's operator cannot make the
-    // page run a `javascript:` URL; anything else is plain text, whatever it is.
+    // A server's complaints address (US-B40, US-B56), a SimpleX address the catalog's check read: a link that
+    // opens in a new tab (US-B55), but only for the schemes `https` and `simplex`, so that what the database
+    // holds can never make the page run a `javascript:` URL; anything else is shown as text.
 
     interface Props {
         address: string | null;
@@ -10,12 +9,10 @@
 
     let { address }: Props = $props();
 
-    const EMAIL = /^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/;
-    const LINK_SCHEMES = ['https:', 'http:', 'simplex:'];
+    const LINK_SCHEMES = ['https:', 'simplex:'];
 
     type Shown =
         | { kind: 'none' }
-        | { kind: 'email'; href: string; text: string }
         | { kind: 'url'; href: string; text: string }
         | { kind: 'text'; text: string };
 
@@ -23,9 +20,6 @@
         const text = address ?? '';
         if (text.trim() === '') {
             return { kind: 'none' };
-        }
-        if (EMAIL.test(text)) {
-            return { kind: 'email', href: `mailto:${text}`, text };
         }
         try {
             const url = new URL(text);
@@ -43,8 +37,6 @@
 
 {#if shown.kind === 'none'}
     <span class="uk-text-muted">Not specified</span>
-{:else if shown.kind === 'email'}
-    <a class="complaints-address" href={shown.href} title={shown.text}>{shown.text}</a>
 {:else if shown.kind === 'url'}
     <a class="complaints-address" href={shown.href} target="_blank" rel="noopener noreferrer" title={shown.text}>{shown.text}</a>
 {:else}
