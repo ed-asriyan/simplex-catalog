@@ -135,13 +135,13 @@ services:
         aliases:
           - xftp.e2e.test
 
-  # SMP servers that tell whoever connects the SimpleX address their operator
-  # gives for complaints (`complaints_simplex` of their configuration), in
-  # Germany, under names of their own (e2e/harness/hosts.ts): a version of the
-  # server that sends its information, initialised as the image does it, with
-  # that one line set. The address is the harness's (E2E_COMPLAINTS_*): a
-  # server takes only a SimpleX contact link there, and does not start with
-  # anything else. `smp-complaints-leaving` is the one the tests stop
+  # SMP servers that tell whoever connects their information, in Germany, under
+  # names of their own (e2e/harness/hosts.ts): a version of the server that
+  # sends it, initialised as the image does it, with the SimpleX address their
+  # operator gives for complaints (`complaints_simplex` of their configuration)
+  # set to the harness's (E2E_COMPLAINTS_*), or, of `smp-no-complaints`, left
+  # out. A server takes only a SimpleX contact link there, and does not start
+  # with anything else. `smp-complaints-leaving` is the one the tests stop
   # (harness/stack.ts, `serverGoesOffline`).
   smp-complaints:
     &complaints-server
@@ -154,8 +154,10 @@ services:
         if [ ! -f "$$ini" ]; then
           smp-server init --yes --store-log --daily-stats --source-code --fqdn "$$ADDR" --no-password > /dev/null 2>&1
           sed -i -e 's|^[^#]*https = |#&|' -e 's|^[^#]*cert = |#&|' -e 's|^[^#]*key = |#&|' \
-                 -e 's|^port = .*|port = 5223|' \
-                 -e "s|^# complaints_simplex = .*|complaints_simplex = $$COMPLAINTS_SIMPLEX|" "$$ini"
+                 -e 's|^port = .*|port = 5223|' "$$ini"
+          if [ -n "$$COMPLAINTS_SIMPLEX" ]; then
+            sed -i -e "s|^# complaints_simplex = .*|complaints_simplex = $$COMPLAINTS_SIMPLEX|" "$$ini"
+          fi
         fi
         exec /usr/local/bin/entrypoint
     environment:
@@ -183,6 +185,20 @@ services:
           - complaints-simplex02.e2e.test
           - complaints-simplex03.e2e.test
           - complaints-simplex04.e2e.test
+
+  smp-no-complaints:
+    <<: *complaints-server
+    environment:
+      - ADDR=no-complaints.e2e.test
+      - COMPLAINTS_SIMPLEX=
+    networks:
+      default:
+        ipv4_address: 10.99.1.23
+        aliases:
+          - no-complaints01.e2e.test
+          - no-complaints02.e2e.test
+          - no-complaints03.e2e.test
+          - no-complaints04.e2e.test
 
   smp-complaints-leaving:
     <<: *complaints-server

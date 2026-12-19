@@ -7,7 +7,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
-  complaintsServer, downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
+  informingServer, downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
 } from '../harness/hosts';
 import { serverAdded } from '../harness/maintainer';
 import { add, allowClipboard, answering, clipboard, DATE_TIME, looks, open, opensTab, qrText, stubMap, stubOtherWebsites, typeInto, WEBSITE, type Masked } from '../harness/site';
@@ -856,7 +856,7 @@ test('a server unchecked yet has no availability data, and no address for compla
   await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
 });
 
-// US-B40 with an address for complaints, US-B55, US-B55b: see the end of the file.
+// US-B40 with an address for complaints, US-B55: see the end of the file.
 
 test('an offline server\'s history: Offline, and its info page Not Available', async ({ page }) => {
   await openServerPage(page, catalog.down);
@@ -1045,19 +1045,19 @@ test('after a check a server\'s uptime is the share of the hours it was Online',
   await expect(cell(row(page, catalog.unchecked.host.slice(-30)), 'Uptime')).toHaveText(/^N\/A\s*N\/A\s*N\/A$/);
 });
 
-// US-B56: see the end of the file.
+// US-B56, US-B56b, US-B56c: see the end of the file.
 
 // ---- A server's address for complaints
 //
 // Its servers are added and checked after every other test of the file has run, so the screens those compare
 // (the map, the tables) are those of the catalog above. A server takes only a SimpleX contact link as its address
-// for complaints (it does not start with anything else, harness/stack.ts), which is a URL: an email address or other
-// text, shown as plain text, comes only from a server built to send them, which the stack has none of. What the
-// website makes of each is left to the website's unit tests.
+// for complaints and does not start with anything else (harness/stack.ts), so a server that answers with one that is
+// not a SimpleX address, which US-B40 and US-B56b also cover, is not caused from outside: left to the unit tests.
 
 interface Complaining {
   https: Address; // answers, in Germany, and gives COMPLAINTS.https for complaints
   simplex: Address; // answers, in Germany, and gives COMPLAINTS.simplex for complaints
+  none: Address; // answers, in Germany, and sends its information with no address for complaints
   leaving: Address; // as `https`, on a server of its own, which the last test stops
 }
 
@@ -1071,12 +1071,13 @@ test.describe('a server\'s address for complaints', () => {
       async () => {
         const page = await browser.newPage();
         const c: Complaining = {
-          https: complaintsServer('smp-complaints'),
-          simplex: complaintsServer('smp-complaints-simplex'),
-          leaving: complaintsServer('smp-complaints-leaving'),
+          https: informingServer('smp-complaints'),
+          simplex: informingServer('smp-complaints-simplex'),
+          none: informingServer('smp-no-complaints'),
+          leaving: informingServer('smp-complaints-leaving'),
         };
         await open(page, '/#/servers?filterStatus=');
-        for (const a of [c.https, c.simplex, c.leaving]) {
+        for (const a of [c.https, c.simplex, c.none, c.leaving]) {
           const { told } = await add(page, ADD, a.uri);
           expect(told).toContain('The server is added to the database.');
         }
@@ -1088,10 +1089,12 @@ test.describe('a server\'s address for complaints', () => {
     );
   });
 
+  const addressLink = (page: Page, address: string) => complaintsRow(page).getByRole('link', { name: address, exact: true });
+
   // US-B40
   test('a server\'s page shows the address it gives for complaints, as a link reading it, whole on hover', async ({ page }) => {
     await openServerPage(page, complaining.https);
-    const link = complaintsRow(page).getByRole('link', { name: COMPLAINTS.https, exact: true });
+    const link = addressLink(page, COMPLAINTS.https);
     await expect(link).toBeVisible();
     await expect(link).toHaveAccessibleDescription(COMPLAINTS.https);
     await expect(complaintsRow(page)).not.toContainText('Not specified');
@@ -1109,53 +1112,56 @@ test.describe('a server\'s address for complaints', () => {
   });
 
   // US-B55
-  test('a URL given for complaints opens in a new tab', async ({ page, context }) => {
+  test('the address given for complaints opens in a new tab', async ({ page, context }) => {
     await stubOtherWebsites(context);
     await openServerPage(page, complaining.https);
-    const link = complaintsRow(page).getByRole('link', { name: COMPLAINTS.https, exact: true });
+    const link = addressLink(page, COMPLAINTS.https);
     await expect(link).toHaveAttribute('target', '_blank');
     const before = page.url();
     expect(await opensTab(page, link)).toBe(COMPLAINTS.https);
     expect(page.url()).toBe(before);
   });
 
-  test('a simplex: URL given for complaints is a link too, to a new tab', async ({ page }) => {
+  test('an address given for complaints as a simplex: link opens in a new tab too', async ({ page }) => {
     await openServerPage(page, complaining.simplex);
-    const link = complaintsRow(page).getByRole('link', { name: COMPLAINTS.simplex, exact: true });
+    const link = addressLink(page, COMPLAINTS.simplex);
     // Following it hands it to SimpleX, which the browser of the tests has not: where it leads is checked, not followed.
     await expect(link).toHaveAttribute('href', COMPLAINTS.simplex);
     await expect(link).toHaveAttribute('target', '_blank');
   });
 
-  // US-B55b: an email address given for complaints is not caused from outside (see above): left to the website's
-  // unit tests.
-
   // US-B56
-  test('after a check a server shows the address it answered with for complaints, and one that gave none Not specified', async ({ page }) => {
+  test('after a check a server shows the SimpleX address it answered with for complaints', async ({ page }) => {
     await openServerPage(page, complaining.https);
-    await expect(complaintsRow(page).getByRole('link', { name: COMPLAINTS.https, exact: true })).toBeVisible();
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
     await openServerPage(page, complaining.simplex);
-    await expect(complaintsRow(page).getByRole('link', { name: COMPLAINTS.simplex, exact: true })).toBeVisible();
-    // The stack's SMP server answers with no information; an offline one answers nothing.
-    for (const a of [catalog.online, catalog.down]) {
+    await expect(addressLink(page, COMPLAINTS.simplex)).toBeVisible();
+  });
+
+  // US-B56b
+  test('after a check a server that answered with no address for complaints shows Not specified', async ({ page }) => {
+    // One that sends its information without it, and the stack's SMP server, which sends none.
+    for (const a of [complaining.none, catalog.online]) {
       await openServerPage(page, a);
+      await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Online');
       await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
+      await expect(complaintsRow(page).getByRole('link')).toHaveCount(0);
     }
   });
 
-  // US-B56, last: it takes a server down and checks again, which every server's last check shows.
-  test('after a check that finds a server offline its page still shows the address an earlier check read for complaints', async ({ page }) => {
+  // US-B56c comes last: it takes a server down and checks again, which every server's last check shows.
+  test('after a check that finds a server not answering its page shows the address the check before read', async ({ page }) => {
     test.setTimeout(900_000);
     await openServerPage(page, complaining.leaving);
-    await expect(complaintsRow(page).getByRole('link', { name: COMPLAINTS.https, exact: true })).toBeVisible();
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
     serverGoesOffline('smp-complaints-leaving');
     await validate('servers');
     await openServerPage(page, complaining.leaving);
     await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Offline');
-    await expect(complaintsRow(page).getByRole('link', { name: COMPLAINTS.https, exact: true })).toBeVisible();
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
     // The server that answers still gives it.
     await openServerPage(page, complaining.https);
     await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Online');
-    await expect(complaintsRow(page).getByRole('link', { name: COMPLAINTS.https, exact: true })).toBeVisible();
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
   });
 });

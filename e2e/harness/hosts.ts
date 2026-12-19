@@ -4,7 +4,7 @@
 // catalog server is a host with an identity, so a test takes a name no other
 // test has, and gets a server of its own that answers when the validator checks
 // it, and is in a country (the stack's GeoIP database says which). Beside them
-// are SMP servers that give an address for complaints (`complaintsServer`),
+// are SMP servers that send their information (`informingServer`), most with an address for complaints,
 // each with an identity of its own, reached directly under names of their own.
 //
 // A server whose host has no country leaves no check at all: it stays unknown.
@@ -12,12 +12,14 @@
 // or Yggdrasil has the country of its network, and the stack has no way into
 // any of them, so it is offline.
 import fs from 'node:fs';
-import { stack, TAKEN_FILE, type ComplaintsServer } from './stack';
+import { stack, TAKEN_FILE, type InformingServer } from './stack';
 
 export type Country = 'DE' | 'JP' | 'BR';
 
 /** The names of each kind the stack has (e2e/docker-compose.yml). */
-const NAMES: Record<string, number> = { de: 16, jp: 8, br: 8, down: 16, complaints: 4, 'complaints-simplex': 4, leaving: 4 };
+const NAMES: Record<string, number> = {
+  de: 16, jp: 8, br: 8, down: 16, complaints: 4, 'complaints-simplex': 4, leaving: 4, 'no-complaints': 4,
+};
 
 function taken(): Record<string, number> {
   try {
@@ -68,19 +70,21 @@ export const smpServer = (country: Country = 'DE'): Address => address('smp', ne
 export const xftpServer = (country: Country = 'DE'): Address => address('xftp', nextName(country.toLowerCase()));
 
 /** The kind of names of each SMP server that gives an address for complaints (e2e/docker-compose.yml). */
-const COMPLAINTS_NAMES: Record<ComplaintsServer, string> = {
+const INFORMING_NAMES: Record<InformingServer, string> = {
   'smp-complaints': 'complaints',
   'smp-complaints-simplex': 'complaints-simplex',
   'smp-complaints-leaving': 'leaving',
+  'smp-no-complaints': 'no-complaints',
 };
 
 /**
- * An SMP server of its own, in Germany, that answers and gives an address for complaints (`COMPLAINTS` of
- * harness/stack.ts): the stack's `service`, under a name no one else has, with that server's identity.
+ * An SMP server of its own, in Germany, that answers and sends its information: the stack's `service`, under a
+ * name no one else has, with that server's identity. It gives the address for complaints (`COMPLAINTS` of
+ * harness/stack.ts) its service is made with, `smp-no-complaints` none.
  */
-export function complaintsServer(service: ComplaintsServer): Address {
-  const host = nextName(COMPLAINTS_NAMES[service]);
-  const uri = stack().complaintsServers[service];
+export function informingServer(service: InformingServer): Address {
+  const host = nextName(INFORMING_NAMES[service]);
+  const uri = stack().informingServers[service];
   const id = uri.slice(uri.indexOf('//') + 2, uri.indexOf('@'));
   return { uri: `smp://${id}@${host}`, host, identity: id };
 }

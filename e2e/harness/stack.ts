@@ -49,9 +49,12 @@ export const COMPLAINTS = {
 };
 const COMPLAINTS_ENV = { E2E_COMPLAINTS_HTTPS: COMPLAINTS.https, E2E_COMPLAINTS_SIMPLEX: COMPLAINTS.simplex };
 
-/** The SMP servers that give an address for complaints, by their services in e2e/docker-compose.yml. */
-export type ComplaintsServer = 'smp-complaints' | 'smp-complaints-simplex' | 'smp-complaints-leaving';
-const COMPLAINTS_SERVERS: ComplaintsServer[] = ['smp-complaints', 'smp-complaints-simplex', 'smp-complaints-leaving'];
+/**
+ * The SMP servers that send their information, by their services in e2e/docker-compose.yml: all but `smp-no-complaints`
+ * give an address for complaints.
+ */
+export type InformingServer = 'smp-complaints' | 'smp-complaints-simplex' | 'smp-complaints-leaving' | 'smp-no-complaints';
+const INFORMING_SERVERS: InformingServer[] = ['smp-complaints', 'smp-complaints-simplex', 'smp-complaints-leaving', 'smp-no-complaints'];
 
 /** What the stack is once started, for the tests. */
 export interface State {
@@ -64,7 +67,7 @@ export interface State {
   smpServer: string;
   xftpServer: string;
   /** The addresses of the SMP servers that give an address for complaints, as they read. */
-  complaintsServers: Record<ComplaintsServer, string>;
+  informingServers: Record<InformingServer, string>;
   /** The address of the stack's chat relay. */
   relay: string;
 }
@@ -113,12 +116,12 @@ export function start(): State {
   supabase(['stop', '--no-backup']);
   supabase(['start', '-x', UNUSED.join(',')]);
   const status = JSON.parse(supabase(['status', '-o', 'json']));
-  compose(['up', '-d', 'smp-server', 'xftp-server', ...COMPLAINTS_SERVERS], COMPLAINTS_ENV);
+  compose(['up', '-d', 'smp-server', 'xftp-server', ...INFORMING_SERVERS], COMPLAINTS_ENV);
   const smpServer = waitForLog('smp-server', /Server address: (smp:\/\/\S+)/);
   const xftpServer = waitForLog('xftp-server', /Server address: (xftp:\/\/\S+)/);
-  const complaintsServers = Object.fromEntries(
-    COMPLAINTS_SERVERS.map((service) => [service, waitForLog(service, /Server address: (smp:\/\/\S+)/)]),
-  ) as Record<ComplaintsServer, string>;
+  const informingServers = Object.fromEntries(
+    INFORMING_SERVERS.map((service) => [service, waitForLog(service, /Server address: (smp:\/\/\S+)/)]),
+  ) as Record<InformingServer, string>;
   const env = { ...COMPLAINTS_ENV, E2E_SMP_SERVER: smpServer, E2E_SUPABASE_URL: status.API_URL, E2E_SUPABASE_KEY: status.ANON_KEY };
   if (!process.env.E2E_SKIP_BUILD) compose(['build'], env);
   compose(['up', '-d', '--no-build'], env);
@@ -134,7 +137,7 @@ export function start(): State {
     serviceKey: status.SERVICE_ROLE_KEY,
     smpServer,
     xftpServer,
-    complaintsServers,
+    informingServers,
     relay,
   };
   fs.writeFileSync(STATE_FILE, JSON.stringify(state));
