@@ -35,16 +35,6 @@ where
         self.database.read_servers(page).await
     }
 
-    async fn replace_server_complaints_address(
-        &self,
-        server_id: &str,
-        address: Option<&str>,
-    ) -> Option<()> {
-        self.database
-            .replace_server_complaints_address(server_id, address)
-            .await
-    }
-
     async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
         self.database.create_server_check(server_id, check).await
     }

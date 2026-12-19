@@ -29,16 +29,12 @@ struct ServerRow {
 }
 
 #[derive(Serialize, Debug)]
-struct ServerComplaintsAddressRow<'a> {
-    complaints_address: Option<&'a str>,
-}
-
-#[derive(Serialize, Debug)]
 struct ServerStatusRow<'a> {
     server_uuid: &'a str,
     status: bool,
     country: &'a str,
     info_page_available: bool,
+    complaints_address: Option<&'a str>,
 }
 
 pub struct Database {
@@ -105,37 +101,13 @@ impl Database {
         Some(PageOf { items, total })
     }
 
-    /// Sets the server's address for complaints, or clears it; a check does not touch it.
-    pub async fn replace_server_complaints_address(
-        &self,
-        server_id: &str,
-        address: Option<&str>,
-    ) -> Option<()> {
-        let row = ServerComplaintsAddressRow {
-            complaints_address: address,
-        };
-        if self.dry {
-            info!("Dry run: would set the complaints address of the server {server_id} to {row:?}");
-            return Some(());
-        }
-        info!("Setting the complaints address of the server {server_id} to {row:?}");
-        let response = self
-            .client
-            .from("servers")
-            .eq("uuid", server_id)
-            .update(serde_json::to_string(&row).ok()?)
-            .execute()
-            .await
-            .ok()?;
-        response.status().is_success().then_some(())
-    }
-
     pub async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
         let row = ServerStatusRow {
             server_uuid: server_id,
             status: check.availability == Availability::Online,
             country: &check.country,
             info_page_available: check.info_page_available,
+            complaints_address: check.complaints_address.as_deref(),
         };
         if self.dry {
             info!("Dry run: would add the server status {row:?}");

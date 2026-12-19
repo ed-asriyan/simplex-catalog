@@ -59,7 +59,7 @@ flowchart LR
     servers_check -- "1" --> servers_simplex
     servers_check -- "1" --> geoip
     servers_check -- "1" --> info_page
-    servers_check -. "3" .-> database
+    servers_check -. "2" .-> database
     relays_check -- "1" --> relays_simplex
     relays_check -. "3" .-> database
     bots_check -- "5" --> bots_simplex
@@ -101,7 +101,7 @@ flowchart LR
 **Stateful:** No.
 
 ### servers_check
-**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; the address a server that answered gives for complaints, which it keeps only when it is a SimpleX address, and replacing the server's with it; writing the check. A server whose location is not found has no check written. A server that did not answer keeps the address it has.
+**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; the address a server that answered gives for complaints, which its check holds only when it is a SimpleX address; writing the check. A server whose location is not found has no check written.
 
 **Not responsible for:** which servers are listed; uptime; removing a server that stays offline; showing the address (`website`).
 
@@ -112,7 +112,7 @@ flowchart LR
 - `test_server(url)`
 - `country(host)`
 - `available(url)`
-- `read_servers(page)`, `replace_server_complaints_address(server_id, address)`, `create_server_check(server_id, check)`
+- `read_servers(page)`, `create_server_check(server_id, check)`
 
 **Stateful:** No.
 
@@ -192,4 +192,4 @@ flowchart LR
 
 **Outbound:** none.
 
-**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with its checks and the address it last gave for complaints (`complaints_address`, text, null for none, replaced by the servers validator only); a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; the views give each item with its latest check and its uptime.
+**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with its checks, each holding the address the server gave for complaints (`complaints_address`, text, null for none); a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; the views give each item with its latest check and its uptime, and a server with the address of the latest check that found it answering.

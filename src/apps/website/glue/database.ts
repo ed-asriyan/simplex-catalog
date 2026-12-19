@@ -68,7 +68,8 @@ const SERVER_SUMMARY = `
     uptime30,
     uptime90,
     last_server_status_uuid,
-    ...server_hosts!inner(host, servers(uuid, protocol, created_at, complaints_address)),
+    complaints_address,
+    ...server_hosts!inner(host, servers(uuid, protocol, created_at)),
     ...server_identities!inner(identity)
 `;
 
@@ -78,9 +79,10 @@ interface SummaryRow {
     uptime30: number | null;
     uptime90: number | null;
     last_server_status_uuid: string | null;
+    complaints_address: string | null;
     host: string;
     identity: string;
-    servers: { uuid: string; protocol: number; created_at: string; complaints_address: string | null }[] | null;
+    servers: { uuid: string; protocol: number; created_at: string }[] | null;
 }
 
 interface StatusRow {
@@ -156,7 +158,7 @@ export class Servers {
                         uptime90: row.uptime90,
                         lastCheck: date(status?.created_at),
                         createdAt: self?.created_at ? new Date(self.created_at) : new Date(0),
-                        complaintsAddress: self?.complaints_address ?? null,
+                        complaintsAddress: row.complaints_address,
                     };
                 }),
             });

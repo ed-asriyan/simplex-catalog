@@ -50,13 +50,16 @@ pub struct ServerTest {
     pub complaints_address: Option<String>,
 }
 
-/// What one check of a server found (US-B48…US-B50).
+/// What one check of a server found (US-B48…US-B50, US-B56).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ServerCheck {
     pub availability: Availability,
     /// The location of its host: a country's ISO code, or `TOR`, `I2P` or `YGGDRASIL`.
     pub country: String,
     pub info_page_available: bool,
+    /// The SimpleX address the server answered with for complaints; `None` when it did not answer, or answered
+    /// with none, or with anything but a SimpleX address (US-B56, US-B56b, US-B56c).
+    pub complaints_address: Option<String>,
 }
 
 /// Why a run failed: what it checks could not be read, or a check could not be written.
@@ -69,11 +72,9 @@ pub enum RunError {
 pub trait Inbound {
     /// Reads every page of the servers, and checks each, once, in a random order, and writes a check of each
     /// whose test was answered and whose host has a location; a server's test is asked once and then again up
-    /// to `retry_count` times while it is not online (US-B48…US-B51). A server that answered has its address
-    /// for complaints replaced with the one it answered with when that is a SimpleX address, and with none
-    /// otherwise (US-B56, US-B56b); one that did not answer keeps the one it has (US-B56c). An error when the
-    /// servers could not be read or a check or an address could not be written, so that the run is not taken
-    /// for a success.
+    /// to `retry_count` times while it is not online (US-B48…US-B51). The check holds the address for complaints
+    /// a server that answered gave when it is a SimpleX address (US-B56, US-B56b). An error when the servers
+    /// could not be read or a check could not be written, so that the run is not taken for a success.
     fn check_servers(&self, retry_count: u32) -> impl Future<Output = Result<(), RunError>>;
 }
 
@@ -91,14 +92,6 @@ pub trait Outbound {
 
     /// The page of the servers the catalog lists, by when they were added.
     fn read_servers(&self, page: Page) -> impl Future<Output = Option<PageOf<Server>>>;
-
-    /// Puts `address` in place of the address for complaints of the server, or none (US-B56, US-B56b); `None`
-    /// when it was not taken.
-    fn replace_server_complaints_address(
-        &self,
-        server_id: &str,
-        address: Option<&str>,
-    ) -> impl Future<Output = Option<()>>;
 
     /// Adds a check of the server; `None` when it was not taken.
     fn create_server_check(
