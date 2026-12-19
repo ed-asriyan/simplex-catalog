@@ -210,7 +210,9 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
 
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server never checked has `N/A`.
-- **US-B56.** As a visitor, when the catalog's check finds a server answering, the server's *Complaints address* on its page (US-B40) is the SimpleX address for complaints it answered with, or "Not specified" when it answered with none or with anything but a SimpleX address; when the check finds it offline, what the latest check that found it answering read stays.
+- **US-B56.** As a visitor, when the catalog's check finds a server answering with a SimpleX address for complaints, the server's *Complaints address* on its page (US-B40) is that address.
+- **US-B56b.** As a visitor, when the catalog's check finds a server answering with no address for complaints, or with one that is not a SimpleX address, the server's *Complaints address* on its page (US-B40) is "Not specified".
+- **US-B56c.** As a visitor, when the catalog's check finds a server not answering, the server's *Complaints address* on its page (US-B40) is the one the latest check that found it answering read.
 
 ## C. Bots
 The bots the catalog lists: their list and its search, a bot's own page, adding a bot, the maintainer's approval, and what the catalog's checks find.
