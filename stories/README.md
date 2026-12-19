@@ -173,9 +173,11 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - when other servers in the catalog have the same identity, `There is 1 more server with this identity →`, or `There are 2 more servers with this identity →`;
   - the QR code of its address, *URI:* and its host to copy (US-B6);
   - *Location*, *Status*, *Uptime*, *Info page* (a link reading *Info page*, to its info page, when it has one), *Last check*, *Added at*, *Labels* (US-B30) and *URI*, as the table shows them;
-  - *Complaints address*: the text the server gives as its address for complaints (US-B56), as it gives it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`; when it gives none, or before its first check, "Not specified";
+  - *Complaints address*: the text the server gives as its address for complaints (US-B56), as it gives it: a link when it is an email address, `complaints@example.com`, or a URL whose scheme is `https`, `http` or `simplex`, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, and plain text otherwise; when it gives none, or before its first check, "Not specified";
   - **Availability History**: the timeline of its checks that found something different from the one before, scrolled to the latest, each with its date and time (`Nov 25, 2026`, `10:00 AM`), its *Status*, `Online 🇩🇪` or `Offline`, and its *Is Info Page*, `Available` or `Not Available`, its dot green when both are, red otherwise; before its first check, "No availability data yet."
 - **US-B41.** As a visitor, when I click `There is 1 more server with this identity →`, I am on `/#/servers?filterIdentity=<its identity>`, the table showing the servers with that identity.
+- **US-B55.** As a visitor, when I click a server's *Complaints address* that is a URL, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, on its page, the URL opens in a new tab.
+- **US-B55b.** As a visitor, when I click a server's *Complaints address* that is an email address, `complaints@example.com`, on its page, my mail app opens a new email to it, `mailto:complaints@example.com`.
 - **US-B42.** As a visitor, when I open `/#/servers/<id>` with an id the catalog does not have, I read "Server not found."
 
 ### Adding a server
@@ -211,7 +213,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server never checked has `N/A`.
 - **US-B56.** As a visitor, when the catalog's check finds a server answering, the server's *Complaints address* on its page (US-B40) is the `complaints_simplex` of the information the server answered with, or "Not specified" when it answered with none; when the check finds it offline, what the latest check that found it answering read stays.
 
-  The text is kept and shown as the server gives it, whatever it is: the catalog neither reads it as an address nor checks it.
+  The text is kept as the server gives it, whatever it is; the check neither reads it as an address nor tries to reach it.
 
 ## C. Bots
 The bots the catalog lists: their list and its search, a bot's own page, adding a bot, the maintainer's approval, and what the catalog's checks find.
