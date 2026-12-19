@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use servers_check::ports::{
-    Availability, Inbound, Outbound, Page, PageOf, Protocol, RunError, Server, ServerCheck,
+    Availability, Inbound, Outbound, Page, PageOf, Protocol, RunError, Server, ServerCheck, ServerTest,
 };
 
 // ---- fakes ----------------------------------------------------------------------------------------------
@@ -16,6 +16,7 @@ struct Written {
     country: String,
     info_page_available: bool,
     availability: Availability,
+    complaints_address: Option<String>,
 }
 
 #[derive(Default)]
@@ -27,7 +28,7 @@ struct State {
     pages_asked: Vec<Page>,
     writes: Vec<Written>,
     /// What each url answers, in order; the last answer repeats.
-    script: HashMap<String, Vec<Option<Availability>>>,
+    script: HashMap<String, Vec<Option<ServerTest>>>,
     asked: Vec<String>,
     countries: HashMap<String, String>,
     /// The info pages that answer.
@@ -40,12 +41,12 @@ struct State {
 struct World(Rc<RefCell<State>>);
 
 impl Outbound for World {
-    async fn test_server(&self, url: &str) -> Option<Availability> {
+    async fn test_server(&self, url: &str) -> Option<ServerTest> {
         let mut state = self.0.borrow_mut();
         let n = state.asked.iter().filter(|u| *u == url).count();
         state.asked.push(url.to_string());
         let answers = state.script.get(url)?;
-        *answers.get(n).or(answers.last())?
+        answers.get(n).or(answers.last())?.clone()
     }
 
     async fn country(&self, host: &str) -> Option<String> {
@@ -93,6 +94,7 @@ impl Outbound for World {
             country: check.country.clone(),
             info_page_available: check.info_page_available,
             availability: check.availability,
+            complaints_address: check.complaints_address.clone(),
         });
         Some(())
     }
@@ -114,7 +116,7 @@ impl World {
         xftp: bool,
         id: &str,
         host: &str,
-        tests: &[Option<Availability>],
+        tests: &[Option<ServerTest>],
         country: Option<&str>,
         info_page: bool,
     ) {
@@ -126,7 +128,7 @@ impl World {
         xftp: bool,
         id: &str,
         host: &str,
-        tests: &[Option<Availability>],
+        tests: &[Option<ServerTest>],
         country: Option<&str>,
         info_page: Option<String>,
     ) {
@@ -162,8 +164,25 @@ impl World {
     }
 }
 
-const ONLINE: Option<Availability> = Some(Availability::Online);
-const OFFLINE: Option<Availability> = Some(Availability::Offline);
+const ONLINE: Option<ServerTest> = Some(ServerTest {
+    availability: Availability::Online,
+    complaints_address: None,
+});
+const OFFLINE: Option<ServerTest> = Some(ServerTest {
+    availability: Availability::Offline,
+    complaints_address: None,
+});
+
+/// A test that found the server answering, with `address` as the one it gave for complaints.
+fn online_giving(address: &str) -> Option<ServerTest> {
+    Some(ServerTest {
+        availability: Availability::Online,
+        complaints_address: Some(address.to_string()),
+    })
+}
+
+const SHORT_LINK: &str = "https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm";
+const SIMPLEX_LINK: &str = "simplex:/a#8hAkviMS4lm4hn6oD9xcIM6SsSXtksZYwzGE0U75Bng?h=smp.example.com";
 
 // ---- tests ----------------------------------------------------------------------------------------------
 
@@ -234,6 +253,7 @@ async fn online_server_is_written_online_with_country_and_info_page() {
             country: "DE".into(),
             info_page_available: true,
             availability: Availability::Online,
+            complaints_address: None,
         }]
     );
     assert_eq!(
@@ -440,4 +460,84 @@ async fn rejected_write_does_not_stop_the_run() {
     assert_eq!(result, Err(RunError::NotWritten));
     assert_eq!(world.asked("smp://identity-a@a.example"), 1);
     assert_eq!(world.asked("smp://identity-b@b.example"), 1);
+}
+
+// US-B56: a server found answering with a SimpleX address for complaints has its check hold that address, as
+// it gave it, whichever form of link it is.
+#[tokio::test]
+async fn address_for_complaints_that_is_a_simplex_address_is_written() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[online_giving(SHORT_LINK)], Some("DE"), false);
+    world.server(false, "b", "b.example", &[online_giving(SIMPLEX_LINK)], Some("DE"), false);
+
+    world.run(1).await;
+
+    let addresses: Vec<_> = world.writes().into_iter().map(|w| w.complaints_address).collect();
+    assert_eq!(addresses, vec![Some(SHORT_LINK.to_string()), Some(SIMPLEX_LINK.to_string())]);
+}
+
+// US-B56: the address is the one of the test that answered, when an earlier try did not.
+#[tokio::test]
+async fn address_for_complaints_is_the_one_of_the_try_that_answered() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[OFFLINE, online_giving(SHORT_LINK)], Some("DE"), false);
+
+    world.run(2).await;
+
+    let writes = world.writes();
+    assert_eq!(writes[0].availability, Availability::Online);
+    assert_eq!(writes[0].complaints_address.as_deref(), Some(SHORT_LINK));
+}
+
+// US-B56b: a server found answering with no address for complaints has none in its check.
+#[tokio::test]
+async fn no_address_for_complaints_is_written_as_none() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], Some("DE"), false);
+
+    world.run(1).await;
+
+    assert_eq!(world.writes()[0].complaints_address, None);
+}
+
+// US-B56b: an address that is not a SimpleX address is the same case as none: an email address, a web page,
+// plain text, an invitation link, a SimpleX link of no kind of address, an empty text.
+#[tokio::test]
+async fn address_for_complaints_that_is_not_a_simplex_address_is_written_as_none() {
+    let world = World::new();
+    let given = [
+        "complaints@example.com",
+        "mailto:complaints@example.com",
+        "https://example.com/complaints",
+        "javascript:alert(1)#a",
+        "write to the operator",
+        "simplex:/i#abc",
+        "https://smp.example.com/a#",
+        "",
+    ];
+    for (i, address) in given.iter().enumerate() {
+        world.server(false, &format!("s{i}"), &format!("h{i}.example"), &[online_giving(address)], Some("DE"), false);
+    }
+
+    world.run(1).await;
+
+    let writes = world.writes();
+    assert_eq!(writes.len(), given.len());
+    for write in writes {
+        assert_eq!(write.complaints_address, None, "{}", write.server_id);
+    }
+}
+
+// US-B56c: a server found not answering has a check with no address, so that the address it gave when it last
+// answered is the one the catalog keeps; the check of a server that is not answering does not give it one.
+#[tokio::test]
+async fn server_not_answering_is_written_without_an_address_for_complaints() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[OFFLINE], Some("DE"), false);
+
+    world.run(1).await;
+
+    let writes = world.writes();
+    assert_eq!(writes[0].availability, Availability::Offline);
+    assert_eq!(writes[0].complaints_address, None);
 }

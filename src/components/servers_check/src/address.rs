@@ -34,3 +34,6 @@ pub(crate) fn simplex_address(text: &str) -> Option<String> {
     let kind = path.trim_end_matches('/');
     (SHORT_KINDS.contains(&kind) || kind == "contact").then(|| text.to_string())
 }
+
+#[cfg(test)]
+mod tests;

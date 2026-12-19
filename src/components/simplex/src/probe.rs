@@ -72,3 +72,6 @@ pub(crate) async fn test_relay(uri: &str, url: &str) -> Option<RelayCheck> {
         None => RelayCheck::Offline,
     })
 }
+
+#[cfg(test)]
+mod tests;
