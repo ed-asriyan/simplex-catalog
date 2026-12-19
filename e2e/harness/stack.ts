@@ -37,6 +37,22 @@ export const TAKEN_FILE = path.join(os.tmpdir(), 'simplex-catalog-e2e-taken.json
 // The browser's image is the Playwright the tests run, so the two always agree.
 const PLAYWRIGHT = { E2E_PLAYWRIGHT_VERSION: require('@playwright/test/package.json').version as string };
 
+/**
+ * The SimpleX addresses the stack's servers that give one tell for complaints (`smp-complaints*` in
+ * e2e/docker-compose.yml): SimpleX contact links, the only kind a server takes there, as a server sends them.
+ */
+export const COMPLAINTS = {
+  /** A short link of the stack's SMP server, as `https://`: `smp-complaints` and `smp-complaints-leaving`. */
+  https: 'https://smp.e2e.test/a#FMkgMDZcasZBcmQ79S3zQYnxUn5gFTrx0paOW3fidnQ',
+  /** The same kind of link, as `simplex:`: `smp-complaints-simplex`. */
+  simplex: 'simplex:/a#8hAkviMS4lm4hn6oD9xcIM6SsSXtksZYwzGE0U75Bng?h=smp.e2e.test',
+};
+const COMPLAINTS_ENV = { E2E_COMPLAINTS_HTTPS: COMPLAINTS.https, E2E_COMPLAINTS_SIMPLEX: COMPLAINTS.simplex };
+
+/** The SMP servers that give an address for complaints, by their services in e2e/docker-compose.yml. */
+export type ComplaintsServer = 'smp-complaints' | 'smp-complaints-simplex' | 'smp-complaints-leaving';
+const COMPLAINTS_SERVERS: ComplaintsServer[] = ['smp-complaints', 'smp-complaints-simplex', 'smp-complaints-leaving'];
+
 /** What the stack is once started, for the tests. */
 export interface State {
   /** The local Supabase as the browser and the tests reach it. */
@@ -47,6 +63,8 @@ export interface State {
   /** The SMP and XFTP servers of the stack, as their addresses read. */
   smpServer: string;
   xftpServer: string;
+  /** The addresses of the SMP servers that give an address for complaints, as they read. */
+  complaintsServers: Record<ComplaintsServer, string>;
   /** The address of the stack's chat relay. */
   relay: string;
 }
@@ -95,10 +113,13 @@ export function start(): State {
   supabase(['stop', '--no-backup']);
   supabase(['start', '-x', UNUSED.join(',')]);
   const status = JSON.parse(supabase(['status', '-o', 'json']));
-  compose(['up', '-d', 'smp-server', 'xftp-server']);
+  compose(['up', '-d', 'smp-server', 'xftp-server', ...COMPLAINTS_SERVERS], COMPLAINTS_ENV);
   const smpServer = waitForLog('smp-server', /Server address: (smp:\/\/\S+)/);
   const xftpServer = waitForLog('xftp-server', /Server address: (xftp:\/\/\S+)/);
-  const env = { E2E_SMP_SERVER: smpServer, E2E_SUPABASE_URL: status.API_URL, E2E_SUPABASE_KEY: status.ANON_KEY };
+  const complaintsServers = Object.fromEntries(
+    COMPLAINTS_SERVERS.map((service) => [service, waitForLog(service, /Server address: (smp:\/\/\S+)/)]),
+  ) as Record<ComplaintsServer, string>;
+  const env = { ...COMPLAINTS_ENV, E2E_SMP_SERVER: smpServer, E2E_SUPABASE_URL: status.API_URL, E2E_SUPABASE_KEY: status.ANON_KEY };
   if (!process.env.E2E_SKIP_BUILD) compose(['build'], env);
   compose(['up', '-d', '--no-build'], env);
   waitForLog('browser', /(Listening on) /);
@@ -113,6 +134,7 @@ export function start(): State {
     serviceKey: status.SERVICE_ROLE_KEY,
     smpServer,
     xftpServer,
+    complaintsServers,
     relay,
   };
   fs.writeFileSync(STATE_FILE, JSON.stringify(state));
@@ -126,6 +148,14 @@ export function start(): State {
  */
 export function deleteRelayAddress() {
   compose(['exec', '-T', 'relay', 'sh', '-c', 'echo /da > /commands']);
+}
+
+/**
+ * The stack's SMP server `service` stops, as its owner takes it down: whoever checks a server on it from now on
+ * finds it offline. Only `smp-complaints-leaving` is stopped by the tests: the others stay up for the run.
+ */
+export function serverGoesOffline(service: 'smp-complaints-leaving') {
+  compose(['stop', service], COMPLAINTS_ENV);
 }
 
 /** The stack started by this run. */
