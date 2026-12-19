@@ -4,11 +4,11 @@
 /e2e/**/playwright-report/
 
 # Supabase
-/src/supabase/.branches
-/src/supabase/.temp
-/src/supabase/.env.keys
-/src/supabase/.env.local
-/src/supabase/.env.*.local
+/src/**/supabase/.branches
+/src/**/supabase/.temp
+/src/**/supabase/.env.keys
+/src/**/supabase/.env.local
+/src/**/supabase/.env.*.local
 
 # Rust
 /src/**/target
@@ -16,6 +16,7 @@
 
 # Node
 /src/**/node_modules
+/src/**/dist
 
 # Python
 /src/**/__pycache__/
