@@ -5,7 +5,7 @@ The requirements baseline for the catalog. The design, the contracts, the schema
 This is a living document: it always describes the current intended behaviour, and stories are rewritten or removed as that changes. Story ids (`US-<epic><n>`) are what the code and its tests cite, so a change here that renumbers stories updates the references there in the same commit.
 
 ## Overview
-The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is, whether it has an info page and the address it gives for complaints; whether a bot accepts a contact, what its profile says and what it writes first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
+The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it writes first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
 
 ## Roles
 - **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (the filters they last used, their labels) stays in that browser.
@@ -173,10 +173,9 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - when other servers in the catalog have the same identity, `There is 1 more server with this identity →`, or `There are 2 more servers with this identity →`;
   - the QR code of its address, *URI:* and its host to copy (US-B6);
   - *Location*, *Status*, *Uptime*, *Info page* (a link reading *Info page*, to its info page, when it has one), *Last check*, *Added at*, *Labels* (US-B30) and *URI*, as the table shows them;
-  - *Complaints address*: the SimpleX address the server gives for complaints (US-B56), as a link reading it, its first 40 characters then `…` when longer, `https://smp.example.com/a#7Fq2pXk9LmNbVc…`; when it gives none, or before its first check, "Not specified";
+  - *Complaints address*: the text the server gives as its address for complaints (US-B56), as it gives it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`; when it gives none, or before its first check, "Not specified";
   - **Availability History**: the timeline of its checks that found something different from the one before, scrolled to the latest, each with its date and time (`Nov 25, 2026`, `10:00 AM`), its *Status*, `Online 🇩🇪` or `Offline`, and its *Is Info Page*, `Available` or `Not Available`, its dot green when both are, red otherwise; before its first check, "No availability data yet."
 - **US-B41.** As a visitor, when I click `There is 1 more server with this identity →`, I am on `/#/servers?filterIdentity=<its identity>`, the table showing the servers with that identity.
-- **US-B55.** As a visitor, when I click a server's *Complaints address* on its page, the address opens in a new tab, for SimpleX to connect to it.
 - **US-B42.** As a visitor, when I open `/#/servers/<id>` with an id the catalog does not have, I read "Server not found."
 
 ### Adding a server
@@ -210,9 +209,9 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
 
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server never checked has `N/A`.
-- **US-B56.** As a visitor, when the catalog's check finds a server answering, the server's *Complaints address* on its page (US-B40) is the SimpleX address the server answered with for complaints, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, or "Not specified" when it answered with none; when the check finds it offline, the address the latest check that found it answering read stays.
+- **US-B56.** As a visitor, when the catalog's check finds a server answering, the server's *Complaints address* on its page (US-B40) is the `complaints_simplex` of the information the server answered with, or "Not specified" when it answered with none; when the check finds it offline, what the latest check that found it answering read stays.
 
-  A server answers with it when its operator has set `complaints_simplex` in the server's configuration, on a version that sends its information to the clients that connect; any other contact it gives (its email, its PGP key, its administrator's contacts) is not shown.
+  The text is kept and shown as the server gives it, whatever it is: the catalog neither reads it as an address nor checks it.
 
 ## C. Bots
 The bots the catalog lists: their list and its search, a bot's own page, adding a bot, the maintainer's approval, and what the catalog's checks find.
