@@ -159,7 +159,7 @@
                                     </tr>
                                     <tr>
                                         <td>Complaints address</td>
-                                        <td><LineComplaintsAddress address={complaintsAddress} /></td>
+                                        <td class="complaints-address-cell"><LineComplaintsAddress address={complaintsAddress} /></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -191,3 +191,11 @@
         {/await}
     </div>
 </div>
+
+<style>
+    /* The complaints address's cell takes the table's width left and no more, so its text is cut to fit. */
+    .complaints-address-cell {
+        width: 100%;
+        max-width: 0;
+    }
+</style>

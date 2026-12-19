@@ -44,16 +44,20 @@
 {#if shown.kind === 'none'}
     <span class="uk-text-muted">Not specified</span>
 {:else if shown.kind === 'email'}
-    <a class="complaints-address" href={shown.href}>{shown.text}</a>
+    <a class="complaints-address" href={shown.href} title={shown.text}>{shown.text}</a>
 {:else if shown.kind === 'url'}
-    <a class="complaints-address" href={shown.href} target="_blank" rel="noopener noreferrer">{shown.text}</a>
+    <a class="complaints-address" href={shown.href} target="_blank" rel="noopener noreferrer" title={shown.text}>{shown.text}</a>
 {:else}
-    <span class="complaints-address">{shown.text}</span>
+    <span class="complaints-address" title={shown.text}>{shown.text}</span>
 {/if}
 
 <style>
-    /* A long address breaks anywhere, so it never widens the server's table past its card on a phone. */
+    /* An address longer than its cell is cut with `…`, whole on hover, so it never widens the server's table
+       past the screen; the cell is kept from growing by the page (`.complaints-address-cell`). */
     .complaints-address {
-        overflow-wrap: anywhere;
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
 </style>
