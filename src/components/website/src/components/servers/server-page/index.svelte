@@ -12,6 +12,7 @@
     import TimelinePlot from '@/components/timeline-plot.svelte';
     import type { Item } from '@/components/timeline-plot.svelte';
     import LineUri from '../fields/line-uri.svelte';
+    import LineComplaintsAddress from '../fields/line-complaints-address.svelte';
     import ServerQrCode from '../fields/server-qrcode.svelte';
     import StatusBadge from '@/components/status-badge.svelte';
 
@@ -48,6 +49,20 @@
             })
             : Promise.resolve()
     );
+
+    // STUB (stage 2, /ux): the server's complaints address (US-B40, US-B56) is not yet read from the catalog.
+    // TEMPORARY: the page's `complaintsAddress` parameter sets it, to reach each state of US-B40, US-B55 and
+    // US-B55b (`/#/servers/<id>?complaintsAddress=complaints%40example.com`); `/implement` replaces it with
+    // the server's own.
+    const decodeParam = (value: string | undefined): string | null => {
+        if (value === undefined) return null;
+        try {
+            return decodeURIComponent(value);
+        } catch {
+            return value;
+        }
+    };
+    let complaintsAddress: string | null = $derived(decodeParam(route.result.querystring?.params?.complaintsAddress));
 
     const MAX_HOST_LENGTH = 30;
     const truncateHost = (host: string) =>
@@ -141,6 +156,10 @@
                                     <tr>
                                         <td>URI</td>
                                         <td><LineUri {server} maxLength={40} /></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Complaints address</td>
+                                        <td><LineComplaintsAddress address={complaintsAddress} /></td>
                                     </tr>
                                 </tbody>
                             </table>
