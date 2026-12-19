@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use servers_check::ports::{Availability, Page, PageOf, Server, ServerCheck};
+use servers_check::ports::{Availability, Page, PageOf, Server, ServerCheck, ServerTest};
 
 use super::database::Database;
 
@@ -19,8 +19,8 @@ where
     G: geoip::ports::Inbound,
     I: info_page::ports::Inbound,
 {
-    async fn test_server(&self, url: &str) -> Option<Availability> {
-        self.simplex.test_server(url).await.map(availability)
+    async fn test_server(&self, url: &str) -> Option<ServerTest> {
+        self.simplex.test_server(url).await.map(server_test)
     }
 
     async fn country(&self, host: &str) -> Option<String> {
@@ -35,12 +35,34 @@ where
         self.database.read_servers(page).await
     }
 
+    async fn replace_server_complaints_address(
+        &self,
+        server_id: &str,
+        address: Option<&str>,
+    ) -> Option<()> {
+        self.database
+            .replace_server_complaints_address(server_id, address)
+            .await
+    }
+
     async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
         self.database.create_server_check(server_id, check).await
     }
 }
 
-fn availability(availability: simplex::ports::Availability) -> Availability {
+fn server_test(
+    simplex::ports::ServerTest {
+        availability,
+        complaints_address,
+    }: simplex::ports::ServerTest,
+) -> ServerTest {
+    ServerTest {
+        availability: availability_of(availability),
+        complaints_address,
+    }
+}
+
+fn availability_of(availability: simplex::ports::Availability) -> Availability {
     match availability {
         simplex::ports::Availability::Online => Availability::Online,
         simplex::ports::Availability::Offline => Availability::Offline,

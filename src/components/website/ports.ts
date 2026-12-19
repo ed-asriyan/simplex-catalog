@@ -61,6 +61,8 @@ export interface Server {
     lastCheck: Date | null;
     /** When it was added. */
     createdAt: Date;
+    /** The SimpleX address it gave for complaints when it last answered; `null` when it gave none (US-B40, US-B56). */
+    complaintsAddress: string | null;
 }
 
 /** One check of a server (US-B40, US-B48). */
