@@ -49,7 +49,7 @@ select is((select count(*)::int from v_relays_summaries where uuid = 'c1000000-0
 -- the columns the website selects from the views
 reset role;
 select columns_are('public', 'v_server_summaries',
-  array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'uptime7', 'uptime30', 'uptime90'],
+  array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'complaints_address', 'uptime7', 'uptime30', 'uptime90'],
   'v_server_summaries has the columns the website reads');
 select columns_are('public', 'v_bot_summaries',
   array['uuid', 'address', 'created_at', 'photo', 'name', 'description', 'is_online', 'last_check', 'uptime7', 'uptime30', 'uptime90'],
