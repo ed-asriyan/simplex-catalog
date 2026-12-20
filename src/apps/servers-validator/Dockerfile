@@ -1,13 +1,18 @@
-# Built from src/, the build context, which holds the components the app is made of.
+# Built from src/, the build context, which holds the ports, the components and the glue the app is made of.
 FROM rust:1.100 AS dev
 
 FROM dev AS builder
 
 WORKDIR /src
+COPY ports/geoip ports/geoip
+COPY ports/info_page ports/info_page
+COPY ports/servers_check ports/servers_check
+COPY ports/simplex ports/simplex
 COPY components/geoip components/geoip
 COPY components/info_page components/info_page
 COPY components/servers_check components/servers_check
 COPY components/simplex components/simplex
+COPY glue/servers-validator glue/servers-validator
 COPY apps/servers-validator/Cargo.toml apps/servers-validator/Cargo.lock apps/servers-validator/
 COPY apps/servers-validator/src apps/servers-validator/src
 

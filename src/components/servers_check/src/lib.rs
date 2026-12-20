@@ -2,7 +2,8 @@
 
 mod check;
 mod host;
-pub mod ports;
+
+pub use servers_check_ports as ports;
 
 /// The check, over what it needs from outside.
 pub fn new<O: ports::Outbound>(outbound: O) -> impl ports::Inbound {

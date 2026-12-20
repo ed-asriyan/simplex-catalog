@@ -6,7 +6,7 @@
 // refused before its hosts are: a forbidden host among the hosts is refused only for an address that is otherwise a
 // relay's.
 
-import type { Answer, Outbound } from '../ports.ts';
+import type { Answer, Outbound } from '../../../ports/submissions/ports.ts';
 import {
   fieldOf,
   hostNotAllowed,

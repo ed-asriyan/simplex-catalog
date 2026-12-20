@@ -6,9 +6,14 @@ on:
       - master
     paths:
       - 'src/apps/servers-validator/**'
+      - 'src/glue/servers-validator/**'
+      - 'src/ports/servers_check/**'
       - 'src/components/servers_check/**'
+      - 'src/ports/simplex/**'
       - 'src/components/simplex/**'
+      - 'src/ports/geoip/**'
       - 'src/components/geoip/**'
+      - 'src/ports/info_page/**'
       - 'src/components/info_page/**'
       - '.github/workflows/servers-validator-*.yml'
 

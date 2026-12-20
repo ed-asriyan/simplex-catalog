@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import { newSubmissions } from '../index.ts';
-import type { Inbound } from '../ports.ts';
+import type { Inbound } from '../../../ports/submissions/ports.ts';
 import { FakeDatabase } from './world.ts';
 
 const FUNCTIONS: (keyof Inbound)[] = ['addServer', 'addBot', 'addRelay'];

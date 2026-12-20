@@ -3,8 +3,8 @@
 // storing of a bot or a relay.
 
 import { newSubmissions } from '../index.ts';
-import type { Answer, Inbound, Protocol, Request, Result } from '../ports.ts';
-import type { Outbound } from '../ports.ts';
+import type { Answer, Inbound, Protocol, Request, Result } from '../../../ports/submissions/ports.ts';
+import type { Outbound } from '../../../ports/submissions/ports.ts';
 
 export class FakeDatabase implements Outbound {
   identities = new Map<string, string>();

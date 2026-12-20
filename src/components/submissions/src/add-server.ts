@@ -12,7 +12,7 @@
 // status of the step that failed: 3 the identity, 4 a host, 5 a server; the hosts already stored stay, which is
 // harmless because adding the address again finds them.
 
-import type { Answer, Protocol, Outbound } from '../ports.ts';
+import type { Answer, Protocol, Outbound } from '../../../ports/submissions/ports.ts';
 import { isBannedHost } from './address.ts';
 
 const HOST = String.raw`(?:\[[\da-fA-F:]+\]|[A-Za-z0-9.-]+)(?::\d{1,5})?`;

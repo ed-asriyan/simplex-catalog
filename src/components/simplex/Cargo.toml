@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+simplex_ports = { path = "../../ports/simplex" }
 futures = "0.3.31"
 log = "0.4.28"
 rand = "0.10.1"

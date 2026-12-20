@@ -53,6 +53,9 @@ updates:
   - /src/apps/servers-validator
   - /src/apps/relays-validator
   - /src/apps/bots-validator
+  - /src/glue/servers-validator
+  - /src/glue/relays-validator
+  - /src/glue/bots-validator
   - /src/architecture-test/rust
   schedule:
     interval: weekly

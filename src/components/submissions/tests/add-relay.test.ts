@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import type { Answer } from '../ports.ts';
+import type { Answer } from '../../../ports/submissions/ports.ts';
 import { setup as setupOf } from './world.ts';
 
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -1,11 +1,14 @@
-# Built from src/, the build context, which holds the components the app is made of.
+# Built from src/, the build context, which holds the ports, the components and the glue the app is made of.
 FROM rust:1.100 AS dev
 
 FROM dev AS builder
 
 WORKDIR /src
+COPY ports/bots_check ports/bots_check
+COPY ports/simplex ports/simplex
 COPY components/bots_check components/bots_check
 COPY components/simplex components/simplex
+COPY glue/bots-validator glue/bots-validator
 COPY apps/bots-validator/Cargo.toml apps/bots-validator/Cargo.lock apps/bots-validator/
 COPY apps/bots-validator/src apps/bots-validator/src
 

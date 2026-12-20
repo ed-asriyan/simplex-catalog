@@ -6,7 +6,10 @@ on:
       - master
     paths:
       - 'src/apps/relays-validator/**'
+      - 'src/glue/relays-validator/**'
+      - 'src/ports/relays_check/**'
       - 'src/components/relays_check/**'
+      - 'src/ports/simplex/**'
       - 'src/components/simplex/**'
       - '.github/workflows/relays-validator-*.yml'
 

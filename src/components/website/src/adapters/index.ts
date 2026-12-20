@@ -1,7 +1,7 @@
 // The website's logic's outbound ports: the component's `Outbound` for the catalog and the functions, and the
 // browser and the CDN, which are the website's own.
 
-import type { Outbound } from '../../ports';
+import type { Outbound } from '../../../../ports/website/ports';
 import type { OutboundPorts } from '../ports';
 import { BrowserClipboard, BrowserEnvironment, BrowserFiles, LocalVisitorStorage } from './browser';
 import { CdnWorldMap } from './world-map';

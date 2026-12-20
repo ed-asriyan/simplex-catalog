@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+relays_check_ports = { path = "../../ports/relays_check" }
 log = "0.4.22"
 rand = "0.10.0"
 

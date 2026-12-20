@@ -1,0 +1,19 @@
+[package]
+name = "servers-validator-glue"
+version = "0.1.0"
+edition = "2024"
+
+# The glue sees the components' ports and nothing else of them.
+[dependencies]
+geoip_ports = { path = "../../ports/geoip" }
+info_page_ports = { path = "../../ports/info_page" }
+servers_check_ports = { path = "../../ports/servers_check" }
+simplex_ports = { path = "../../ports/simplex" }
+
+log = "0.4.22"
+postgrest = "1.6.0"
+serde = { version = "1.0.104", features = ["derive"] }
+serde_json = "1.0.128"
+
+[lints.clippy]
+unwrap_used = "deny"

@@ -6,8 +6,13 @@ version = 4
 name = "geoip"
 version = "0.1.0"
 dependencies = [
+ "geoip_ports",
  "maxminddb",
 ]
+
+[[package]]
+name = "geoip_ports"
+version = "0.1.0"
 
 [[package]]
 name = "ipnetwork"

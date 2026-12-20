@@ -2,9 +2,9 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { newWebsite } from '../../components/website/index';
-import { Bots, Relays, Servers } from './glue/database';
-import { Functions } from './glue/functions';
-import { Website } from './glue/website';
+import { Bots, Relays, Servers } from '../../glue/website/database';
+import { Functions } from '../../glue/website/functions';
+import { Website } from '../../glue/website/website';
 import { settings, supabaseKey, supabaseUrl } from './settings';
 
 const client = createClient(supabaseUrl, supabaseKey);

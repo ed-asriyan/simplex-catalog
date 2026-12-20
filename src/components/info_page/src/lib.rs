@@ -2,7 +2,8 @@
 //! Tor, I2P and Yggdrasil alike (US-B50).
 
 mod page;
-pub mod ports;
+
+pub use info_page_ports as ports;
 
 /// Pages asked through the SOCKS5 proxy at `socks5_proxy` (`socks5h://<host>:<port>`); an error when it is
 /// not a proxy's address.

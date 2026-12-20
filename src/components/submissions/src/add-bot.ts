@@ -8,7 +8,7 @@
 // what is unreadable in it is refused before its hosts are; any other address has its host checked before its path, so
 // a forbidden host is refused whatever it points to.
 
-import type { Answer, Outbound } from '../ports.ts';
+import type { Answer, Outbound } from '../../../ports/submissions/ports.ts';
 import {
   fieldOf,
   hostNotAllowed,

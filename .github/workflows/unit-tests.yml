@@ -53,11 +53,15 @@ jobs:
         with:
           filters: |
             website:
+              - 'src/ports/website/**'
               - 'src/components/website/**'
+              - 'src/glue/website/**'
               - 'src/apps/website/**'
               - '.github/workflows/unit-tests.yml'
             functions:
+              - 'src/ports/submissions/**'
               - 'src/components/submissions/**'
+              - 'src/glue/add-*/**'
               - 'src/apps/add-*/**'
               - '.github/workflows/unit-tests.yml'
             database:
@@ -68,23 +72,35 @@ jobs:
               - '.github/workflows/unit-tests.yml'
             servers:
               - 'src/apps/servers-validator/**'
+              - 'src/glue/servers-validator/**'
               - 'src/components/servers_check/**'
-              - 'src/components/geoip/**'
-              - 'src/components/info_page/**'
+              - 'src/ports/servers_check/**'
               - 'src/components/simplex/**'
+              - 'src/ports/simplex/**'
+              - 'src/components/geoip/**'
+              - 'src/ports/geoip/**'
+              - 'src/components/info_page/**'
+              - 'src/ports/info_page/**'
               - '.github/workflows/unit-tests.yml'
             relays:
               - 'src/apps/relays-validator/**'
+              - 'src/glue/relays-validator/**'
               - 'src/components/relays_check/**'
+              - 'src/ports/relays_check/**'
               - 'src/components/simplex/**'
+              - 'src/ports/simplex/**'
               - '.github/workflows/unit-tests.yml'
             bots:
               - 'src/apps/bots-validator/**'
+              - 'src/glue/bots-validator/**'
               - 'src/components/bots_check/**'
+              - 'src/ports/bots_check/**'
               - 'src/components/simplex/**'
+              - 'src/ports/simplex/**'
               - '.github/workflows/unit-tests.yml'
             simplex:
               - 'src/components/simplex/**'
+              - 'src/ports/simplex/**'
               - '.github/workflows/unit-tests.yml'
 
   website:
@@ -176,21 +192,30 @@ jobs:
         working-directory: src
         run: ../e2e/node_modules/.bin/supabase test db
 
-  # Every crate of the validators: each component alone, and each app.
+  # Every crate of the validators: each component's ports, each component alone, each app's glue, and each app.
   rust:
     needs: changes
     strategy:
       fail-fast: false
       matrix:
         include:
+          - { crate: ports/servers_check, group: servers }
           - { crate: components/servers_check, group: servers }
+          - { crate: ports/geoip, group: servers }
           - { crate: components/geoip, group: servers }
+          - { crate: ports/info_page, group: servers }
           - { crate: components/info_page, group: servers }
+          - { crate: glue/servers-validator, group: servers }
           - { crate: apps/servers-validator, group: servers }
+          - { crate: ports/relays_check, group: relays }
           - { crate: components/relays_check, group: relays }
+          - { crate: glue/relays-validator, group: relays }
           - { crate: apps/relays-validator, group: relays }
+          - { crate: ports/bots_check, group: bots }
           - { crate: components/bots_check, group: bots }
+          - { crate: glue/bots-validator, group: bots }
           - { crate: apps/bots-validator, group: bots }
+          - { crate: ports/simplex, group: simplex }
           - { crate: components/simplex, group: simplex }
     if: >-
       contains(fromJSON(needs.changes.outputs.changed), 'servers') ||

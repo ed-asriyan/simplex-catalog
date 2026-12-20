@@ -1,8 +1,8 @@
-// The values the website's logic and pages exchange: those of its ports (`ports.ts`), and what a list is asked
-// for and the visitor keeps.
+// The values the website's logic and pages exchange: those of its ports (`src/ports/website/ports.ts`), and what a
+// list is asked for and the visitor keeps.
 
-export type * from '../../ports';
-import type { FilterArray, Protocol } from '../../ports';
+export type * from '../../../../ports/website/ports';
+import type { FilterArray, Protocol } from '../../../../ports/website/ports';
 
 /** The filters of the servers' table (US-B10…US-B26), as the page's address and the visitor's browser keep them. */
 export interface ServersFilter {

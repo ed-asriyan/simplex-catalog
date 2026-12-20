@@ -1,19 +1,20 @@
 // The architecture check inside the website: its logic reaches outside only through its ports, so only the
-// adapters (`src/adapters/`) may touch `fetch`, the browser's storage or its clipboard, and only `index.ts`, which
-// makes the website, starts error reports. Nothing of it reaches the database or the functions but through the
-// component's `Outbound`, so none of it imports their client. It is the only thing this lint checks.
+// adapters (`src/adapters/`) may touch `fetch`, the browser's storage or its clipboard, and only
+// `src/website.ts`, which makes the website, starts error reports. Nothing of it reaches the database or the
+// functions but through the component's `Outbound`, so none of it imports their client. It is the only thing
+// this lint checks.
 
 import svelte from 'eslint-plugin-svelte';
 import tseslint from 'typescript-eslint';
 
-const where = 'only src/adapters/ and index.ts may';
+const where = 'only src/adapters/ and src/website.ts may';
 
 const noDatabase = { group: ['@supabase/*'], message: 'Reach the database and the functions through the component\'s Outbound.' };
 
 const restrictedImports = {
     patterns: [
         noDatabase,
-        { group: ['@sentry/*'], message: `Error reports are started in index.ts alone: ${where} import them.` },
+        { group: ['@sentry/*'], message: `Error reports are started in src/website.ts alone: ${where} import them.` },
     ],
 };
 
@@ -46,8 +47,8 @@ export default [
         },
     },
     {
-        files: ['index.ts', 'ports.ts', 'src/**/*.{ts,js,svelte}'],
-        ignores: ['src/adapters/**', 'index.ts'],
+        files: ['index.ts', 'src/**/*.{ts,js,svelte}'],
+        ignores: ['src/adapters/**', 'src/website.ts'],
         rules: {
             'no-restricted-imports': ['error', restrictedImports],
             'no-restricted-globals': ['error', ...restrictedGlobals],

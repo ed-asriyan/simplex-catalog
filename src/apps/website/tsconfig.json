@@ -15,6 +15,12 @@
     "paths": {
       "@/*": [
         "../../components/website/src/*"
+      ],
+      "@supabase/supabase-js": [
+        "./node_modules/@supabase/supabase-js"
+      ],
+      "vitest": [
+        "./node_modules/vitest"
       ]
     }
   },
@@ -22,7 +28,7 @@
     "main.ts",
     "settings.ts",
     "vite-env.d.ts",
-    "glue/**/*.ts",
+    "../../glue/website/**/*.ts",
     "vite.config.ts"
   ]
 }

@@ -177,25 +177,40 @@ dependencies = [
 name = "bots-validator"
 version = "0.1.0"
 dependencies = [
+ "bots-validator-glue",
  "bots_check",
  "chrono",
  "clap",
  "env_logger",
  "log",
+ "simplex",
+ "tokio",
+]
+
+[[package]]
+name = "bots-validator-glue"
+version = "0.1.0"
+dependencies = [
+ "bots_check_ports",
+ "log",
  "postgrest",
  "serde",
  "serde_json",
- "simplex",
- "tokio",
+ "simplex_ports",
 ]
 
 [[package]]
 name = "bots_check"
 version = "0.1.0"
 dependencies = [
+ "bots_check_ports",
  "log",
  "rand 0.10.5",
 ]
+
+[[package]]
+name = "bots_check_ports"
+version = "0.1.0"
 
 [[package]]
 name = "bumpalo"
@@ -1477,10 +1492,15 @@ dependencies = [
  "log",
  "rand 0.10.5",
  "serde_json",
+ "simplex_ports",
  "simploxide-client",
  "tokio",
  "tungstenite 0.30.0",
 ]
+
+[[package]]
+name = "simplex_ports"
+version = "0.1.0"
 
 [[package]]
 name = "simploxide-api-types"

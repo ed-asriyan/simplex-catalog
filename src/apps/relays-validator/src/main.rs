@@ -1,8 +1,6 @@
 //! The relays validator: it reads its arguments, makes the components and the glue, and checks the relays
 //! once, as its schedule runs it. The Dockerfile and the end-to-end harness run it with these arguments.
 
-mod glue;
-
 use std::io::Write;
 use std::sync::Arc;
 
@@ -12,8 +10,8 @@ use env_logger::Builder;
 use log::{LevelFilter, info};
 use relays_check::ports::Inbound;
 
-use glue::database::Database;
-use glue::relays_check::RelaysCheckGlue;
+use relays_validator_glue::database::Database;
+use relays_validator_glue::relays_check::RelaysCheckGlue;
 
 fn init_logger() {
     Builder::new()

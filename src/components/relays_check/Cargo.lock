@@ -105,8 +105,13 @@ version = "0.1.0"
 dependencies = [
  "log",
  "rand",
+ "relays_check_ports",
  "tokio",
 ]
+
+[[package]]
+name = "relays_check_ports"
+version = "0.1.0"
 
 [[package]]
 name = "syn"

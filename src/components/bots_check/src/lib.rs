@@ -4,7 +4,8 @@
 use std::time::Duration;
 
 mod check;
-pub mod ports;
+
+pub use bots_check_ports as ports;
 
 /// The check, over what it needs from outside; a bot is given `time_limit` to accept a contact, and then to
 /// write its first message.

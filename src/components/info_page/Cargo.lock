@@ -448,8 +448,13 @@ dependencies = [
 name = "info_page"
 version = "0.1.0"
 dependencies = [
+ "info_page_ports",
  "reqwest",
 ]
+
+[[package]]
+name = "info_page_ports"
+version = "0.1.0"
 
 [[package]]
 name = "ipnet"

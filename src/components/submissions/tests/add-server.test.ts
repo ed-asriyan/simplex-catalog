@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import type { Answer, Protocol } from '../ports.ts';
+import type { Answer, Protocol } from '../../../ports/submissions/ports.ts';
 import { setup as setupOf } from './world.ts';
 
 const KEY = '64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E';

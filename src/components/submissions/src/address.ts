@@ -2,7 +2,7 @@
 // not parse, and the answers of an address refused. The texts are the ones the website shows the visitor as they
 // are (US-B47, US-C20, US-D20), so they are written once, and the hosts that are never added.
 
-import type { Answer } from '../ports.ts';
+import type { Answer } from '../../../ports/submissions/ports.ts';
 
 /**
  * The IPv4 and IPv6 hosts that are never added, loopback, private and link-local: a catalog on the internet cannot

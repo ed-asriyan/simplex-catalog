@@ -2,8 +2,9 @@
 //! what a visitor of a bot does (US-B48, US-C24…US-C27, US-D22, US-D23).
 
 mod cli;
-pub mod ports;
 mod probe;
+
+pub use simplex_ports as ports;
 
 /// The CLI at `uri` (`ws://<host>:<port>`). It is reached by each function that needs it: one that cannot
 /// reach it gives `None`.

@@ -1,7 +1,7 @@
 // What a request means before it is an address: its method and its JSON. Each function's address is read by
 // its own module, and nothing here reaches outside but through the outbound port.
 
-import type { Answer, Inbound, Outbound, Request } from '../ports.ts';
+import type { Answer, Inbound, Outbound, Request } from '../../../ports/submissions/ports.ts';
 import { AddBotLogic } from './add-bot.ts';
 import { AddRelayLogic } from './add-relay.ts';
 import { AddServerLogic } from './add-server.ts';
