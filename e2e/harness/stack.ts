@@ -154,11 +154,12 @@ export function deleteRelayAddress() {
 }
 
 /**
- * The stack's SMP server `service` stops, as its owner takes it down: whoever checks a server on it from now on
- * finds it offline. Only `smp-complaints-leaving` is stopped by the tests: the others stay up for the run.
+ * The stack's SMP server `service` stops answering, as when its owner takes it down: whoever checks a server on it
+ * from now on finds it offline. It is paused, not stopped: a stopped container's names no longer resolve, and a
+ * server whose host resolves to no country is left without a check. Only `smp-complaints-leaving` is stopped by the tests: the others stay up for the run.
  */
 export function serverGoesOffline(service: 'smp-complaints-leaving') {
-  compose(['stop', service], COMPLAINTS_ENV);
+  compose(['pause', service], COMPLAINTS_ENV);
 }
 
 /** The stack started by this run. */

@@ -68,7 +68,10 @@ async function servers(page: Page, query = '') {
   await expect(page.getByRole('heading', { name: '🌐 Servers Catalog' })).toBeVisible();
 }
 
-const row = (page: Page, host: string) => page.getByRole('row').filter({ hasText: host });
+// The row with the host as the whole text of an element (with its port, if it has one, and an IPv6 address in brackets), not a part of another name:
+// `complaints01.e2e.test` is not `no-complaints01.e2e.test`.
+const row = (page: Page, host: string) =>
+  page.getByRole('row').filter({ has: page.getByText(new RegExp(`^…?\\[?${host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?(:\\d+)?$`)) });
 const cell = (r: Locator, column: Column) => r.getByRole('cell').nth(COLUMNS.indexOf(column));
 const COLUMNS = ['', 'Labels', 'Type', 'URI', 'Location', 'Info page', 'Status', 'Uptime', 'Last Check', 'Added at', 'Details'] as const;
 type Column = (typeof COLUMNS)[number];
@@ -577,11 +580,11 @@ test('a column\'s title sorts the table by it, descending, then ascending', asyn
   await expect(type).toHaveText('Type ▼');
   await expect(page).toHaveURL(/sortField=protocol/);
   await expect(page).toHaveURL(/sortOrder=desc/);
-  expect((await types(page))[0]).toBe('XFTP');
+  await expect.poll(async () => (await types(page))[0]).toBe('XFTP');
   await type.click();
   await expect(type).toHaveText('Type ▲');
   await expect(page).toHaveURL(/sortOrder=asc/);
-  expect((await types(page))[0]).toBe('SMP');
+  await expect.poll(async () => (await types(page))[0]).toBe('SMP');
 
   await servers(page, 'filterHost=.test&filterStatus=&sortField=host&sortOrder=asc');
   const listed = await hosts(page);
