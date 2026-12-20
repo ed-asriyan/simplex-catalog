@@ -563,7 +563,7 @@ fn converter(f: &syn::ItemFn) -> Result<(), String> {
                 return Err("a `match` of something other than the parameter".into());
             }
             for arm in &m.arms {
-                if arm.guard.is_some() {
+                if matches!(arm.pat, Pat::Guard(_)) {
                     return Err("a `match` arm with a condition".into());
                 }
                 same_shape(&arm.pat, &arm.body)?;
@@ -620,6 +620,29 @@ fn converter(f: &syn::ItemFn) -> Result<(), String> {
             "not a field-for-field, variant-for-variant or element-for-element conversion".into(),
         ),
     }
+}
+
+#[test]
+fn a_converter_cannot_decide_with_a_match_guard() {
+    let plain: syn::ItemFn = syn::parse_quote! {
+        fn convert(value: Source) -> Target {
+            match value {
+                Source::Variant(x) => Target::Variant(x),
+            }
+        }
+    };
+    let guarded: syn::ItemFn = syn::parse_quote! {
+        fn convert(value: Source) -> Target {
+            match value {
+                Source::Variant(x) if x > 0 => Target::Variant(x),
+            }
+        }
+    };
+    assert!(converter(&plain).is_ok());
+    assert_eq!(
+        converter(&guarded),
+        Err("a `match` arm with a condition".into())
+    );
 }
 
 /// The component a `<component>::ports::<Port>` path names, and the port.
@@ -760,7 +783,7 @@ fn the_glue_decides_nothing() {
                     }
                 }
                 Item::Impl(imp) => {
-                    let Some((_, path, _)) = &imp.trait_ else {
+                    let Some((path, _)) = &imp.trait_ else {
                         unreachable!()
                     };
                     let Some((consumer, kind)) = port(path) else {
