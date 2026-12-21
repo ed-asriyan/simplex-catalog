@@ -6,10 +6,7 @@ on:
       - master
     paths:
       - 'src/apps/bots-validator/**'
-      - 'src/glue/bots-validator/**'
-      - 'src/ports/bots_check/**'
       - 'src/components/bots_check/**'
-      - 'src/ports/simplex/**'
       - 'src/components/simplex/**'
       - '.github/workflows/bots-validator-*.yml'
 

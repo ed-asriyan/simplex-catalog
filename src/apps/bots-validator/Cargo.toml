@@ -7,15 +7,20 @@ edition = "2024"
 name = "validate"
 path = "src/main.rs"
 
+# The app makes the components and joins them by its glue, which sees their ports only.
 [dependencies]
-bots_check = { path = "../../components/bots_check" }
-simplex = { path = "../../components/simplex" }
-bots-validator-glue = { path = "../../glue/bots-validator" }
+bots_check_ports = { path = "../../components/bots_check/ports" }
+simplex_ports = { path = "../../components/simplex/ports" }
+bots_check = { path = "../../components/bots_check/implementation" }
+simplex = { path = "../../components/simplex/implementation" }
 
 chrono = "0.4.42"
 clap = "4.5.20"
 env_logger = "0.11.5"
 log = "0.4.28"
+postgrest = "1.6.0"
+serde = { version = "1.0.104", features = ["derive"] }
+serde_json = "1.0.128"
 tokio = { version = "1.52.3", features = ["full"] }
 
 [lints.clippy]

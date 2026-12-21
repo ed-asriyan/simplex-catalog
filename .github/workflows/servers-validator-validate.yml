@@ -21,7 +21,7 @@ jobs:
         id: cache-docker
         with:
           path: /tmp/docker
-          key: servers-validator-docker-${{ hashFiles('src/apps/servers-validator/**', 'src/glue/servers-validator/**', 'src/ports/servers_check/**', 'src/components/servers_check/**', 'src/ports/simplex/**', 'src/components/simplex/**', 'src/ports/geoip/**', 'src/components/geoip/**', 'src/ports/info_page/**', 'src/components/info_page/**') }}
+          key: servers-validator-docker-${{ hashFiles('src/apps/servers-validator/**', 'src/components/servers_check/**', 'src/components/simplex/**', 'src/components/geoip/**', 'src/components/info_page/**') }}
 
       - name: Load Docker images
         run: |

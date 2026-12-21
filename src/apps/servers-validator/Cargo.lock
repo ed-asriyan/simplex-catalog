@@ -1747,26 +1747,18 @@ dependencies = [
  "clap",
  "env_logger",
  "geoip",
- "info_page",
- "log",
- "servers-validator-glue",
- "servers_check",
- "simplex",
- "tokio",
-]
-
-[[package]]
-name = "servers-validator-glue"
-version = "0.1.0"
-dependencies = [
  "geoip_ports",
+ "info_page",
  "info_page_ports",
  "log",
  "postgrest",
  "serde",
  "serde_json",
+ "servers_check",
  "servers_check_ports",
+ "simplex",
  "simplex_ports",
+ "tokio",
 ]
 
 [[package]]

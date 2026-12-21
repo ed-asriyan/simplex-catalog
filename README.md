@@ -12,7 +12,7 @@ The root holds the project's projections, each a view of the same catalog:
 | [`src/`](src) | the code: how it works in fact |
 
 ## Components and apps
-The code is components joined by glue ([`design/README.md`](design/README.md)): the ports of each component in [`src/ports/`](src/ports) and the glue of each app in [`src/glue/`](src/glue), which are the design; each component's implementation in [`src/components/`](src/components), and each app — a thing deployed on its own — in [`src/apps/`](src/apps), with its composition root.
+The code is components joined by glue ([`design/README.md`](design/README.md)): each app — a thing deployed on its own — in [`src/apps/`](src/apps), with its composition root and its glue, and each component in [`src/components/`](src/components), its ports in `ports/` and its implementation in `implementation/`; the apps and the ports are the design.
 
 | App | What it is | Made of | Runs on |
 |---|---|---|---|

@@ -1219,22 +1219,14 @@ dependencies = [
  "clap",
  "env_logger",
  "log",
- "relays-validator-glue",
- "relays_check",
- "simplex",
- "tokio",
-]
-
-[[package]]
-name = "relays-validator-glue"
-version = "0.1.0"
-dependencies = [
- "log",
  "postgrest",
+ "relays_check",
  "relays_check_ports",
  "serde",
  "serde_json",
+ "simplex",
  "simplex_ports",
+ "tokio",
 ]
 
 [[package]]

@@ -4,9 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/apps/website/**'
-      - 'src/ports/website/**'
       - 'src/components/website/**'
-      - 'src/glue/website/**'
       - '.github/workflows/website-*.yml'
 
 jobs:

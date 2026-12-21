@@ -2,7 +2,7 @@ version: 2
 updates:
 - package-ecosystem: npm
   directories:
-  - /src/components/website
+  - /src/components/website/implementation
   - /src/apps/website
   schedule:
     interval: weekly
@@ -44,18 +44,15 @@ updates:
     - version-update:semver-patch
 - package-ecosystem: cargo
   directories:
-  - /src/components/servers_check
-  - /src/components/relays_check
-  - /src/components/bots_check
-  - /src/components/simplex
-  - /src/components/geoip
-  - /src/components/info_page
+  - /src/components/servers_check/implementation
+  - /src/components/relays_check/implementation
+  - /src/components/bots_check/implementation
+  - /src/components/simplex/implementation
+  - /src/components/geoip/implementation
+  - /src/components/info_page/implementation
   - /src/apps/servers-validator
   - /src/apps/relays-validator
   - /src/apps/bots-validator
-  - /src/glue/servers-validator
-  - /src/glue/relays-validator
-  - /src/glue/bots-validator
   - /src/architecture-test/rust
   schedule:
     interval: weekly

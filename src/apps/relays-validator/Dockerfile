@@ -1,14 +1,12 @@
-# Built from src/, the build context, which holds the ports, the components and the glue the app is made of.
+# Built from src/, the build context, which holds the components the app is made of: their ports and their
+# implementations.
 FROM rust:1.100 AS dev
 
 FROM dev AS builder
 
 WORKDIR /src
-COPY ports/relays_check ports/relays_check
-COPY ports/simplex ports/simplex
 COPY components/relays_check components/relays_check
 COPY components/simplex components/simplex
-COPY glue/relays-validator glue/relays-validator
 COPY apps/relays-validator/Cargo.toml apps/relays-validator/Cargo.lock apps/relays-validator/
 COPY apps/relays-validator/src apps/relays-validator/src
 

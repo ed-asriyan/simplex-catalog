@@ -53,15 +53,11 @@ jobs:
         with:
           filters: |
             website:
-              - 'src/ports/website/**'
               - 'src/components/website/**'
-              - 'src/glue/website/**'
               - 'src/apps/website/**'
               - '.github/workflows/unit-tests.yml'
             functions:
-              - 'src/ports/submissions/**'
               - 'src/components/submissions/**'
-              - 'src/glue/add-*/**'
               - 'src/apps/add-*/**'
               - '.github/workflows/unit-tests.yml'
             database:
@@ -72,35 +68,23 @@ jobs:
               - '.github/workflows/unit-tests.yml'
             servers:
               - 'src/apps/servers-validator/**'
-              - 'src/glue/servers-validator/**'
               - 'src/components/servers_check/**'
-              - 'src/ports/servers_check/**'
               - 'src/components/simplex/**'
-              - 'src/ports/simplex/**'
               - 'src/components/geoip/**'
-              - 'src/ports/geoip/**'
               - 'src/components/info_page/**'
-              - 'src/ports/info_page/**'
               - '.github/workflows/unit-tests.yml'
             relays:
               - 'src/apps/relays-validator/**'
-              - 'src/glue/relays-validator/**'
               - 'src/components/relays_check/**'
-              - 'src/ports/relays_check/**'
               - 'src/components/simplex/**'
-              - 'src/ports/simplex/**'
               - '.github/workflows/unit-tests.yml'
             bots:
               - 'src/apps/bots-validator/**'
-              - 'src/glue/bots-validator/**'
               - 'src/components/bots_check/**'
-              - 'src/ports/bots_check/**'
               - 'src/components/simplex/**'
-              - 'src/ports/simplex/**'
               - '.github/workflows/unit-tests.yml'
             simplex:
               - 'src/components/simplex/**'
-              - 'src/ports/simplex/**'
               - '.github/workflows/unit-tests.yml'
 
   website:
@@ -117,11 +101,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            src/components/website/package-lock.json
+            src/components/website/implementation/package-lock.json
             src/apps/website/package-lock.json
 
       - name: Install the component's dependencies
-        working-directory: src/components/website
+        working-directory: src/components/website/implementation
         run: npm ci
 
       - name: Install the app's dependencies
@@ -129,11 +113,11 @@ jobs:
         run: npm ci
 
       - name: The component's unit tests
-        working-directory: src/components/website
+        working-directory: src/components/website/implementation
         run: npm test
 
       - name: The component's architecture check
-        working-directory: src/components/website
+        working-directory: src/components/website/implementation
         run: npm run lint
 
       - name: The app's glue tests
@@ -158,7 +142,7 @@ jobs:
           deno-version: v2.x
 
       - name: The component's unit tests
-        working-directory: src/components/submissions
+        working-directory: src/components/submissions/implementation
         run: deno test
 
       - name: The functions' type check
@@ -192,31 +176,28 @@ jobs:
         working-directory: src
         run: ../e2e/node_modules/.bin/supabase test db
 
-  # Every crate of the validators: each component's ports, each component alone, each app's glue, and each app.
+  # Every crate of the validators: each component's ports, each component's implementation alone, and each app with its glue.
   rust:
     needs: changes
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { crate: ports/servers_check, group: servers }
-          - { crate: components/servers_check, group: servers }
-          - { crate: ports/geoip, group: servers }
-          - { crate: components/geoip, group: servers }
-          - { crate: ports/info_page, group: servers }
-          - { crate: components/info_page, group: servers }
-          - { crate: glue/servers-validator, group: servers }
+          - { crate: components/servers_check/ports, group: servers }
+          - { crate: components/servers_check/implementation, group: servers }
+          - { crate: components/geoip/ports, group: servers }
+          - { crate: components/geoip/implementation, group: servers }
+          - { crate: components/info_page/ports, group: servers }
+          - { crate: components/info_page/implementation, group: servers }
           - { crate: apps/servers-validator, group: servers }
-          - { crate: ports/relays_check, group: relays }
-          - { crate: components/relays_check, group: relays }
-          - { crate: glue/relays-validator, group: relays }
+          - { crate: components/relays_check/ports, group: relays }
+          - { crate: components/relays_check/implementation, group: relays }
           - { crate: apps/relays-validator, group: relays }
-          - { crate: ports/bots_check, group: bots }
-          - { crate: components/bots_check, group: bots }
-          - { crate: glue/bots-validator, group: bots }
+          - { crate: components/bots_check/ports, group: bots }
+          - { crate: components/bots_check/implementation, group: bots }
           - { crate: apps/bots-validator, group: bots }
-          - { crate: ports/simplex, group: simplex }
-          - { crate: components/simplex, group: simplex }
+          - { crate: components/simplex/ports, group: simplex }
+          - { crate: components/simplex/implementation, group: simplex }
     if: >-
       contains(fromJSON(needs.changes.outputs.changed), 'servers') ||
       contains(fromJSON(needs.changes.outputs.changed), 'relays') ||

@@ -7,10 +7,8 @@ on:
     paths:
       - 'src/supabase/**'
       - 'src/components/database/**'
-      - 'src/ports/submissions/**'
       - 'src/components/submissions/**'
       - 'src/apps/database/**'
-      - 'src/glue/add-*/**'
       - 'src/apps/add-*/**'
       - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:

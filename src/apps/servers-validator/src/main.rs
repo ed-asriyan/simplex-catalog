@@ -1,6 +1,8 @@
 //! The servers validator: it reads its arguments, makes the components and the glue, and checks the servers
 //! once, as its schedule runs it. The Dockerfile and the end-to-end harness run it with these arguments.
 
+mod glue;
+
 use std::io::Write;
 use std::sync::Arc;
 
@@ -10,8 +12,8 @@ use env_logger::Builder;
 use log::{LevelFilter, info};
 use servers_check::ports::Inbound;
 
-use servers_validator_glue::database::Database;
-use servers_validator_glue::servers_check::ServersCheckGlue;
+use glue::database::Database;
+use glue::servers_check::ServersCheckGlue;
 
 fn init_logger() {
     Builder::new()

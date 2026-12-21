@@ -177,26 +177,18 @@ dependencies = [
 name = "bots-validator"
 version = "0.1.0"
 dependencies = [
- "bots-validator-glue",
  "bots_check",
+ "bots_check_ports",
  "chrono",
  "clap",
  "env_logger",
  "log",
- "simplex",
- "tokio",
-]
-
-[[package]]
-name = "bots-validator-glue"
-version = "0.1.0"
-dependencies = [
- "bots_check_ports",
- "log",
  "postgrest",
  "serde",
  "serde_json",
+ "simplex",
  "simplex_ports",
+ "tokio",
 ]
 
 [[package]]
