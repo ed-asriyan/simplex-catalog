@@ -63,7 +63,6 @@ jobs:
             database:
               - 'src/components/database/**'
               - 'src/apps/database/**'
-              - 'src/supabase/**'
               - 'e2e/package.json'
               - '.github/workflows/unit-tests.yml'
             servers:
@@ -169,12 +168,12 @@ jobs:
         run: npm ci
 
       - name: Start the database
-        working-directory: src
-        run: ../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
+        working-directory: src/apps/database
+        run: ../../../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
 
       - name: pgTAP tests
-        working-directory: src
-        run: ../e2e/node_modules/.bin/supabase test db
+        working-directory: src/apps/database
+        run: ../../../e2e/node_modules/.bin/supabase test db
 
   # Every crate of the validators: each component's ports, each component's implementation alone, and each app with its glue.
   rust:

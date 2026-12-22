@@ -23,7 +23,7 @@ The code is components joined by glue ([`design/README.md`](design/README.md)): 
 | [`relays-validator`](src/apps/relays-validator) | checks the relays, over clearnet, Tor, I2P and Yggdrasil | `relays_check`, `simplex` | GitHub Actions, every 12 hours |
 | [`bots-validator`](src/apps/bots-validator) | checks the bots | `bots_check`, `simplex` | GitHub Actions, every 12 hours |
 
-The database and the functions are one Supabase project, [`src/supabase/`](src/supabase): the Supabase CLI runs from `src/`. Each app's README says how to run it locally. The workflows are in [`.github/workflows`](.github/workflows), one set per app, each started by changes to the app or to its components.
+The database and the functions are one Supabase project, the app [`src/apps/database/`](src/apps/database), whose `supabase/config.toml` names the functions' apps too: the Supabase CLI runs from `src/apps/database/`. Each app's README says how to run it locally. The workflows are in [`.github/workflows`](.github/workflows), one set per app, each started by changes to the app or to its components.
 
 ## Configuration
 The workflows read their settings from the repository's secrets and variables (GitHub: **Settings → Secrets and variables → Actions**, the **Secrets** and **Variables** tabs, **New repository secret** / **New repository variable**). A secret is what must not be seen; a variable, what may: everything the website is built with is in the pages it serves, so it is a variable. The workflows write each app's `.env` from them.
