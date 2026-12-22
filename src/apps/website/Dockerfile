@@ -1,12 +1,13 @@
-# Built from src/, the root of the components and the apps: the website component is outside this app.
+# Built from src/, the root of the components and the apps: the website component, its ports and its
+# implementation, is outside this app.
 FROM node:26 as dev
 
 FROM dev as base
 
 WORKDIR /src
 
-COPY components/website/.npmrc components/website/package.json components/website/package-lock.json components/website/
-RUN cd components/website && npm ci
+COPY components/website/implementation/.npmrc components/website/implementation/package.json components/website/implementation/package-lock.json components/website/implementation/
+RUN cd components/website/implementation && npm ci
 
 COPY apps/website/.npmrc apps/website/package.json apps/website/package-lock.json apps/website/
 RUN cd apps/website && npm ci

@@ -32,6 +32,6 @@
 /src/apps/website/build
 /src/apps/website/dist
 /src/apps/website/package
-/src/components/website/.svelte-kit
+/src/components/website/implementation/.svelte-kit
 /src/**/vite.config.js.timestamp-*
 /src/**/vite.config.ts.timestamp-*

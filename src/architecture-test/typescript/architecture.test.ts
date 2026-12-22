@@ -1,16 +1,24 @@
 // The rules of the method's *Components and glue* that TypeScript does not keep, checked on the source of
-// every component and app in TypeScript: a component is a directory of `src/components/` with `index.ts` and
-// `ports.ts`, an app a directory of `src/apps/` with a composition root, `index.ts` or `main.ts`.
+// every module of the project in TypeScript: a component is a directory of `src/components/`, its ports
+// `ports/` with `ports.ts` and its implementation `implementation/` with `index.ts`; an app is a directory of
+// `src/apps/` with a composition root, `index.ts` or `main.ts`, and its glue is its `glue/`.
 //
-// - a component shows the outside only its ports (`ports.ts`) and how to make it (`new<Name>`), and its
-//   modules import only one another and its packages; a pure one's code, its tests aside, imports no
-//   package and reaches nothing but through its outbound port: neither the runtime, nor the network;
-// - an app reaches a component through its `index` and its `ports` alone;
+// - a component is its `ports/` and its `implementation/` and nothing else, whatever the language, but for the
+//   components without ports (`WITHOUT_PORTS`); its implementation is in TypeScript if and only if its ports are;
+// - the ports are `ports.ts` alone, which imports nothing of the project and has types and interfaces only;
+// - an implementation's modules import only one another, its own ports and its packages; a pure one's code, its
+//   tests aside, imports no package and reaches nothing but through its outbound port: neither the runtime,
+//   nor the network;
+// - a component shows the outside only how to make it (`new<Name>`, in `index.ts`), which only hands what it is
+//   given to the implementation, by one call;
+// - the glue imports only the ports and its own modules: it names no implementation;
+// - an app reaches a component through its implementation's `index` alone, and imports only the ports and its
+//   own modules besides;
 // - a component is tested from outside: its `tests/` make it by `new<Name>` and call every function of its
 //   `Inbound`;
 // - the glue decides nothing: a method of a class that implements an `Outbound` is one call of a provider.
-//   The network halves (`glue/database.ts`, `glue/functions.ts`, `glue/http.ts`) and what they share
-//   (`glue/result.ts`) are requests, and are not held to that;
+//   The network halves (`database.ts`, `functions.ts` and `http.ts` of an app's `glue/`) and what they share
+//   (`result.ts`) are requests, and are not held to that;
 // - the composition root decides nothing either, and a function answers a request by one call of its
 //   component.
 
@@ -20,6 +28,12 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 const SRC = path.resolve(import.meta.dirname, '../..');
+
+/** The components that have no ports and no implementation, and why. */
+const WITHOUT_PORTS: Record<string, string> = {
+    database: "it is SQL: its migrations and pgTAP tests; its inbound port is PostgREST's API of what the " +
+        'policies let each role reach, which no module can declare',
+};
 
 /** The components that use neither packages nor the outside world. */
 const PURE = ['submissions'];
@@ -74,16 +88,29 @@ const dirsOf = (dir: string, has: (dir: string) => boolean): string[] =>
         .filter(has)
         .sort();
 
-const components = dirsOf(path.join(SRC, 'components'), d => ['index.ts', 'ports.ts'].every(f => existsSync(path.join(d, f))));
+/** Every directory of `src/components/`, the components without ports among them. */
+const componentDirs = dirsOf(path.join(SRC, 'components'), () => true);
+/** The implementations in TypeScript: `src/components/<name>/implementation/`, with `index.ts`. */
+const components = componentDirs.map(d => path.join(d, 'implementation')).filter(d => existsSync(path.join(d, 'index.ts')));
+/** The ports in TypeScript: `src/components/<name>/ports/`, with `ports.ts`. */
+const ports = componentDirs.map(d => path.join(d, 'ports')).filter(d => existsSync(path.join(d, 'ports.ts')));
 const rootOf = (app: string) => ['index.ts', 'main.ts'].map(f => path.join(app, f)).find(existsSync);
 const apps = dirsOf(path.join(SRC, 'apps'), d => !existsSync(path.join(d, 'Cargo.toml')) && rootOf(d) !== undefined);
+/** Each app's glue: its `glue/`. */
+const glues = apps.map(app => path.join(app, 'glue')).filter(d => existsSync(d));
+
+/** The name of the component that an implementation or ports directory is of. */
+const nameOf = (dir: string) => path.basename(path.dirname(dir));
+
+/** A component's ports: `src/components/<name>/ports/ports.ts`, without its extension. */
+const portsOf = (component: string) => path.join(path.dirname(component), 'ports', 'ports');
 
 /** `submissions` → `newSubmissions`. */
-const maker = (component: string) => 'new' + path.basename(component).replace(/(^|[-_])(\w)/g, (_, __, c) => c.toUpperCase());
+const maker = (component: string) => 'new' + nameOf(component).replace(/(^|[-_])(\w)/g, (_, __, c) => c.toUpperCase());
 
 /** The functions of an interface of a component's ports. */
 const portFunctions = (component: string, name: string): string[] => {
-    const body = read(path.join(component, 'ports.ts')).match(new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1];
+    const body = read(portsOf(component) + '.ts').match(new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1];
     return body === undefined ? [] : [...code(body).matchAll(/^\s+(\w+)\(/gm)].map(m => m[1]);
 };
 
@@ -92,21 +119,46 @@ const target = (file: string, spec: string) => path.resolve(path.dirname(file), 
 
 test('there is code in TypeScript to check', () => {
     assert.ok(components.length > 0, 'no component in TypeScript');
+    assert.ok(glues.length > 0, 'no glue in TypeScript');
     assert.ok(apps.length > 0, 'no app in TypeScript');
 });
 
-test("a component's modules import only one another and its packages; a pure one no package and no outside", () => {
+test('a component is its ports and its implementation, and nothing else', () => {
+    for (const dir of componentDirs) {
+        const name = path.basename(dir);
+        if (name in WITHOUT_PORTS) continue;
+        assert.deepEqual(readdirSync(dir).sort(), ['implementation', 'ports'],
+            `components/${name} is its ports/ and its implementation/, and nothing else`);
+    }
+    assert.deepEqual(components.map(nameOf), ports.map(nameOf),
+        'an implementation in TypeScript (index.ts) without its ports.ts, or a ports.ts without its implementation');
+});
+
+test('the ports are ports.ts alone, which imports nothing of the project and has types and interfaces only', () => {
+    for (const dir of ports) {
+        const name = relative(dir);
+        assert.deepEqual(readdirSync(dir), ['ports.ts'], `${name}: the ports are one file, ports.ts`);
+        const src = read(path.join(dir, 'ports.ts'));
+        assert.deepEqual(importsOf(src).filter(spec => spec.startsWith('.')), [], `${name} imports the project`);
+        assert.deepEqual([...code(src).matchAll(/\bexport\s+(?!type\b|interface\b)(\w+)/g)].map(m => m[1]), [],
+            `${name}: something other than a type or an interface`);
+        assert.doesNotMatch(code(src), /\b(?:function|class|enum)\b|=>\s*\{/, `${name}: code in the ports`);
+    }
+});
+
+test("an implementation's modules import only one another, its own ports and its packages; a pure one no package and no outside", () => {
     const problems = components.flatMap(component => {
-        const name = path.basename(component);
+        const name = nameOf(component);
         return sourcesOf(component).flatMap(file => {
             const isTest = file.includes(`${path.sep}tests${path.sep}`) || /\.test\.ts$/.test(file);
             const imports = importsOf(read(file)).flatMap(spec => {
                 if (!spec.startsWith('.')) {
                     return PURE.includes(name) && !isTest ? [`${relative(file)}: imports the package '${spec}'`] : [];
                 }
-                return target(file, spec).startsWith(component + path.sep)
+                const to = target(file, spec);
+                return to.startsWith(component + path.sep) || to === portsOf(component)
                     ? []
-                    : [`${relative(file)}: imports '${spec}', which is not a module of the component`];
+                    : [`${relative(file)}: imports '${spec}', which is neither a module of the implementation nor its ports`];
             });
             const outside = PURE.includes(name) && !isTest
                 ? IMPURE.filter(([re]) => re.test(code(read(file)))).map(([, why]) => `${relative(file)}: ${why}`)
@@ -117,34 +169,60 @@ test("a component's modules import only one another and its packages; a pure one
     assert.deepEqual(problems, []);
 });
 
-test('a component shows only its ports and how to make it', () => {
+/**
+ * What `new<Name>` does: its parameters, and the call its body is, `return f(a, b);`, `=> new F(a)`, … `undefined`
+ * when it is not found.
+ */
+const makerOf = (src: string, name: string): { params: string[]; call: string } | undefined => {
+    const m = src.match(new RegExp(
+        `\\bexport\\s+(?:function\\s+${name}\\s*\\(([^)]*)\\)[^{]*\\{([\\s\\S]*)\\}|const\\s+${name}\\s*=\\s*\\(([^)]*)\\)[^=]*=>([\\s\\S]*?);)`));
+    if (!m) return undefined;
+    const params = (m[1] ?? m[3]).split(',').map(p => p.split(':')[0].trim()).filter(Boolean);
+    const body = (m[2] ?? m[4]).trim();
+    return { params, call: m[2] !== undefined ? body.replace(/^return\s+/, '').replace(/;$/, '').trim() : body };
+};
+
+test('a component shows only how to make it, which hands what it is given to the implementation, by one call', () => {
     for (const component of components) {
-        const exported = [...code(read(path.join(component, 'index.ts'))).matchAll(/\bexport\s+(?:const|function|class|let|var)\s+(\w+)/g)]
-            .map(m => m[1]);
+        const src = code(read(path.join(component, 'index.ts')));
+        const exported = [...src.matchAll(/\bexport\s+(?:const|function|class|let|var|enum)\s+(\w+)/g)].map(m => m[1]);
         assert.deepEqual(exported, [maker(component)], `${relative(component)}/index.ts`);
-        const ports = code(read(path.join(component, 'ports.ts')));
-        assert.deepEqual([...ports.matchAll(/\bexport\s+(?!type\b|interface\b)(\w+)/g)].map(m => m[1]), [], `${relative(component)}/ports.ts`);
+        const made = makerOf(src, maker(component));
+        assert.ok(made, `${relative(component)}/index.ts: ${maker(component)} not found`);
+        const call = made.call.match(/^(?:new\s+)?[\w.]+\(([^()]*)\)$/);
+        const args = call?.[1].split(',').map(a => a.trim()).filter(Boolean);
+        assert.deepEqual(args, made.params,
+            `${relative(component)}/index.ts: ${maker(component)} does more than hand what it is given to the implementation, by one call`);
     }
 });
 
-test('an app reaches a component through its index and its ports alone', () => {
+test('the glue imports only the ports and its own modules: it names no implementation', () => {
+    const problems = glues.flatMap(glue => sourcesOf(glue).flatMap(file => importsOf(read(file)).flatMap(spec => {
+        if (!spec.startsWith('.')) return [];
+        const to = target(file, spec);
+        return to.startsWith(glue + path.sep) || ports.some(p => to === path.join(p, 'ports'))
+            ? []
+            : [`${relative(file)}: imports '${spec}', which is neither the ports nor the glue's own`];
+    })));
+    assert.deepEqual(problems, []);
+});
+
+test("an app reaches a component through its implementation's index alone, and imports only the ports and its own modules besides", () => {
     const problems = apps.flatMap(app => sourcesOf(app).flatMap(file => importsOf(read(file)).flatMap(spec => {
         if (!spec.startsWith('.')) return [];
         const to = target(file, spec);
         const component = components.find(c => to.startsWith(c + path.sep));
-        if (component) {
-            return ['index', 'ports'].map(f => path.join(component, f)).includes(to) ? [] : [`${relative(file)}: imports '${spec}'`];
-        }
-        return to.startsWith(app + path.sep) || to.startsWith(path.join(SRC, 'components') + path.sep)
+        if (component) return to === path.join(component, 'index') ? [] : [`${relative(file)}: imports '${spec}'`];
+        return to.startsWith(app + path.sep) || ports.some(p => to === path.join(p, 'ports'))
             ? []
-            : [`${relative(file)}: imports '${spec}', which is neither the app's nor a component's`];
+            : [`${relative(file)}: imports '${spec}', which is neither the app's own, an implementation's index nor the ports`];
     })));
     assert.deepEqual(problems, []);
 });
 
 test('a component is tested through every function of its Inbound', () => {
     for (const component of components) {
-        const name = path.basename(component);
+        const name = nameOf(component);
         if (name in TESTED_END_TO_END_ONLY) continue;
         const functions = portFunctions(component, 'Inbound');
         assert.ok(functions.length > 0, `${name}: no Inbound`);
@@ -157,8 +235,8 @@ test('a component is tested through every function of its Inbound', () => {
 test("the glue's Outbound is one call of a provider per function", () => {
     let glued = 0;
     const problems: string[] = [];
-    for (const app of apps) {
-        for (const file of sourcesOf(path.join(app, 'glue'))) {
+    for (const glue of glues) {
+        for (const file of sourcesOf(glue)) {
             if (NETWORK_HALVES.includes(path.basename(file)) || /\.test\.ts$/.test(file)) continue;
             const src = code(read(file));
             for (const [, cls, body] of src.matchAll(/\bclass\s+(\w+)\s+implements\s+Outbound\s*\{([\s\S]*?)\n\}/g)) {

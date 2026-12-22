@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use relays_check::ports::{Page, PageOf, Relay, RelayCheck, RelayProfile};
+use relays_check_ports::{Page, PageOf, Relay, RelayCheck, RelayProfile};
 
 use super::database::Database;
 
@@ -11,7 +11,7 @@ pub struct RelaysCheckGlue<S> {
     pub database: Arc<Database>,
 }
 
-impl<S: simplex::ports::Inbound> relays_check::ports::Outbound for RelaysCheckGlue<S> {
+impl<S: simplex_ports::Inbound> relays_check_ports::Outbound for RelaysCheckGlue<S> {
     async fn test_relay(&self, url: &str) -> Option<RelayCheck> {
         self.simplex.test_relay(url).await.map(relay_check)
     }
@@ -29,17 +29,17 @@ impl<S: simplex::ports::Inbound> relays_check::ports::Outbound for RelaysCheckGl
     }
 }
 
-fn relay_check(check: simplex::ports::RelayCheck) -> RelayCheck {
+fn relay_check(check: simplex_ports::RelayCheck) -> RelayCheck {
     match check {
-        simplex::ports::RelayCheck::Offline => RelayCheck::Offline,
-        simplex::ports::RelayCheck::Online { profile } => RelayCheck::Online {
+        simplex_ports::RelayCheck::Offline => RelayCheck::Offline,
+        simplex_ports::RelayCheck::Online { profile } => RelayCheck::Online {
             profile: relay_profile(profile),
         },
     }
 }
 
 fn relay_profile(
-    simplex::ports::RelayProfile { name, image }: simplex::ports::RelayProfile,
+    simplex_ports::RelayProfile { name, image }: simplex_ports::RelayProfile,
 ) -> RelayProfile {
     RelayProfile { name, image }
 }

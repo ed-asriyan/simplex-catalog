@@ -7,11 +7,16 @@ edition = "2024"
 name = "validate"
 path = "src/main.rs"
 
+# The app makes the components and joins them by its glue, which sees their ports only.
 [dependencies]
-geoip = { path = "../../components/geoip" }
-info_page = { path = "../../components/info_page" }
-servers_check = { path = "../../components/servers_check" }
-simplex = { path = "../../components/simplex" }
+geoip_ports = { path = "../../components/geoip/ports" }
+info_page_ports = { path = "../../components/info_page/ports" }
+servers_check_ports = { path = "../../components/servers_check/ports" }
+simplex_ports = { path = "../../components/simplex/ports" }
+geoip = { path = "../../components/geoip/implementation" }
+info_page = { path = "../../components/info_page/implementation" }
+servers_check = { path = "../../components/servers_check/implementation" }
+simplex = { path = "../../components/simplex/implementation" }
 
 chrono = "0.4.38"
 clap = "4.6.0"

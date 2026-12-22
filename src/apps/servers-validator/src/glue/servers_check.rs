@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use servers_check::ports::{Availability, Page, PageOf, Server, ServerCheck};
+use servers_check_ports::{Availability, Page, PageOf, Server, ServerCheck};
 
 use super::database::Database;
 
@@ -13,11 +13,11 @@ pub struct ServersCheckGlue<S, G, I> {
     pub database: Arc<Database>,
 }
 
-impl<S, G, I> servers_check::ports::Outbound for ServersCheckGlue<S, G, I>
+impl<S, G, I> servers_check_ports::Outbound for ServersCheckGlue<S, G, I>
 where
-    S: simplex::ports::Inbound,
-    G: geoip::ports::Inbound,
-    I: info_page::ports::Inbound,
+    S: simplex_ports::Inbound,
+    G: geoip_ports::Inbound,
+    I: info_page_ports::Inbound,
 {
     async fn test_server(&self, url: &str) -> Option<Availability> {
         self.simplex.test_server(url).await.map(availability)
@@ -40,9 +40,9 @@ where
     }
 }
 
-fn availability(availability: simplex::ports::Availability) -> Availability {
+fn availability(availability: simplex_ports::Availability) -> Availability {
     match availability {
-        simplex::ports::Availability::Online => Availability::Online,
-        simplex::ports::Availability::Offline => Availability::Offline,
+        simplex_ports::Availability::Online => Availability::Online,
+        simplex_ports::Availability::Offline => Availability::Offline,
     }
 }

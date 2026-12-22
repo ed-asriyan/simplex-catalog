@@ -5,7 +5,7 @@
 // stored already, which is no error. The same file is in every function.
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import type { Outbound, Protocol, Result } from '../../../components/submissions/ports.ts';
+import type { Outbound, Protocol, Result } from '../../../components/submissions/ports/ports.ts';
 
 /** The client of the project, with the secret key: it passes by the policies. */
 export const secretClient = (): SupabaseClient =>

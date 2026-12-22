@@ -10,7 +10,7 @@ use log::{error, info};
 use postgrest::Postgrest;
 use serde::{Deserialize, Serialize};
 
-use bots_check::ports::{Bot, BotCheck, BotCommand, BotProfile, Page, PageOf};
+use bots_check_ports::{Bot, BotCheck, BotCommand, BotProfile, Page, PageOf};
 
 #[derive(Deserialize)]
 struct BotRow {

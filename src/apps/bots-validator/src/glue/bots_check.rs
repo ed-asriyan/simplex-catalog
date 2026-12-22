@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use bots_check::ports::{
+use bots_check_ports::{
     Bot, BotAddress, BotCheck, BotCommand, BotProfile, Connection, Contact, FirstMessage,
     Page, PageOf, Visitor,
 };
@@ -15,7 +15,7 @@ pub struct BotsCheckGlue<S> {
     pub database: Arc<Database>,
 }
 
-impl<S: simplex::ports::Inbound> bots_check::ports::Outbound for BotsCheckGlue<S> {
+impl<S: simplex_ports::Inbound> bots_check_ports::Outbound for BotsCheckGlue<S> {
     async fn new_visitor(&self) -> Option<Visitor> {
         self.simplex.new_visitor().await.map(visitor)
     }
@@ -69,24 +69,24 @@ impl<S: simplex::ports::Inbound> bots_check::ports::Outbound for BotsCheckGlue<S
     }
 }
 
-fn visitor(simplex::ports::Visitor(id): simplex::ports::Visitor) -> Visitor {
+fn visitor(simplex_ports::Visitor(id): simplex_ports::Visitor) -> Visitor {
     Visitor(id)
 }
 
-fn simplex_visitor(Visitor(id): Visitor) -> simplex::ports::Visitor {
-    simplex::ports::Visitor(id)
+fn simplex_visitor(Visitor(id): Visitor) -> simplex_ports::Visitor {
+    simplex_ports::Visitor(id)
 }
 
-fn contact(simplex::ports::Contact(id): simplex::ports::Contact) -> Contact {
+fn contact(simplex_ports::Contact(id): simplex_ports::Contact) -> Contact {
     Contact(id)
 }
 
-fn simplex_contact(Contact(id): Contact) -> simplex::ports::Contact {
-    simplex::ports::Contact(id)
+fn simplex_contact(Contact(id): Contact) -> simplex_ports::Contact {
+    simplex_ports::Contact(id)
 }
 
 fn bot_address(
-    simplex::ports::BotAddress { profile, link }: simplex::ports::BotAddress,
+    simplex_ports::BotAddress { profile, link }: simplex_ports::BotAddress,
 ) -> BotAddress {
     BotAddress {
         profile: bot_profile(profile),
@@ -94,17 +94,17 @@ fn bot_address(
     }
 }
 
-fn bot_profile(profile: Option<simplex::ports::BotProfile>) -> Option<BotProfile> {
+fn bot_profile(profile: Option<simplex_ports::BotProfile>) -> Option<BotProfile> {
     profile.map(profile_of)
 }
 
 fn profile_of(
-    simplex::ports::BotProfile {
+    simplex_ports::BotProfile {
         name,
         description,
         photo,
         commands,
-    }: simplex::ports::BotProfile,
+    }: simplex_ports::BotProfile,
 ) -> BotProfile {
     BotProfile {
         name,
@@ -114,26 +114,26 @@ fn profile_of(
     }
 }
 
-fn bot_commands(commands: Vec<simplex::ports::BotCommand>) -> Vec<BotCommand> {
+fn bot_commands(commands: Vec<simplex_ports::BotCommand>) -> Vec<BotCommand> {
     commands.into_iter().map(bot_command).collect()
 }
 
 fn bot_command(
-    simplex::ports::BotCommand { keyword, label }: simplex::ports::BotCommand,
+    simplex_ports::BotCommand { keyword, label }: simplex_ports::BotCommand,
 ) -> BotCommand {
     BotCommand { keyword, label }
 }
 
-fn connection(connection: simplex::ports::Connection) -> Connection {
+fn connection(connection: simplex_ports::Connection) -> Connection {
     match connection {
-        simplex::ports::Connection::Accepted(accepted) => Connection::Accepted(contact(accepted)),
-        simplex::ports::Connection::NotAccepted => Connection::NotAccepted,
+        simplex_ports::Connection::Accepted(accepted) => Connection::Accepted(contact(accepted)),
+        simplex_ports::Connection::NotAccepted => Connection::NotAccepted,
     }
 }
 
-fn first_message(message: simplex::ports::FirstMessage) -> FirstMessage {
+fn first_message(message: simplex_ports::FirstMessage) -> FirstMessage {
     match message {
-        simplex::ports::FirstMessage::Wrote(text) => FirstMessage::Wrote(text),
-        simplex::ports::FirstMessage::Silent => FirstMessage::Silent,
+        simplex_ports::FirstMessage::Wrote(text) => FirstMessage::Wrote(text),
+        simplex_ports::FirstMessage::Silent => FirstMessage::Silent,
     }
 }

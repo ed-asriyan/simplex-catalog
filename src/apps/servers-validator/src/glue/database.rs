@@ -8,7 +8,7 @@
 use log::info;
 use postgrest::Postgrest;
 use serde::{Deserialize, Serialize};
-use servers_check::ports::{Availability, Page, PageOf, Protocol, Server, ServerCheck};
+use servers_check_ports::{Availability, Page, PageOf, Protocol, Server, ServerCheck};
 
 #[derive(Deserialize, Debug)]
 struct HostRow {

@@ -3,9 +3,9 @@ IMAGE_NAME=simplex-catalog-website
 # dev container mounts.
 SRC=../..
 DEV_RUN_PARAMS=--workdir /src/apps/website -v $(abspath ${SRC}):/src --rm -it
-DEV_INSTALL_COMMAND=npm ci --prefix ../../components/website && npm ci
+DEV_INSTALL_COMMAND=npm ci --prefix ../../components/website/implementation && npm ci
 CI_RUN_PARAMS=--workdir /src/apps/website -v $(abspath ${SRC}):/src --rm
-CI_INSTALL_COMMAND=npm ci --prefix ../../components/website && npm ci
+CI_INSTALL_COMMAND=npm ci --prefix ../../components/website/implementation && npm ci
 ENV_FILE=.env
 DOCKER_DEV_IMAGE_NAME=${IMAGE_NAME}-dev
 DOCKER_STAGING_IMAGE_NAME=${IMAGE_NAME}-staging

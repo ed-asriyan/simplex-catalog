@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
     Bot, BotCheck, BotDetails, BotsFilter, BotsSortField, CountryCount, FilterArray, Page, PageOf, Relay,
     RelayCheck, RelaysFilter, RelaysSortField, Result, Server, ServerCheck, ServerQuery, Sort,
-} from '../../../components/website/ports';
+} from '../../../components/website/ports/ports';
 import { attempt, err, ok, rangeOf } from './result';
 
 /** What PostgREST answers when the page asked for starts past the last row. */
