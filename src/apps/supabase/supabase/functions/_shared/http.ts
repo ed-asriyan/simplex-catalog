@@ -1,7 +1,7 @@
 // The HTTP half of the function: the request as `submissions` reads it, and its answer as the wire carries it.
 // The website calls the function from its own origin, so every answer lets any origin read it.
 
-import type { Answer, Request } from '../../../components/submissions/ports/ports.ts';
+import type { Answer, Request } from '../../../../../components/submissions/ports/ports.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

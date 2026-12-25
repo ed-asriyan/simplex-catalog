@@ -1,7 +1,9 @@
 // The rules of the method's *Components and glue* that TypeScript does not keep, checked on the source of
 // every module of the project in TypeScript: a component is a directory of `src/components/`, its ports
 // `ports/` with `ports.ts` and its implementation `implementation/` with `index.ts`; an app is a directory of
-// `src/apps/` with a composition root, `index.ts` or `main.ts`, and its glue is its `glue/`.
+// `src/apps/` with a composition root, `index.ts` or `main.ts`, and its glue is its `glue/`; in the Supabase
+// project (`supabase/functions/`) each function's `index.ts` is a composition root, and the glue is `_shared/`,
+// the one directory there that Supabase does not take for a function.
 //
 // - a component is its `ports/` and its `implementation/` and nothing else, whatever the language, but for the
 //   components without ports (`WITHOUT_PORTS`); its implementation is in TypeScript if and only if its ports are;
@@ -17,7 +19,7 @@
 // - a component is tested from outside: its `tests/` make it by `new<Name>` and call every function of its
 //   `Inbound`;
 // - the glue decides nothing: a method of a class that implements an `Outbound` is one call of a provider.
-//   The network halves (`database.ts`, `functions.ts` and `http.ts` of an app's `glue/`) and what they share
+//   The network halves (`database.ts`, `functions.ts` and `http.ts` of an app's glue) and what they share
 //   (`result.ts`) are requests, and are not held to that;
 // - the composition root decides nothing either, and a function answers a request by one call of its
 //   component.
@@ -94,10 +96,15 @@ const componentDirs = dirsOf(path.join(SRC, 'components'), () => true);
 const components = componentDirs.map(d => path.join(d, 'implementation')).filter(d => existsSync(path.join(d, 'index.ts')));
 /** The ports in TypeScript: `src/components/<name>/ports/`, with `ports.ts`. */
 const ports = componentDirs.map(d => path.join(d, 'ports')).filter(d => existsSync(path.join(d, 'ports.ts')));
-const rootOf = (app: string) => ['index.ts', 'main.ts'].map(f => path.join(app, f)).find(existsSync);
-const apps = dirsOf(path.join(SRC, 'apps'), d => !existsSync(path.join(d, 'Cargo.toml')) && rootOf(d) !== undefined);
-/** Each app's glue: its `glue/`. */
-const glues = apps.map(app => path.join(app, 'glue')).filter(d => existsSync(d));
+/** The functions of an app that is a Supabase project, their glue `_shared/` among them. */
+const functionsOf = (app: string) => path.join(app, 'supabase', 'functions');
+/** An app's composition roots: its `index.ts` or `main.ts`, or the `index.ts` of each of its functions. */
+const rootsOf = (app: string): string[] => existsSync(functionsOf(app))
+    ? dirsOf(functionsOf(app), d => path.basename(d) !== '_shared').map(d => path.join(d, 'index.ts'))
+    : ['index.ts', 'main.ts'].map(f => path.join(app, f)).filter(f => existsSync(f)).slice(0, 1);
+const apps = dirsOf(path.join(SRC, 'apps'), d => !existsSync(path.join(d, 'Cargo.toml')) && rootsOf(d).length > 0);
+/** Each app's glue: its `glue/`, or its functions' `_shared/`. */
+const glues = apps.flatMap(app => [path.join(app, 'glue'), path.join(functionsOf(app), '_shared')]).filter(d => existsSync(d));
 
 /** The name of the component that an implementation or ports directory is of. */
 const nameOf = (dir: string) => path.basename(path.dirname(dir));
@@ -256,8 +263,7 @@ test("the glue's Outbound is one call of a provider per function", () => {
 });
 
 test('the composition root decides nothing, and a function answers a request by one call of its component', () => {
-    for (const app of apps) {
-        const root = rootOf(app)!;
+    for (const root of apps.flatMap(rootsOf)) {
         const src = code(read(root));
         assert.doesNotMatch(src, DECIDES, `${relative(root)} decides`);
         const instances = [...src.matchAll(/\bconst\s+(\w+)\s*=\s*new[A-Z]\w*\(/g)].map(m => m[1]);
