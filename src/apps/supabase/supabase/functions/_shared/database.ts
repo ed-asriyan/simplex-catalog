@@ -15,9 +15,9 @@ export const secretClient = (): SupabaseClient =>
 type DatabaseError = { message: string; code?: string; details?: string; hint?: string };
 
 /** What the database answered a request with, or the error `Result` of its error or of what was thrown. */
-const answered = async <T>(
+const answered = async <T = unknown>(
   table: string,
-  request: PromiseLike<{ data: T; error: null } | { data: unknown; error: DatabaseError }>,
+  request: PromiseLike<{ data: unknown; error: DatabaseError | null }>,
 ): Promise<Result<T>> => {
   const failed = (error: DatabaseError): Result<T> => {
     console.error(`[${table}] ${error.message}`, { code: error.code, details: error.details, hint: error.hint });
