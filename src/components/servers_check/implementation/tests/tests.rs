@@ -16,7 +16,6 @@ struct Written {
     country: String,
     info_page_available: bool,
     availability: Availability,
-    complaints_address: Option<String>,
 }
 
 #[derive(Default)]
@@ -27,6 +26,9 @@ struct State {
     rejects_writes: bool,
     pages_asked: Vec<Page>,
     writes: Vec<Written>,
+    rejects_addresses: bool,
+    /// The addresses for complaints replaced, by server.
+    addresses: Vec<(String, Option<String>)>,
     /// What each url answers, in order; the last answer repeats.
     script: HashMap<String, Vec<Option<ServerTest>>>,
     asked: Vec<String>,
@@ -94,8 +96,16 @@ impl Outbound for World {
             country: check.country.clone(),
             info_page_available: check.info_page_available,
             availability: check.availability,
-            complaints_address: check.complaints_address.clone(),
         });
+        Some(())
+    }
+
+    async fn replace_complaints_address(&self, server_id: &str, address: Option<&str>) -> Option<()> {
+        let mut state = self.0.borrow_mut();
+        if state.rejects_addresses {
+            return None;
+        }
+        state.addresses.push((server_id.to_string(), address.map(str::to_string)));
         Some(())
     }
 }
@@ -161,6 +171,12 @@ impl World {
         let mut writes = self.0.borrow().writes.clone();
         writes.sort_by(|a, b| a.server_id.cmp(&b.server_id));
         writes
+    }
+
+    fn addresses(&self) -> Vec<(String, Option<String>)> {
+        let mut addresses = self.0.borrow().addresses.clone();
+        addresses.sort();
+        addresses
     }
 }
 
@@ -253,7 +269,6 @@ async fn online_server_is_written_online_with_country_and_info_page() {
             country: "DE".into(),
             info_page_available: true,
             availability: Availability::Online,
-            complaints_address: None,
         }]
     );
     assert_eq!(
@@ -462,18 +477,23 @@ async fn rejected_write_does_not_stop_the_run() {
     assert_eq!(world.asked("smp://identity-b@b.example"), 1);
 }
 
-// US-B56: a server found answering with a SimpleX address for complaints has its check hold that address, as
-// it gave it, whichever form of link it is.
+// US-B56: a server found answering with a SimpleX address for complaints has it replaced by that address, as it
+// gave it, whichever form of link it is.
 #[tokio::test]
-async fn address_for_complaints_that_is_a_simplex_address_is_written() {
+async fn address_for_complaints_that_is_a_simplex_address_replaces_the_servers() {
     let world = World::new();
     world.server(false, "a", "a.example", &[online_giving(SHORT_LINK)], Some("DE"), false);
     world.server(false, "b", "b.example", &[online_giving(SIMPLEX_LINK)], Some("DE"), false);
 
     world.run(1).await;
 
-    let addresses: Vec<_> = world.writes().into_iter().map(|w| w.complaints_address).collect();
-    assert_eq!(addresses, vec![Some(SHORT_LINK.to_string()), Some(SIMPLEX_LINK.to_string())]);
+    assert_eq!(
+        world.addresses(),
+        vec![
+            ("a".to_string(), Some(SHORT_LINK.to_string())),
+            ("b".to_string(), Some(SIMPLEX_LINK.to_string())),
+        ]
+    );
 }
 
 // US-B56: the address is the one of the test that answered, when an earlier try did not.
@@ -484,26 +504,25 @@ async fn address_for_complaints_is_the_one_of_the_try_that_answered() {
 
     world.run(2).await;
 
-    let writes = world.writes();
-    assert_eq!(writes[0].availability, Availability::Online);
-    assert_eq!(writes[0].complaints_address.as_deref(), Some(SHORT_LINK));
+    assert_eq!(world.writes()[0].availability, Availability::Online);
+    assert_eq!(world.addresses(), vec![("a".to_string(), Some(SHORT_LINK.to_string()))]);
 }
 
-// US-B56b: a server found answering with no address for complaints has none in its check.
+// US-B56b: a server found answering with no address for complaints has its own replaced by none.
 #[tokio::test]
-async fn no_address_for_complaints_is_written_as_none() {
+async fn no_address_for_complaints_replaces_the_servers_by_none() {
     let world = World::new();
     world.server(false, "a", "a.example", &[ONLINE], Some("DE"), false);
 
     world.run(1).await;
 
-    assert_eq!(world.writes()[0].complaints_address, None);
+    assert_eq!(world.addresses(), vec![("a".to_string(), None)]);
 }
 
 // US-B56b: an address that is not a SimpleX address is the same case as none: an email address, a web page,
 // plain text, an invitation link, a SimpleX link of no kind of address, an empty text.
 #[tokio::test]
-async fn address_for_complaints_that_is_not_a_simplex_address_is_written_as_none() {
+async fn address_for_complaints_that_is_not_a_simplex_address_replaces_the_servers_by_none() {
     let world = World::new();
     let given = [
         "complaints@example.com",
@@ -521,23 +540,41 @@ async fn address_for_complaints_that_is_not_a_simplex_address_is_written_as_none
 
     world.run(1).await;
 
-    let writes = world.writes();
-    assert_eq!(writes.len(), given.len());
-    for write in writes {
-        assert_eq!(write.complaints_address, None, "{}", write.server_id);
+    let addresses = world.addresses();
+    assert_eq!(addresses.len(), given.len());
+    for (server_id, address) in addresses {
+        assert_eq!(address, None, "{server_id}");
     }
 }
 
-// US-B56c: a server found not answering has a check with no address, so that the address it gave when it last
-// answered is the one the catalog keeps; the check of a server that is not answering does not give it one.
+// US-B56c: a server found not answering keeps the address it has, whatever the test gives.
 #[tokio::test]
-async fn server_not_answering_is_written_without_an_address_for_complaints() {
+async fn server_not_answering_keeps_its_address_for_complaints() {
     let world = World::new();
+    let offline_giving = Some(ServerTest {
+        availability: Availability::Offline,
+        complaints_address: Some(SHORT_LINK.to_string()),
+    });
     world.server(false, "a", "a.example", &[OFFLINE], Some("DE"), false);
+    world.server(false, "b", "b.example", &[offline_giving], Some("DE"), false);
 
     world.run(1).await;
 
-    let writes = world.writes();
-    assert_eq!(writes[0].availability, Availability::Offline);
-    assert_eq!(writes[0].complaints_address, None);
+    assert!(world.writes().iter().all(|w| w.availability == Availability::Offline));
+    assert!(world.addresses().is_empty());
+}
+
+// US-B56: an address the backend did not take fails the run; the check of the server is written all the same, and
+// the others are checked.
+#[tokio::test]
+async fn rejected_address_for_complaints_fails_the_run_and_keeps_the_checks() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[online_giving(SHORT_LINK)], Some("DE"), false);
+    world.server(false, "b", "b.example", &[online_giving(SHORT_LINK)], Some("DE"), false);
+    world.0.borrow_mut().rejects_addresses = true;
+
+    let result = world.run_result(1).await;
+
+    assert_eq!(result, Err(RunError::NotWritten));
+    assert_eq!(world.writes().len(), 2);
 }

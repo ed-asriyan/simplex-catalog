@@ -38,6 +38,10 @@ where
     async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
         self.database.create_server_check(server_id, check).await
     }
+
+    async fn replace_complaints_address(&self, server_id: &str, address: Option<&str>) -> Option<()> {
+        self.database.replace_complaints_address(server_id, address).await
+    }
 }
 
 fn server_test(
