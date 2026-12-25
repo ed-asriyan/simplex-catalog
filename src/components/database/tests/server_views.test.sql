@@ -1,9 +1,9 @@
 -- US-B51: what v_server_summaries computes on statuses inserted with set times: the latest status
 -- of a server and its uptime over 7, 30 and 90 days, the share of the hours of those last days it
 -- was online, what a check found holding from its hour until the next check's, the latest's until
--- now; null (shown N/A) while it has never been checked.
+-- now; null (shown N/A) while it has no check in the last 90 days.
 begin;
-select plan(25);
+select plan(28);
 
 -- the hour the view counts from, and the nth server of this test
 create function public.h() returns timestamp language sql as $$ select date_trunc('hour', now()::timestamp) $$;
@@ -11,16 +11,17 @@ create function public.sid(n int) returns uuid language sql as
   $$ select ('a3000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid $$;
 
 insert into server_hosts (uuid, host)
-  select ('a1000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, 'views-' || n || '.test' from generate_series(1, 11) n;
+  select ('a1000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, 'views-' || n || '.test' from generate_series(1, 12) n;
 insert into server_identities (uuid, identity)
-  select ('a2000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, 'views-identity-' || n from generate_series(1, 11) n;
+  select ('a2000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, 'views-identity-' || n from generate_series(1, 12) n;
 insert into servers (uuid, protocol, host_uuid, identity_uuid)
   select public.sid(n), 1, ('a1000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, ('a2000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid
-  from generate_series(1, 11) n;
+  from generate_series(1, 12) n;
 
 -- server 1 has no check; 2 is always online; 3 has one online check 20 days ago; 4 one offline check 60 days ago
 -- 5..8 have an offline and an online check across the edge of a period (the offline one a minute outside it)
 -- 9 has online and offline checks mixed; 10 got its checks in another order than they were made; 11 was never online
+-- 12 was last checked before the 90 days
 insert into server_statuses (server_uuid, status, country, info_page_available, created_at) values
   (public.sid(2), true, 'DE', false, public.h() - interval '30 hours'),
   (public.sid(2), true, 'DE', false, public.h() - interval '2 hours'),
@@ -38,6 +39,7 @@ insert into server_statuses (server_uuid, status, country, info_page_available, 
   (public.sid(9), false, 'DE', false, public.h() - interval '5 hours'),
   (public.sid(9), true, 'DE', false, public.h() - interval '4 hours'),
   (public.sid(9), true, 'DE', false, public.h() - interval '3 hours'),
+  (public.sid(12), true, 'DE', false, public.h() - interval '91 days'),
   (public.sid(11), false, 'DE', false, public.h() - interval '3 hours'),
   (public.sid(11), false, 'DE', false, public.h() - interval '2 hours');
 insert into server_statuses (uuid, server_uuid, status, country, info_page_available, created_at) values
@@ -84,9 +86,14 @@ select is((select last_server_status_uuid from v_server_summaries where server_u
 select is((select uptime7 from v_server_summaries where server_uuid = public.sid(11)), 0::float8, 'a server found offline at each check has uptime 0 over 7 days');
 select is((select uptime90 from v_server_summaries where server_uuid = public.sid(11)), 0::float8, 'and over 90 days');
 
+-- last checked before the 90 days: no uptime, and its latest check still
+select is((select uptime7 from v_server_summaries where server_uuid = public.sid(12)), null, 'a server last checked 91 days ago has no uptime over 7 days');
+select is((select uptime90 from v_server_summaries where server_uuid = public.sid(12)), null, 'and none over 90 days');
+select is((select last_server_status_uuid from v_server_summaries where server_uuid = public.sid(12)), (select uuid from server_statuses where server_uuid = public.sid(12)), 'and its latest status is that check');
+
 -- one row per server
 select is((select count(*)::int from v_server_summaries where server_uuid = public.sid(9)), 1, 'a server has one row, however many checks');
-select is((select count(*)::int from v_server_summaries where server_uuid in (select public.sid(n) from generate_series(1, 11) n)), 11, 'every server has a row');
+select is((select count(*)::int from v_server_summaries where server_uuid in (select public.sid(n) from generate_series(1, 12) n)), 12, 'every server has a row');
 
 select * from finish();
 rollback;

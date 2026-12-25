@@ -68,7 +68,6 @@ const SERVER_SUMMARY = `
     uptime30,
     uptime90,
     last_server_status_uuid,
-    complaints_address,
     ...server_hosts!inner(host, servers(uuid, protocol, created_at)),
     ...server_identities!inner(identity)
 `;
@@ -79,7 +78,6 @@ interface SummaryRow {
     uptime30: number | null;
     uptime90: number | null;
     last_server_status_uuid: string | null;
-    complaints_address: string | null;
     host: string;
     identity: string;
     servers: { uuid: string; protocol: number; created_at: string }[] | null;
@@ -95,7 +93,7 @@ interface StatusRow {
 }
 
 const parseServerCheck = (row: Row): ServerCheck => {
-    const status = row as unknown as StatusRow;
+    const status = row as unknown as StatusRow & { complaints_address: string | null };
     return {
         uuid: status.uuid,
         serverUuid: status.server_uuid,
@@ -103,6 +101,7 @@ const parseServerCheck = (row: Row): ServerCheck => {
         country: status.country ?? '',
         infoPageAvailable: status.info_page_available,
         createdAt: new Date(status.created_at),
+        complaintsAddress: status.complaints_address,
     };
 };
 
@@ -158,7 +157,6 @@ export class Servers {
                         uptime90: row.uptime90,
                         lastCheck: date(status?.created_at),
                         createdAt: self?.created_at ? new Date(self.created_at) : new Date(0),
-                        complaintsAddress: row.complaints_address,
                     };
                 }),
             });

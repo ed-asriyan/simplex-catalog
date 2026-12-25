@@ -33,7 +33,6 @@ export const server = (uuid: string, over: Partial<Server> = {}): Server => ({
     uptime90: 1,
     lastCheck: new Date('2026-11-25T10:00:00Z'),
     createdAt: new Date('2026-01-01T00:00:00Z'),
-    complaintsAddress: null,
     ...over,
 });
 

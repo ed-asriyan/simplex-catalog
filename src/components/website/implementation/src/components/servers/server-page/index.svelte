@@ -145,7 +145,7 @@
                                     </tr>
                                     <tr>
                                         <td>Complaints address</td>
-                                        <td class="complaints-address-cell"><LineComplaintsAddress address={server.complaintsAddress} /></td>
+                                        <td class="complaints-address-cell"><LineComplaintsAddress address={ports.servers.complaintsAddress(checks)} /></td>
                                     </tr>
                                 </tbody>
                             </table>

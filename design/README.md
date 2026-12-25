@@ -192,4 +192,4 @@ flowchart LR
 
 **Outbound:** none.
 
-**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with its checks, each holding the address the server gave for complaints (`complaints_address`, text, null for none); a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; the views give each item with its latest check and its uptime, and a server with the address of the latest check that found it answering.
+**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with its checks, each holding the address the server gave for complaints (`complaints_address`, text, null for none); a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; the views give each item with its latest check and its uptime, a server's as the id of the check.

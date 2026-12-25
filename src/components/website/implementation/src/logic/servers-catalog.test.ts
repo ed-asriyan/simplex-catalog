@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Server, ServersFilter, ServersSortField, Sort } from '../ports';
+import type { Server, ServerCheck, ServersFilter, ServersSortField, Sort } from '../ports';
 import { FakeServersRead, server, unwrap } from './fakes';
 import type { Environment } from '../ports';
 import { ServerLabels } from './server-labels';
@@ -264,12 +264,41 @@ describe('a server, its checks, its identity and the counts', () => {
     it('gives the page of the checks of the servers asked for', async () => {
         const at = new Date('2026-11-25T10:00:00Z');
         read.serverChecks = [
-            { uuid: 'c1', serverUuid: 'a', status: true, country: 'DE', infoPageAvailable: false, createdAt: at },
-            { uuid: 'c2', serverUuid: 'b', status: false, country: 'DE', infoPageAvailable: false, createdAt: at },
+            { uuid: 'c1', serverUuid: 'a', status: true, country: 'DE', infoPageAvailable: false, createdAt: at, complaintsAddress: null },
+            { uuid: 'c2', serverUuid: 'b', status: false, country: 'DE', infoPageAvailable: false, createdAt: at, complaintsAddress: null },
         ];
         const page = unwrap(await catalog.checks(['a'], { size: 10, number: 1 }));
         expect(page.items.map(c => c.uuid)).toEqual(['c1']);
         expect(page.total).toBe(1);
+    });
+
+    describe('the address for complaints', () => {
+        // The checks of one server, oldest first: whether each found it answering, and the address it read.
+        const checks = (...found: [boolean, string | null][]): ServerCheck[] => found.map(([status, complaintsAddress], i) => ({
+            uuid: `c${i}`, serverUuid: 'a', status, country: 'DE', infoPageAvailable: false, createdAt: new Date(Date.UTC(2026, 10, 25, i)), complaintsAddress,
+        }));
+
+        // US-B56
+        it('is the one the latest check read', () => {
+            expect(catalog.complaintsAddress(checks([true, 'old'], [true, 'new']))).toBe('new');
+        });
+
+        // US-B56b
+        it('is none when the latest check that found the server answering read none, whatever an earlier one read', () => {
+            expect(catalog.complaintsAddress(checks([true, 'old'], [true, null]))).toBeNull();
+            expect(catalog.complaintsAddress(checks([true, 'old'], [true, null], [false, null]))).toBeNull();
+        });
+
+        // US-B56c
+        it('stays the one the latest check that found the server answering read while it does not answer', () => {
+            expect(catalog.complaintsAddress(checks([true, 'old'], [true, 'new'], [false, null], [false, 'offline']))).toBe('new');
+        });
+
+        // US-B40
+        it('is none before the first check, and while no check found the server answering', () => {
+            expect(catalog.complaintsAddress([])).toBeNull();
+            expect(catalog.complaintsAddress(checks([false, null], [false, 'offline']))).toBeNull();
+        });
     });
 
     // US-B1

@@ -1,14 +1,14 @@
 -- US-B1, US-C1, US-D1 and design rule 2: as `anon` (the public key) a visitor reads
 -- what the website reads: the tables and views its queries use, with an approved bot.
 begin;
-select plan(23);
+select plan(24);
 
 insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000001', 'anon-reads.test');
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000001', 'anon-reads-identity');
 insert into servers (uuid, protocol, host_uuid, identity_uuid)
   values ('a3000000-0000-0000-0000-000000000001', 1, 'a1000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001');
-insert into server_statuses (uuid, server_uuid, status, country, info_page_available)
-  values ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', true, 'DE', false);
+insert into server_statuses (uuid, server_uuid, status, country, info_page_available, complaints_address)
+  values ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', true, 'DE', false, 'https://smp.example.com/a#complaints');
 
 insert into bots (uuid, address, approved) values ('b1000000-0000-0000-0000-000000000001', 'anon-reads-bot', true);
 insert into bot_profiles (uuid, bot_uuid, name, description)
@@ -32,6 +32,7 @@ select is((select count(*)::int from servers where uuid = 'a3000000-0000-0000-00
 select is((select count(*)::int from server_hosts where uuid = 'a1000000-0000-0000-0000-000000000001'), 1, 'anon reads server_hosts');
 select is((select count(*)::int from server_identities where uuid = 'a2000000-0000-0000-0000-000000000001'), 1, 'anon reads server_identities');
 select is((select count(*)::int from server_statuses where uuid = 'a4000000-0000-0000-0000-000000000001'), 1, 'anon reads server_statuses');
+select is((select complaints_address from server_statuses where uuid = 'a4000000-0000-0000-0000-000000000001'), 'https://smp.example.com/a#complaints', 'and the address for complaints a check read (US-B56)');
 select is((select count(*)::int from v_server_summaries where server_uuid = 'a3000000-0000-0000-0000-000000000001'), 1, 'anon reads v_server_summaries');
 
 select is((select count(*)::int from bots where uuid = 'b1000000-0000-0000-0000-000000000001'), 1, 'anon reads an approved bot');
@@ -49,7 +50,7 @@ select is((select count(*)::int from v_relays_summaries where uuid = 'c1000000-0
 -- the columns the website selects from the views
 reset role;
 select columns_are('public', 'v_server_summaries',
-  array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'complaints_address', 'uptime7', 'uptime30', 'uptime90'],
+  array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'uptime7', 'uptime30', 'uptime90'],
   'v_server_summaries has the columns the website reads');
 select columns_are('public', 'v_bot_summaries',
   array['uuid', 'address', 'created_at', 'photo', 'name', 'description', 'is_online', 'last_check', 'uptime7', 'uptime30', 'uptime90'],

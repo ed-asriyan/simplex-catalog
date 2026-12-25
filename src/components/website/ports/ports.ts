@@ -53,7 +53,7 @@ export interface Server {
     /** The location of its latest check (`DE`, `TOR`, `I2P`, `YGGDRASIL`); empty before its first check. */
     country: string;
     infoPageAvailable: boolean;
-    /** The share of the hours of the period the server was online, 0 to 1; `null` before its first check (US-B51). */
+    /** The share of the hours of the period the server was online, 0 to 1; `null` when it was not checked in the last 90 days (US-B51). */
     uptime7: number | null;
     uptime30: number | null;
     uptime90: number | null;
@@ -61,8 +61,6 @@ export interface Server {
     lastCheck: Date | null;
     /** When it was added. */
     createdAt: Date;
-    /** The SimpleX address it gave for complaints when it last answered; `null` when it gave none (US-B40, US-B56). */
-    complaintsAddress: string | null;
 }
 
 /** One check of a server (US-B40, US-B48). */
@@ -73,6 +71,8 @@ export interface ServerCheck {
     country: string;
     infoPageAvailable: boolean;
     createdAt: Date;
+    /** The SimpleX address the server gave for complaints; `null` when it gave none or did not answer (US-B56, US-B56b). */
+    complaintsAddress: string | null;
 }
 
 /** How many servers were found online and offline in a location at their latest check (US-B1, US-B2). */

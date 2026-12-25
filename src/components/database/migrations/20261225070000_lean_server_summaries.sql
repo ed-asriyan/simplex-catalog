@@ -1,13 +1,8 @@
--- v_server_summaries on the checks the catalog holds: every request of the website is answered within the 3 seconds
--- `anon` has, whatever it searches for.
+-- v_server_summaries holds what is computed of a server's checks and nothing else: the id of the latest and the uptime,
+-- of the checks of the last 90 days. The website reads a check itself, its address for complaints included.
+DROP VIEW v_server_summaries;
 
--- The latest check that found a server answering, for its address for complaints: without it, a server never found
--- answering has its every check read.
-CREATE INDEX idx_server_statuses_answering
-    ON server_statuses (server_uuid, created_at DESC) INCLUDE (complaints_address) WHERE status;
-
--- The same rows as before; only how they are computed differs.
-CREATE OR REPLACE VIEW v_server_summaries
+CREATE VIEW v_server_summaries
 WITH (security_invoker = ON) AS
 WITH
   -- created_at is timestamp without time zone, so bounds are built in that same naive space
@@ -31,40 +26,18 @@ WITH
       date_trunc('hour', server_statuses.created_at),
       server_statuses.created_at DESC
   ),
-  -- last status before the window, so hours at the start of the window inherit a real value
-  -- looked up server by server, as only one check of each is wanted of all those before the window
-  seed AS (
-    SELECT
-      servers.uuid AS server_uuid,
-      date_trunc('hour', before_window.created_at) AS bucket,
-      before_window.status
-    FROM servers
-      CROSS JOIN bounds
-      CROSS JOIN LATERAL (
-        SELECT server_statuses.created_at, server_statuses.status
-        FROM server_statuses
-        WHERE server_statuses.server_uuid = servers.uuid
-          AND server_statuses.created_at < bounds.start_90
-        ORDER BY server_statuses.created_at DESC
-        LIMIT 1
-      ) before_window
-  ),
   -- each observation holds until the next one, so an empty hour inherits the previous hour's status
   spans AS (
     SELECT
-      hourly.server_uuid,
-      hourly.bucket AS from_hour,
+      observed.server_uuid,
+      observed.bucket AS from_hour,
       COALESCE(
-        lead(hourly.bucket) OVER (PARTITION BY hourly.server_uuid ORDER BY hourly.bucket),
+        lead(observed.bucket) OVER (PARTITION BY observed.server_uuid ORDER BY observed.bucket),
         bounds.window_end
       ) AS to_hour,
-      hourly.status
-    FROM (
-      SELECT server_uuid, bucket, status FROM observed
-      UNION ALL
-      SELECT server_uuid, bucket, status FROM seed
-    ) hourly
-    CROSS JOIN bounds
+      observed.status
+    FROM observed
+      CROSS JOIN bounds
   ),
   -- how many whole hours of each window a span covers, once clipped to that window
   covered AS (
@@ -94,11 +67,10 @@ WITH
       servers.host_uuid AS server_host_uuid,
       servers.identity_uuid AS server_identity_uuid,
       latest_status.uuid AS last_server_status_uuid,
-      -- NULL (not 0) WHEN the server has no status rows at all — "no data" is not the same AS "always down"
+      -- NULL (not 0) when the server has no check in the last 90 days: "no data" is not the same as "always down"
       uptime.uptime7,
       uptime.uptime30,
-      uptime.uptime90,
-      complaints.complaints_address
+      uptime.uptime90
     FROM servers
       LEFT JOIN lateral (
         SELECT server_statuses.uuid
@@ -107,15 +79,6 @@ WITH
         ORDER BY server_statuses.created_at DESC
         LIMIT 1
       ) latest_status ON true
-      -- the address the latest check that found the server answering read (US-B56, US-B56b, US-B56c)
-      LEFT JOIN lateral (
-        SELECT server_statuses.complaints_address
-        FROM server_statuses
-        WHERE server_statuses.server_uuid = servers.uuid
-          AND server_statuses.status
-        ORDER BY server_statuses.created_at DESC
-        LIMIT 1
-      ) complaints ON true
       LEFT JOIN uptime ON servers.uuid = uptime.server_uuid
   )
 SELECT
@@ -125,6 +88,7 @@ SELECT
   last_server_status_uuid,
   uptime7,
   uptime30,
-  uptime90,
-  complaints_address
+  uptime90
 FROM summaries;
+
+GRANT SELECT ON v_server_summaries TO anon, authenticated, service_role;
