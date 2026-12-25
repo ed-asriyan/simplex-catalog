@@ -6,7 +6,8 @@ colors:
   light:
     primary: "#171717"
     primary-foreground: "#fafafa"
-    background: "#ffffff"
+    background: "#f5f5f5"
+    card: "#ffffff"
     foreground: "#0a0a0a"
     muted: "#f5f5f5"
     muted-foreground: "#6b6b6b"
@@ -22,17 +23,18 @@ colors:
     primary: "#e5e5e5"
     primary-foreground: "#171717"
     background: "#0a0a0a"
+    card: "#141414"
     foreground: "#fafafa"
     muted: "#262626"
     muted-foreground: "#a1a1a1"
-    border: "#222222"
+    border: "#2a2a2a"
     ring: "#8a8a8a"
     destructive: "#ff6467"
     success: "#3ec87d"
     map: "#4c99f8"
     land: "#262626"
-    row-line: "#1d1d1d"
-    row-active: "#161616"
+    row-line: "#242424"
+    row-active: "#1f1f1f"
 typography:
   title:
     fontFamily: Geist
@@ -139,11 +141,13 @@ Geist alone, in five sizes and three weights: 400 to read, 500 for a control and
 - The page is at most 1280px wide, with 16px at its sides on a phone and 24px from 640px.
 - Distances are the steps of `spacing`: up to 8px inside a thing, 12px to 16px between things of one group, 24px and more between groups. What belongs together is closer than what does not.
 - The menu is in the header from 1200px, and behind *Open menu* below. A table is a list of cards below 768px. Nothing makes the page itself scroll sideways, from 360px.
-- **Every list page has one order**, whatever it lists: the title, a sentence and the counts, with the main button under them and a picture beside them if there is one; then, straight on the page, from top to bottom, the filters, how many were found with the list's actions on the right, the list, and its pages.
-- **A list is a part of its page**, not a thing put on it: it has no frame and no ground of its own, and its first column, its filters and its count start on the line the title starts on. The page breathes the same from top to bottom: rows are not packed tighter than what is above them.
+- **A page is tiles**, rounded `card`s on the `background`, 16px apart, 8px on a phone, with 24px inside them, 16px on a phone. All of a page's content is in them, and their contents start on one line.
+- **A list page has two**: the first says what the list is, its title, a sentence, the counts, the main button, and a picture beside them if there is one; the second is the list, from top to bottom the filters, how many were found with the list's actions on the right, the rows, and its pages.
+- **The page of one thing** has a first tile, with the way back to its list, its name and status, its actions, its uptime, its facts and its QR code, and a tile for each other part of it, the last its availability history.
+- **No tile is in a tile.** What a tile holds is parted by space and thin lines: a bot in the list has no frame.
 
 ## Elevation & Depth
-Flat: a thin line parts one thing from another. Only what lies over the page, a menu, a popover or a dialog, has a shadow.
+Flat: a tile has a thin line around it and no shadow, and a thin line parts one thing from another in it. Only what lies over the page, a menu, a popover or a dialog, has a shadow.
 
 ## Shapes
 `control` for a button, a field and a chip, `panel` for a card and a dialog, `full` for a badge and a dot.
@@ -185,7 +189,7 @@ Each list and each form has all its states:
 - Do take what another page already has before making a new one.
 - Do look at the page in both themes, at 390px and at 1280px, by keyboard, with one row, a hundred and none.
 - Don't put a second filled button on a page.
-- Don't put a list, a table or the filters in a box.
+- Don't put a tile in a tile, or a frame round a table or the filters.
 - Don't colour a whole row, a background or a border to say something of its data.
 - Don't make every cell equally dark: if all of a row is `foreground`, none of it is.
 - Don't give a new field a column, a colour or a filter control of its own by default: it is a choice in *Columns* and in the filters.
