@@ -13,7 +13,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 - **Operator** — a person who runs a server the catalog lists. On the website they are a visitor like any other; the catalog knows them only by the contacts for complaints their server gives.
 
 ## Conventions
-- A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/report`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server anonymously**, the **Status** filter); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
+- A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/servers/report`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server anonymously**, the **Status** filter); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
 - What the website says in a browser dialog (a prompt, an alert, a confirmation) is written as a quote. Times are shown relative to now ("2 hours ago"), with the exact date and time on hover.
 - A screen is a *computer* when it is at least 1200 px wide, a *wide computer* from 1600 px, and a *phone* below 1200 px.
 - The examples use the SMP server `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` in Germany, the XFTP server `xftp://xyz1_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com`, the bot **Echo Bot** at `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, and the relay **Relay One** at `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ`.
@@ -88,7 +88,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   >
   > Active servers: 12 · TOR servers: 3 · Total countries: 5
 
-  then **Add server anonymously**, the links [How to deploy your own server?](/#/faq) and [Report illegal content](/#/report), and the world map (US-B2). Below are the filters (US-B10), 🔄 (US-B52), **Import labels** and **Export labels** (US-B31), **Page size: 50** (US-B28) and **Bulk mode (0)** (US-B34), and the table of the servers (US-B5), sorted by *Last Check* `▼`.
+  then **Add server anonymously**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10), 🔄 (US-B52), **Import labels** and **Export labels** (US-B31), **Page size: 50** (US-B28), **Bulk mode (0)** (US-B34) and **🚩 Report illegal content** (US-E1), and the table of the servers (US-B5), sorted by *Last Check* `▼`.
 
   The counts are computed from the servers found online at their latest check, the hidden ones (*Complaints*) left out:
   - **Active servers** — the total number of servers online at their latest check;
@@ -198,6 +198,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - the QR code of its address, *URI:* and its host to copy (US-B6);
   - *Location*, *Status*, *Uptime*, *Info page* (a link reading *Info page*, to its info page, when it has one), *Last check*, *Added at*, *Labels* (US-B30) and *URI*, as the table shows them;
   - *Complaints address*: the SimpleX address and the e-mail address the server gives for complaints (US-B56), the one or both, the SimpleX address first, each on a line of its own as a link reading it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm` and `abuse@example.com`, cut with `…` where it is wider than the page has room for, whole on hover; when it gives neither, or before its first check, "Not specified";
+  - for a SMP server, **🚩 Report illegal content** (US-E1b);
   - **Availability History**: the timeline of its checks that found something different from the one before, scrolled to the latest, each with its date and time (`Nov 25, 2026`, `10:00 AM`), its *Status*, `Online 🇩🇪` or `Offline`, and its *Is Info Page*, `Available` or `Not Available`, its dot green when both are, red otherwise; before its first check, "No availability data yet."
 - **US-B40b.** As a visitor, when I open the page of a server with a complaint that gives a contact for complaints, I see above what US-B40 lists:
 
@@ -463,8 +464,11 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
 How a visitor reports a link to CSAM that a server of the catalog hosts, how the maintainer reviews it, and what the catalog's checks of the reported links find; the terms are those of *Complaints*. A report is anonymous. Neither a reported link nor what it leads to is ever shown to anyone but the maintainer: not on the website, not in the data the website receives, not in its error reports and analytics, and not in the logs of the checks, which are public.
 
 ### The page
-- **US-E1.** As a visitor, when I click [Report illegal content](/#/report) on `/#/servers`, I am on `/#/report` (US-E2).
-- **US-E2.** As a visitor, when I open `/#/report`, I read:
+- **US-E1.** As a visitor, when I click **🚩 Report illegal content** on `/#/servers`, between the filters and the table, I am on `/#/servers/report` (US-E2).
+- **US-E1b.** As a visitor, when I click **🚩 Report illegal content** on the page of a SMP server, `/#/servers/<id>`, I am on `/#/servers/report` (US-E2).
+
+  The page is the same whichever server I came from: the server a report is about is the one its link names.
+- **US-E2.** As a visitor, when I open `/#/servers/report`, I read:
 
   > ## 🚩 Report illegal content
   > Here anyone can anonymously report a link to a SimpleX group, channel or contact address that shares child sexual abuse material (CSAM), when the link is hosted on a server of this catalog. A server that leaves such a link working is hidden from the catalog.
@@ -508,7 +512,7 @@ How a visitor reports a link to CSAM that a server of the catalog hosts, how the
   > Please send the link to the operator of the server first. If it still works a few days later, come back and report it here.
 
   with the operator's contacts of US-E3 and the button **Back**.
-- **US-E6.** As a visitor, when I click **Back**, I am on `/#/report` as I opened it, the field empty (US-E2).
+- **US-E6.** As a visitor, when I click **Back**, I am on `/#/servers/report` as I opened it, the field empty (US-E2).
 
 ### The maintainer's review
 - **US-E7.** As the maintainer, when the catalog's check, which runs every 12 hours, finds a reported short link working, the report waits for my review in the catalog's Supabase project: the link, whether it is of a group, a channel or a contact address, the name and the description its server gives for it, the server, the server's contacts for complaints, and when it was reported and last checked.
