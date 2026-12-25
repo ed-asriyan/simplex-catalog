@@ -5,17 +5,29 @@ The requirements baseline for the catalog. The design, the contracts, the schema
 This is a living document: it always describes the current intended behaviour, and stories are rewritten or removed as that changes. Story ids (`US-<epic><n>`) are what the code and its tests cite, so a change here that renumbers stories updates the references there in the same commit.
 
 ## Overview
-The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it writes first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
+The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it writes first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it. Anyone can report a link to child sexual abuse material (CSAM) that a listed server hosts; a server whose operator leaves such a link working is **hidden**: listed by its host alone, so that nobody can connect to it.
 
 ## Roles
 - **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (the filters they last used, their labels) stays in that browser.
-- **Maintainer** — the person who runs the catalog. They approve the bots visitors add, in the catalog's Supabase project, not on the website.
+- **Maintainer** — the person who runs the catalog. They approve the bots visitors add and review the links visitors report, in the catalog's Supabase project, not on the website.
+- **Operator** — a person who runs a server the catalog lists. On the website they are a visitor like any other; the catalog knows them only by the contacts for complaints their server gives.
 
 ## Conventions
-- A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server anonymously**, the **Status** filter); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
+- A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/report`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server anonymously**, the **Status** filter); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
 - What the website says in a browser dialog (a prompt, an alert, a confirmation) is written as a quote. Times are shown relative to now ("2 hours ago"), with the exact date and time on hover.
 - A screen is a *computer* when it is at least 1200 px wide, a *wide computer* from 1600 px, and a *phone* below 1200 px.
 - The examples use the SMP server `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` in Germany, the XFTP server `xftp://xyz1_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com`, the bot **Echo Bot** at `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, and the relay **Relay One** at `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ`.
+
+## Complaints
+A visitor's **report** is a link to a SimpleX group, channel or contact address that shares CSAM. It is about the SMP server that hosts the link: every server of the catalog with the identity the link names, so all the hosts of one server, or, when the link names no identity, the servers with a host it names. Once the maintainer has confirmed a report, it is a **complaint** about the server, open until the link stops working. A server is then one of:
+
+- **ordinary** — no complaint about it is open;
+- **with a complaint** — a complaint about it is open, for 7 days at most since the maintainer confirmed it, or longer while no check could find out whether the link still works;
+- **hidden** — the link of a complaint still works more than 7 days after the maintainer confirmed it. A hidden server is listed by its type and host alone, and stays so until no complaint about it is open.
+
+A link **stops working** when its server answers that it has no such link, because it was deleted, or that it blocked it. A server that does not answer, or answers with any other error, says nothing about the link.
+
+A link comes in two forms. The catalog's check asks the server about a **short link**, `https://smp.example.com/g#…`, without joining or connecting. About a **full link**, `https://simplex.chat/contact#/?v=2-7&smp=…`, a server can only be asked by joining, which the catalog never does: the maintainer finds out by themselves whether it works.
 
 ## A. Getting around
 How a visitor gets from page to page: the website's root, the header and its menu, the footer of every page, and the FAQ.
@@ -76,13 +88,13 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   >
   > Active servers: 12 · TOR servers: 3 · Total countries: 5
 
-  then **Add server anonymously**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10), 🔄 (US-B52), **Import labels** and **Export labels** (US-B31), **Page size: 50** (US-B28) and **Bulk mode (0)** (US-B34), and the table of the servers (US-B5), sorted by *Last Check* `▼`.
+  then **Add server anonymously**, the links [How to deploy your own server?](/#/faq) and [Report illegal content](/#/report), and the world map (US-B2). Below are the filters (US-B10), 🔄 (US-B52), **Import labels** and **Export labels** (US-B31), **Page size: 50** (US-B28) and **Bulk mode (0)** (US-B34), and the table of the servers (US-B5), sorted by *Last Check* `▼`.
 
-  The counts are computed from the servers found online at their latest check:
+  The counts are computed from the servers found online at their latest check, the hidden ones (*Complaints*) left out:
   - **Active servers** — the total number of servers online at their latest check;
   - **TOR servers** — the number of servers online at their latest check that are reached over Tor;
   - **Total countries** — the number of distinct countries that have at least one server online at its latest check, excluding *TOR*, *Yggdrasil* and *I2P*.
-- **US-B2.** As a visitor, when I open `/#/servers`, the world map beside its text has each country with servers found online at their latest check coloured, the more of them the darker; countries with none are left blank.
+- **US-B2.** As a visitor, when I open `/#/servers`, the world map beside its text has each country with servers found online at their latest check coloured, the more of them the darker; countries with none, or with hidden servers alone, are left blank.
 - **US-B3.** As a visitor, when I hover a coloured country on the servers' map, I see its flag and name and `8 servers`, the number of its servers found online.
 - **US-B4.** As a visitor, when I click a coloured country on the servers' map, the table shows the servers online in that country: the **Location** filter holds that country alone, *Inclusive*, and **Status** is *Active*; the other filters stay as they were.
 - **US-B5.** As a visitor, when I open `/#/servers`, the table of the servers has, after a check box (US-B34), the columns *Labels*, *Type*, *URI*, *Location*, *Info page*, *Status*, *7d / 30d / 90d*, *Last Check*, *Added at* and *Details*, and a server's row shows:
@@ -97,6 +109,14 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - *Details*: the button **Details**.
 
   A server not online at its latest check, offline or not checked yet, has its row in red. Under the table I read `Total servers matching filters: 37`.
+- **US-B5b.** As a visitor, when I open `/#/servers` and a server is with a complaint, its row is as in US-B5, with *Complaint* (orange) beside its status (hover: *There is an unresolved complaint about this server*).
+- **US-B5c.** As a visitor, when I open `/#/servers` and a server is hidden, its row, after the rows of all the other servers whatever the sort, shows only:
+  - *Type*: `SMP`;
+  - *URI*: its host, `smp.example.com`, its last 30 characters after `…` when longer, which is not a button and copies nothing;
+  - *Status*: *Hidden* (grey) and a `?` (hover on either: *This server is hidden because a complaint about it was not resolved. Open its page to learn more.*);
+  - *Details*: the button **Details**.
+
+  It has no check box and no labels, and it is not in red. What the row does not show is in nothing else the website receives either: not the server's identity, its address, its location, its info page, its uptime or its checks.
 - **US-B6.** As a visitor, when I click a server's host in the *URI* column, the server's whole address, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, is copied.
 
   The table shows nothing of it; on a server's page (US-B40) *Copied to clipboard* stands in the host's place for 4 seconds.
@@ -108,10 +128,14 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B10.** As a visitor, when I open `/#/servers`, above the table are the filters **URI** (*Filter by host*), **Identity** (*Filter by identity*), **Type**, **Status**, **Info page**, **Location**, **Labels**, **Min uptime 7d (%)** (*e.g. 90*), **Min uptime 30d (%)** (*e.g. 80*) and **Min uptime 90d (%)** (*e.g. 70*).
 
   A text or number filter applies a moment after I stop typing; each filter I set goes into the page's address (US-B22).
+
+  A hidden server is known by its type and host alone: it is in the table when **URI** and **Type** match it, **Status** is *Any* or *Active*, and no other filter is set.
 - **US-B11.** As a visitor, when I type `example` in **URI**, the table shows the servers whose host contains it, in any case.
 - **US-B12.** As a visitor, when I type `64jc` in **Identity**, the table shows the servers whose identity contains it, in any case.
 - **US-B13.** As a visitor, when I choose *SMP* or *XFTP* in **Type**, the table shows the servers of that type; *All* shows both.
 - **US-B14.** As a visitor, when I choose in **Status** *Active* or *Inactive*, the table shows the servers online at their latest check, or offline at it; *Any* shows them all.
+
+  Hidden servers show under *Any* and *Active*.
 - **US-B14b.** As a visitor, when I choose *Unknown* in **Status**, it goes into the page's address, `filterStatus=unknown`, which the page reads as no filter: the table shows all the servers, and **Status** reads *Any*.
 - **US-B15.** As a visitor, when I choose *Yes* or *No* in **Info page**, the table shows the servers with an info page, or without one; *Any* shows them all.
 - **US-B16.** As a visitor, when I click **Location** (reading *Any*), it opens the list of the locations of the catalog's servers, `Not TOR`, `Not Yggdrasil` and `Not 🧄 I2P` first, then the countries by name (`Not 🇩🇪 Germany`), each with a check box, and *Exclusive* at its top.
@@ -158,7 +182,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B34.** As a visitor, when I tick a server's check box, it counts in **Bulk mode (1)**.
 
   With fewer than two ticked, **Bulk mode** is disabled (hover: *Select 2 or more rows*).
-- **US-B53.** As a visitor, when I tick the box in the head of the servers' table, every server on the page is ticked and counts in **Bulk mode**; when I untick it, they are all unticked.
+- **US-B53.** As a visitor, when I tick the box in the head of the servers' table, every server on the page but the hidden ones is ticked and counts in **Bulk mode**; when I untick it, they are all unticked.
 - **US-B35.** As a visitor, when I click **Bulk mode (3)**, a dialog shows the first of the servers ticked, in the order of the table: `1 / 3`, the QR code of its address, *URI:* and its host to copy (US-B6), its location, its info page link, its status and its uptime, then **Next →** and **Mark as added and Next →**.
 - **US-B36.** As a visitor, when I click **Next →** in the dialog, it shows the next server, with **← Back** from the second on; on the last one the button reads **Close**, and clicking it closes the dialog.
 - **US-B37.** As a visitor, when I click **← Back** in the dialog, it shows the server before.
@@ -173,10 +197,51 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - when other servers in the catalog have the same identity, `There is 1 more server with this identity →`, or `There are 2 more servers with this identity →`;
   - the QR code of its address, *URI:* and its host to copy (US-B6);
   - *Location*, *Status*, *Uptime*, *Info page* (a link reading *Info page*, to its info page, when it has one), *Last check*, *Added at*, *Labels* (US-B30) and *URI*, as the table shows them;
-  - *Complaints address*: the SimpleX address the server gives for complaints (US-B56), as a link reading it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, cut with `…` where it is wider than the page has room for, whole on hover; when it gives none or gives anything but a SimpleX address, or before its first check, "Not specified";
+  - *Complaints address*: the SimpleX address and the e-mail address the server gives for complaints (US-B56), the one or both, the SimpleX address first, each on a line of its own as a link reading it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm` and `abuse@example.com`, cut with `…` where it is wider than the page has room for, whole on hover; when it gives neither, or before its first check, "Not specified";
   - **Availability History**: the timeline of its checks that found something different from the one before, scrolled to the latest, each with its date and time (`Nov 25, 2026`, `10:00 AM`), its *Status*, `Online 🇩🇪` or `Offline`, and its *Is Info Page*, `Available` or `Not Available`, its dot green when both are, red otherwise; before its first check, "No availability data yet."
+- **US-B40b.** As a visitor, when I open the page of a server with a complaint that gives a contact for complaints, I see above what US-B40 lists:
+
+  > ⚠️ **There is an unresolved complaint about this server**
+  > On Nov 25, 2026, the catalog confirmed a report of a link to child sexual abuse material hosted on this server. If the link still works after Dec 2, 2026, the server will be hidden from the catalog.
+  >
+  > **Are you the operator of this server?**
+  > The catalog has sent the complaint, with the link, to the contact for complaints your server gives. Delete or block the link. Once the catalog finds that the link does not work, this notice disappears.
+
+  The dates are those of the oldest complaint open. The page never shows the link, nor what it leads to.
+- **US-B40c.** As a visitor, when I open the page of a server with a complaint that gives no contact for complaints, I see above what US-B40 lists:
+
+  > ⚠️ **There is an unresolved complaint about this server**
+  > On Nov 25, 2026, the catalog confirmed a report of a link to child sexual abuse material hosted on this server. If the link still works after Dec 2, 2026, the server will be hidden from the catalog.
+  >
+  > **Are you the operator of this server?**
+  > Your server gives no contact for complaints, so the catalog cannot tell you which link it is.
+  > 1. Update your server to version 7.1.0 or later: earlier versions do not send this contact.
+  > 2. Set `complaints_simplex` (a SimpleX address) or `complaints_email` in the `[INFORMATION]` section of `smp-server.ini`, and restart the server.
+  > 3. The catalog will send the complaint, with the link, there. Delete or block the link. Once the catalog finds that the link does not work, this notice disappears.
+- **US-B40d.** As a visitor, when I open the page of a hidden server that gives a contact for complaints, I see its type and its host, `SMP smp.example.com`, and nothing else of the server, and below them:
+
+  > 🚫 **This server is hidden from the catalog**
+  > The catalog has confirmed a report of a link to child sexual abuse material hosted on this server, and the link still worked more than 7 days later.
+  >
+  > **Are you the operator of this server?**
+  > The catalog has sent the complaint, with the link, to the contact for complaints your server gives. Delete or block the link. Once the catalog finds that the link does not work, the server appears in the catalog again.
+
+  The contact itself is not shown: a SimpleX address may name the server's identity.
+- **US-B40e.** As a visitor, when I open the page of a hidden server that gives no contact for complaints, I see its type and its host, `SMP smp.example.com`, and nothing else of the server, and below them:
+
+  > 🚫 **This server is hidden from the catalog**
+  > The catalog has confirmed a report of a link to child sexual abuse material hosted on this server, and the link still worked more than 7 days later.
+  >
+  > **Are you the operator of this server?**
+  > Your server gives no contact for complaints, so the catalog cannot tell you which link it is.
+  > 1. Update your server to version 7.1.0 or later: earlier versions do not send this contact.
+  > 2. Set `complaints_simplex` (a SimpleX address) or `complaints_email` in the `[INFORMATION]` section of `smp-server.ini`, and restart the server.
+  > 3. The catalog will send the complaint, with the link, there. Delete or block the link. Once the catalog finds that the link does not work, the server appears in the catalog again.
 - **US-B41.** As a visitor, when I click `There is 1 more server with this identity →`, I am on `/#/servers?filterIdentity=<its identity>`, the table showing the servers with that identity.
+
+  Hidden servers are in neither the number nor the table.
 - **US-B55.** As a visitor, when I click a server's *Complaints address*, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, on its page, the address opens in a new tab, for SimpleX to connect to it.
+- **US-B55b.** As a visitor, when I click a server's e-mail address for complaints, `abuse@example.com`, on its page, my mail program opens a new message to it (`mailto:abuse@example.com`).
 - **US-B42.** As a visitor, when I open `/#/servers/<id>` with an id the catalog does not have, I read "Server not found."
 
 ### Adding a server
@@ -196,6 +261,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - **Path, query and fragment:** none.
 
   For example `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, or `xftp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com:443`.
+- **US-B44b.** As a visitor, when I enter an address with the identity of a server that is with a complaint or hidden, on a host the catalog does not have, I am told the same, and the new server is in the table with the same complaint, or hidden too.
 - **US-B45.** As a visitor, when I enter an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity.
 - **US-B46.** As a visitor, when I enter an address the catalog has already, I am told the same, and nothing changes.
 - **US-B47.** As a visitor, when I enter an address that is not a SMP or XFTP server's address, I am told why, and nothing is added:
@@ -210,8 +276,10 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
 
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server never checked has `N/A`.
-- **US-B56.** As a visitor, when the catalog's check finds a server answering with a SimpleX address for complaints, the server's *Complaints address* on its page (US-B40) is that address.
-- **US-B56b.** As a visitor, when the catalog's check finds a server answering with no address for complaints, or with one that is not a SimpleX address, the server's *Complaints address* on its page (US-B40) is "Not specified".
+- **US-B56.** As a visitor, when the catalog's check finds a server answering with a contact for complaints, a SimpleX address, an e-mail address or both, the server's *Complaints address* on its page (US-B40) is what it gives.
+- **US-B56b.** As a visitor, when the catalog's check finds a server answering with no contact for complaints, or with one that is neither a SimpleX address nor an e-mail address, the server's *Complaints address* on its page (US-B40) is "Not specified".
+
+  Of two contacts of which one cannot be read, the page shows the other.
 - **US-B56c.** As a visitor, when the catalog's check finds a server not answering, the server's *Complaints address* on its page (US-B40) is the one the latest check that found it answering read.
 
 ## C. Bots
@@ -390,3 +458,72 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   A relay no check has reached yet is not listed.
 - **US-D23.** As a visitor, when the catalog's check finds a relay not answering, the relay shows *Offline*, with the name and image an earlier check found.
 - **US-D24.** As a visitor, when the catalog's check of a relay is over, the relay's *Last Check* is the check's time, its uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is in its **Availability History** when it found it different from the one before.
+
+## E. Reports
+How a visitor reports a link to CSAM that a server of the catalog hosts, how the maintainer reviews it, and what the catalog's checks of the reported links find; the terms are those of *Complaints*. A report is anonymous. Neither a reported link nor what it leads to is ever shown to anyone but the maintainer: not on the website, not in the data the website receives, not in its error reports and analytics, and not in the logs of the checks, which are public.
+
+### The page
+- **US-E1.** As a visitor, when I click [Report illegal content](/#/report) on `/#/servers`, I am on `/#/report` (US-E2).
+- **US-E2.** As a visitor, when I open `/#/report`, I read:
+
+  > ## 🚩 Report illegal content
+  > Here anyone can anonymously report a link to a SimpleX group, channel or contact address that shares child sexual abuse material (CSAM), when the link is hosted on a server of this catalog. A server that leaves such a link working is hidden from the catalog.
+  > Send only the link. Do not download, save or share anything from it, and report it to [the hotline of your country](https://inhope.org/what-we-do/how-to-report) too.
+
+  then the field **Link** (*https://smp.example.com/g#…*) and the button **Continue**.
+
+### Sending a report
+- **US-E3.** As a visitor, when I enter a link hosted on a server that gives a contact for complaints and click **Continue**, I am asked, in the place of the field:
+
+  > **Have you reported it to the operator of the server?**
+  > The operator of smp.example.com can delete the link, and takes complaints at:
+  > - [https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm](https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm)
+  > - [abuse@example.com](mailto:abuse@example.com)
+  >
+  > Please send the link there first, and give the operator a few days to delete it.
+
+  with the buttons **Yes, and the link still works** and **Not yet**. Of the two contacts, those the server gives are listed. Nothing is sent to the maintainer or kept until I answer.
+
+  A link is one of:
+
+  - a short link of a group, a channel or a contact address: the paths `/g`, `/c` and `/a`, on `https://smp.example.com` or as `simplex:/g#…?h=smp.example.com`, its parameters in the fragment as US-C17 has them;
+  - a full link of a group or a contact address, `https://simplex.chat/contact#/?…` or `simplex:/contact#/?…`, with the server in its `smp`.
+- **US-E3b.** As a visitor, when I enter a link hosted on a server that gives no contact for complaints and click **Continue**, the report is sent at once, and I read:
+
+  > ✅ **Thank you, your report is sent**
+  > The catalog will check that the link works, and then a person will review it. You will not get an answer here: reports are anonymous.
+- **US-E3c.** As a visitor, when I enter a link hosted on a server the catalog does not have and click **Continue**, I read under the field "The server of this link, smp.other.com, is not in this catalog.", and nothing is sent.
+- **US-E3d.** As a visitor, when I enter anything but a link of US-E3 and click **Continue**, a one-time invitation (`/i#…`) and a relay's address (`/r#…`) among them, I read under the field "This is not a link to a SimpleX group, channel or contact address.", and nothing is sent.
+- **US-E3e.** As a visitor, when I click **Continue** with the field empty, nothing happens.
+- **US-E4.** As a visitor, when I click **Yes, and the link still works**, the report is sent, and I read:
+
+  > ✅ **Thank you, your report is sent**
+  > The catalog will check that the link works, and then a person will review it. You will not get an answer here: reports are anonymous.
+- **US-E4b.** As a visitor, when I click **Yes, and the link still works** for a link somebody has reported already, I read the same.
+
+  The link keeps the one report it has, as the maintainer left it: one they rejected stays rejected. A report that was closed because the link had stopped working is open for review again once a check finds the link working.
+- **US-E5.** As a visitor, when I click **Not yet**, nothing is sent, and I read:
+
+  > **Your report is not sent**
+  > Please send the link to the operator of the server first. If it still works a few days later, come back and report it here.
+
+  with the operator's contacts of US-E3 and the button **Back**.
+- **US-E6.** As a visitor, when I click **Back**, I am on `/#/report` as I opened it, the field empty (US-E2).
+
+### The maintainer's review
+- **US-E7.** As the maintainer, when the catalog's check, which runs every 12 hours, finds a reported short link working, the report waits for my review in the catalog's Supabase project: the link, whether it is of a group, a channel or a contact address, the name and the description its server gives for it, the server, the server's contacts for complaints, and when it was reported and last checked.
+
+  The check does not join or connect. It leaves out the image the server gives, which may itself be CSAM.
+- **US-E7b.** As the maintainer, when a visitor reports a full link, the report waits for my review at once, marked as a link the catalog cannot check, with the link, the server, its contacts for complaints and when it was reported.
+- **US-E8.** As the maintainer, when the catalog's check finds a reported link not working before I reviewed it, the report is closed and does not wait for my review.
+- **US-E9.** As the maintainer, when I reject a report, nothing changes on the website, and the catalog does not check its link any more.
+- **US-E10.** As the maintainer, when I confirm a report, the server is with a complaint (US-B5b, US-B40b, US-B40c).
+
+  The 7 days count from then. Sending the complaint, with the link, to the server's contact is mine to do, before I confirm, and, for a server that gave no contact, once it gives one: the website tells the operator it was sent whenever the server gives a contact.
+- **US-E11.** As the maintainer, when I mark a confirmed full link as not working, its complaint is closed: the server is ordinary again, unless another complaint about it is open.
+
+### Checks of the links
+- **US-E12.** As a visitor, when the catalog's check finds the link of a complaint not working, deleted or blocked by the server, the complaint is closed: the server, with a complaint or hidden, is ordinary again, its row and page as US-B5 and US-B40 have them, with its history and uptime, unless another complaint about it is open.
+- **US-E13.** As a visitor, when the catalog's check cannot find out whether the link of a complaint works, because the server does not answer or answers with another error, the server stays as it was, with a complaint or hidden, even after the 7 days.
+- **US-E14.** As a visitor, when the catalog's check finds the link of a complaint still working more than 7 days after the maintainer confirmed it, the server is hidden (US-B5c, US-B40d, US-B40e).
+- **US-E14b.** As a visitor, when more than 7 days have passed since the maintainer confirmed a full link and they have not marked it as not working, the server is hidden.
