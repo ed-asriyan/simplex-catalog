@@ -4,11 +4,11 @@
 /e2e/**/playwright-report/
 
 # Supabase
-/src/supabase/.branches
-/src/supabase/.temp
-/src/supabase/.env.keys
-/src/supabase/.env.local
-/src/supabase/.env.*.local
+/src/**/supabase/.branches
+/src/**/supabase/.temp
+/src/**/supabase/.env.keys
+/src/**/supabase/.env.local
+/src/**/supabase/.env.*.local
 
 # Rust
 /src/**/target
@@ -16,6 +16,7 @@
 
 # Node
 /src/**/node_modules
+/src/**/dist
 
 # Python
 /src/**/__pycache__/
@@ -31,6 +32,6 @@
 /src/apps/website/build
 /src/apps/website/dist
 /src/apps/website/package
-/src/components/website/.svelte-kit
+/src/components/website/implementation/.svelte-kit
 /src/**/vite.config.js.timestamp-*
 /src/**/vite.config.ts.timestamp-*

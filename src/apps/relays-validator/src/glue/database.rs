@@ -7,7 +7,7 @@
 
 use log::info;
 use postgrest::Postgrest;
-use relays_check::ports::{Page, PageOf, Relay, RelayCheck, RelayProfile};
+use relays_check_ports::{Page, PageOf, Relay, RelayCheck, RelayProfile};
 use serde::{self, Deserialize, Serialize};
 
 #[derive(Deserialize)]

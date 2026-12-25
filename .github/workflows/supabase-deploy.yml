@@ -5,7 +5,6 @@ on:
     branches:
       - master
     paths:
-      - 'src/supabase/**'
       - 'src/components/database/**'
       - 'src/components/submissions/**'
       - 'src/apps/database/**'
@@ -15,7 +14,7 @@ on:
 
 defaults:
   run:
-    working-directory: src
+    working-directory: src/apps/database
 
 jobs:
   deploy:
@@ -38,5 +37,5 @@ jobs:
         run: |
           supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
           supabase db push
-          # The functions' code is outside supabase/ (config.toml), which only the API bundles.
+          # The functions' code is outside supabase/ (config.toml), in their own apps, which only the API bundles.
           supabase functions deploy --use-api

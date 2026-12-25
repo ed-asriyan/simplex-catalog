@@ -12,7 +12,7 @@ The root holds the project's projections, each a view of the same catalog:
 | [`src/`](src) | the code: how it works in fact |
 
 ## Components and apps
-The code is components joined by glue ([`design/README.md`](design/README.md)): each component in [`src/components/`](src/components), each app — a thing deployed on its own — in [`src/apps/`](src/apps), with its composition root and its glue.
+The code is components joined by glue ([`design/README.md`](design/README.md)): each app — a thing deployed on its own — in [`src/apps/`](src/apps), with its composition root and its glue, and each component in [`src/components/`](src/components), its ports in `ports/` and its implementation in `implementation/`; the apps and the ports are the design.
 
 | App | What it is | Made of | Runs on |
 |---|---|---|---|
@@ -23,7 +23,7 @@ The code is components joined by glue ([`design/README.md`](design/README.md)): 
 | [`relays-validator`](src/apps/relays-validator) | checks the relays, over clearnet, Tor, I2P and Yggdrasil | `relays_check`, `simplex` | GitHub Actions, every 12 hours |
 | [`bots-validator`](src/apps/bots-validator) | checks the bots | `bots_check`, `simplex` | GitHub Actions, every 12 hours |
 
-The database and the functions are one Supabase project, [`src/supabase/`](src/supabase): the Supabase CLI runs from `src/`. Each app's README says how to run it locally. The workflows are in [`.github/workflows`](.github/workflows), one set per app, each started by changes to the app or to its components.
+The database and the functions are one Supabase project, the app [`src/apps/database/`](src/apps/database), whose `supabase/config.toml` names the functions' apps too: the Supabase CLI runs from `src/apps/database/`. Each app's README says how to run it locally. The workflows are in [`.github/workflows`](.github/workflows), one set per app, each started by changes to the app or to its components.
 
 ## Configuration
 The workflows read their settings from the repository's secrets and variables (GitHub: **Settings → Secrets and variables → Actions**, the **Secrets** and **Variables** tabs, **New repository secret** / **New repository variable**). A secret is what must not be seen; a variable, what may: everything the website is built with is in the pages it serves, so it is a variable. The workflows write each app's `.env` from them.

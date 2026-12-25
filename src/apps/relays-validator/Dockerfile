@@ -1,4 +1,5 @@
-# Built from src/, the build context, which holds the components the app is made of.
+# Built from src/, the build context, which holds the components the app is made of: their ports and their
+# implementations.
 FROM rust:1.100 AS dev
 
 FROM dev AS builder

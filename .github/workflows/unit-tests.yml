@@ -63,15 +63,14 @@ jobs:
             database:
               - 'src/components/database/**'
               - 'src/apps/database/**'
-              - 'src/supabase/**'
               - 'e2e/package.json'
               - '.github/workflows/unit-tests.yml'
             servers:
               - 'src/apps/servers-validator/**'
               - 'src/components/servers_check/**'
+              - 'src/components/simplex/**'
               - 'src/components/geoip/**'
               - 'src/components/info_page/**'
-              - 'src/components/simplex/**'
               - '.github/workflows/unit-tests.yml'
             relays:
               - 'src/apps/relays-validator/**'
@@ -101,11 +100,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            src/components/website/package-lock.json
+            src/components/website/implementation/package-lock.json
             src/apps/website/package-lock.json
 
       - name: Install the component's dependencies
-        working-directory: src/components/website
+        working-directory: src/components/website/implementation
         run: npm ci
 
       - name: Install the app's dependencies
@@ -113,11 +112,11 @@ jobs:
         run: npm ci
 
       - name: The component's unit tests
-        working-directory: src/components/website
+        working-directory: src/components/website/implementation
         run: npm test
 
       - name: The component's architecture check
-        working-directory: src/components/website
+        working-directory: src/components/website/implementation
         run: npm run lint
 
       - name: The app's glue tests
@@ -142,7 +141,7 @@ jobs:
           deno-version: v2.x
 
       - name: The component's unit tests
-        working-directory: src/components/submissions
+        working-directory: src/components/submissions/implementation
         run: deno test
 
       - name: The functions' type check
@@ -169,29 +168,35 @@ jobs:
         run: npm ci
 
       - name: Start the database
-        working-directory: src
-        run: ../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
+        working-directory: src/apps/database
+        run: ../../../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
 
       - name: pgTAP tests
-        working-directory: src
-        run: ../e2e/node_modules/.bin/supabase test db
+        working-directory: src/apps/database
+        run: ../../../e2e/node_modules/.bin/supabase test db
 
-  # Every crate of the validators: each component alone, and each app.
+  # Every crate of the validators: each component's ports, each component's implementation alone, and each app with its glue.
   rust:
     needs: changes
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { crate: components/servers_check, group: servers }
-          - { crate: components/geoip, group: servers }
-          - { crate: components/info_page, group: servers }
+          - { crate: components/servers_check/ports, group: servers }
+          - { crate: components/servers_check/implementation, group: servers }
+          - { crate: components/geoip/ports, group: servers }
+          - { crate: components/geoip/implementation, group: servers }
+          - { crate: components/info_page/ports, group: servers }
+          - { crate: components/info_page/implementation, group: servers }
           - { crate: apps/servers-validator, group: servers }
-          - { crate: components/relays_check, group: relays }
+          - { crate: components/relays_check/ports, group: relays }
+          - { crate: components/relays_check/implementation, group: relays }
           - { crate: apps/relays-validator, group: relays }
-          - { crate: components/bots_check, group: bots }
+          - { crate: components/bots_check/ports, group: bots }
+          - { crate: components/bots_check/implementation, group: bots }
           - { crate: apps/bots-validator, group: bots }
-          - { crate: components/simplex, group: simplex }
+          - { crate: components/simplex/ports, group: simplex }
+          - { crate: components/simplex/implementation, group: simplex }
     if: >-
       contains(fromJSON(needs.changes.outputs.changed), 'servers') ||
       contains(fromJSON(needs.changes.outputs.changed), 'relays') ||

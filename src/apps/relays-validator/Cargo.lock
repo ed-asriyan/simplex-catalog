@@ -1221,9 +1221,11 @@ dependencies = [
  "log",
  "postgrest",
  "relays_check",
+ "relays_check_ports",
  "serde",
  "serde_json",
  "simplex",
+ "simplex_ports",
  "tokio",
 ]
 
@@ -1233,7 +1235,12 @@ version = "0.1.0"
 dependencies = [
  "log",
  "rand 0.10.5",
+ "relays_check_ports",
 ]
+
+[[package]]
+name = "relays_check_ports"
+version = "0.1.0"
 
 [[package]]
 name = "reqwest"
@@ -1476,10 +1483,15 @@ dependencies = [
  "log",
  "rand 0.10.5",
  "serde_json",
+ "simplex_ports",
  "simploxide-client",
  "tokio",
  "tungstenite 0.30.0",
 ]
+
+[[package]]
+name = "simplex_ports"
+version = "0.1.0"
 
 [[package]]
 name = "simploxide-api-types"

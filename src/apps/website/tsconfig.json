@@ -14,7 +14,7 @@
     ],
     "paths": {
       "@/*": [
-        "../../components/website/src/*"
+        "../../components/website/implementation/src/*"
       ]
     }
   },

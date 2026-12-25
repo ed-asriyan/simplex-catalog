@@ -3,7 +3,7 @@
 // shown to the visitor as they are; an answer without them is told as the function's failure.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Result } from '../../../components/website/ports';
+import type { Result } from '../../../components/website/ports/ports';
 import { attempt, err, ok } from './result';
 
 export class Functions {

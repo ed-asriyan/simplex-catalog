@@ -3,7 +3,7 @@
 import type {
     Bot, BotCheck, BotDetails, BotsFilter, BotsSortField, CountryCount, Outbound, Page, PageOf, Relay, RelayCheck,
     RelaysFilter, RelaysSortField, Result, Server, ServerCheck, ServerQuery, Sort,
-} from '../../../components/website/ports';
+} from '../../../components/website/ports/ports';
 import type { Bots, Relays, Servers } from './database';
 import type { Functions } from './functions';
 

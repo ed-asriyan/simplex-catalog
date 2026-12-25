@@ -566,8 +566,13 @@ dependencies = [
 name = "geoip"
 version = "0.1.0"
 dependencies = [
+ "geoip_ports",
  "maxminddb",
 ]
+
+[[package]]
+name = "geoip_ports"
+version = "0.1.0"
 
 [[package]]
 name = "getrandom"
@@ -1000,8 +1005,13 @@ dependencies = [
 name = "info_page"
 version = "0.1.0"
 dependencies = [
+ "info_page_ports",
  "reqwest 0.12.28",
 ]
+
+[[package]]
+name = "info_page_ports"
+version = "0.1.0"
 
 [[package]]
 name = "ipnet"
@@ -1112,9 +1122,9 @@ checksum = "112b39cec0b298b6c1999fee3e31427f74f676e4cb9879ed1a121b43661a4154"
 
 [[package]]
 name = "maxminddb"
-version = "0.33.0"
+version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "317d6b918ba3893345af072f52cb56bcfcb532a9d0ebcf861ab3c25b37a316ac"
+checksum = "4c9e49a0173dbb414d493b4120723a2a833829d7f8bf71fd80b0466fdcd17a16"
 dependencies = [
  "ipnetwork",
  "memchr",
@@ -1737,13 +1747,17 @@ dependencies = [
  "clap",
  "env_logger",
  "geoip",
+ "geoip_ports",
  "info_page",
+ "info_page_ports",
  "log",
  "postgrest",
  "serde",
  "serde_json",
  "servers_check",
+ "servers_check_ports",
  "simplex",
+ "simplex_ports",
  "tokio",
 ]
 
@@ -1753,7 +1767,12 @@ version = "0.1.0"
 dependencies = [
  "log",
  "rand 0.10.2",
+ "servers_check_ports",
 ]
+
+[[package]]
+name = "servers_check_ports"
+version = "0.1.0"
 
 [[package]]
 name = "sha1"
@@ -1800,10 +1819,15 @@ dependencies = [
  "log",
  "rand 0.10.2",
  "serde_json",
+ "simplex_ports",
  "simploxide-client",
  "tokio",
  "tungstenite 0.30.0",
 ]
+
+[[package]]
+name = "simplex_ports"
+version = "0.1.0"
 
 [[package]]
 name = "simploxide-api-types"
