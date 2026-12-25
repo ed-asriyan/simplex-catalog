@@ -50,8 +50,8 @@ const atLeast = (query: Query, filter: { uptime7?: number; uptime30?: number; up
     return query;
 };
 
-/** PostgREST takes a list of ids in the address, which it refuses past ~20KB: 500 ids are well below. */
-const ID_CHUNK = 500;
+/** PostgREST takes a list of ids in the address, which Supabase's gateway refuses past 8KB: 150 ids, of 39 characters each, are well below. */
+const ID_CHUNK = 150;
 const chunks = <T>(all: T[]): T[][] =>
     Array.from({ length: Math.ceil(all.length / ID_CHUNK) }, (_, i) => all.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK));
 
