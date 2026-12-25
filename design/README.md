@@ -11,18 +11,6 @@ flowchart LR
         website[website]
     end
 
-    subgraph app_add_server[add-server]
-        add_server_submissions[submissions]
-    end
-
-    subgraph app_add_bot[add-bot]
-        add_bot_submissions[submissions]
-    end
-
-    subgraph app_add_relay[add-relay]
-        add_relay_submissions[submissions]
-    end
-
     subgraph app_servers_validator[servers-validator]
         servers_check[servers_check]
         servers_simplex[simplex]
@@ -40,21 +28,18 @@ flowchart LR
         bots_simplex[simplex]
     end
 
-    subgraph app_database[database]
+    subgraph app_supabase[supabase]
+        submissions[submissions]
         database[database]
     end
 
     visitor --- website
     maintainer --- database
 
-    website -. "1" .-> add_server_submissions
-    website -. "1" .-> add_bot_submissions
-    website -. "1" .-> add_relay_submissions
+    website -. "3" .-> submissions
     website -. "9" .-> database
 
-    add_server_submissions -. "5" .-> database
-    add_bot_submissions -. "5" .-> database
-    add_relay_submissions -. "5" .-> database
+    submissions -. "5" .-> database
 
     servers_check -- "1" --> servers_simplex
     servers_check -- "1" --> geoip

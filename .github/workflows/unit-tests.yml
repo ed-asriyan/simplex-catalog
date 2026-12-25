@@ -58,11 +58,11 @@ jobs:
               - '.github/workflows/unit-tests.yml'
             functions:
               - 'src/components/submissions/**'
-              - 'src/apps/add-*/**'
+              - 'src/apps/supabase/supabase/functions/**'
               - '.github/workflows/unit-tests.yml'
             database:
               - 'src/components/database/**'
-              - 'src/apps/database/**'
+              - 'src/apps/supabase/**'
               - 'e2e/package.json'
               - '.github/workflows/unit-tests.yml'
             servers:
@@ -145,7 +145,7 @@ jobs:
         run: deno test
 
       - name: The functions' type check
-        run: for app in src/apps/add-*/; do (cd "$app" && deno check index.ts) || exit 1; done
+        run: for function in src/apps/supabase/supabase/functions/add-*/; do (cd "$function" && deno check index.ts) || exit 1; done
 
   database:
     needs: changes
@@ -168,11 +168,11 @@ jobs:
         run: npm ci
 
       - name: Start the database
-        working-directory: src/apps/database
+        working-directory: src/apps/supabase
         run: ../../../e2e/node_modules/.bin/supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta,realtime,storage-api,edge-runtime
 
       - name: pgTAP tests
-        working-directory: src/apps/database
+        working-directory: src/apps/supabase
         run: ../../../e2e/node_modules/.bin/supabase test db
 
   # Every crate of the validators: each component's ports, each component's implementation alone, and each app with its glue.
