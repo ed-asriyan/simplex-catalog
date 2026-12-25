@@ -144,6 +144,7 @@ Geist alone, in five sizes and three weights: 400 to read, 500 for a control and
 - **A page is tiles**, rounded `card`s on the `background`, 16px apart, 8px on a phone, with 24px inside them, 16px on a phone. All of a page's content is in them, and their contents start on one line.
 - **A list page has two**: the first says what the list is, its title, a sentence, the counts, the main button, and a picture beside them if there is one; the second is the list, from top to bottom the filters, how many were found with the list's actions on the right, the rows, and its pages.
 - **The page of one thing** has a first tile, with the way back to its list, its name and status, its actions, its uptime, its facts and its QR code, and a tile for each other part of it, the last its availability history.
+- **A history is of the status alone**, the same for a server, a bot and a relay: when it was online and when offline. Anything else a check finds, a location, an info page, a description, is a fact of the first tile, as the latest check found it.
 - **No tile is in a tile.** What a tile holds is parted by space and thin lines: a bot in the list has no frame.
 
 ## Elevation & Depth
@@ -176,7 +177,7 @@ They are [shadcn-svelte](https://shadcn-svelte.com)'s, in its *nova* style on *n
   - What is as it should be is in `muted-foreground`: *Online*, 100%, a date, a type. What differs is in `foreground`, what is broken in `destructive`. So a column of the same values recedes, and the row that is not like the others is seen.
   - Columns are as wide as what is in them, and the name takes the rest; those read together, the three uptimes, stand closer to each other than to the others.
   - No badge and no filled button in a row. The actions of a row are icons, shown on the row under the pointer or in focus, and always on a touch screen; one that is set, a label, always shows.
-- **Filters.** A condition is a chip that reads as a sentence, `Location is not Tor`; pressing it edits it, its ✕ removes it.
+- **Filters.** A condition is a chip that reads as a sentence, `Location is not Tor`; pressing it edits it, its ✕ removes it. They are the same on every list.
 - **Asking.** A question opens in a dialog of the page, never the browser's; what was done is said in a toast.
 
 Each list and each form has all its states:

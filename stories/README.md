@@ -79,7 +79,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   >
   > 12 online · 3 on Tor · 5 countries
 
-  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number the filters find, with *Refresh* (US-B52), **Columns** (US-B57) and the menu *More actions*, which holds **Import labels** and **Export labels** (US-B31); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
+  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57) and the menu *More actions*, which holds **Import labels** and **Export labels** (US-B31); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
 
   The counts are computed from the servers found online at their latest check:
   - **online** — the total number of servers online at their latest check;
@@ -87,7 +87,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - **countries** — the number of distinct countries that have at least one server online at its latest check, excluding *Tor*, *Yggdrasil* and *I2P*.
 - **US-B2.** As a visitor, when I open `/#/servers`, the world map beside its text has each country with servers found online at their latest check coloured, the more of them the darker; countries with none are left blank.
 - **US-B3.** As a visitor, when I hover a coloured country on the servers' map, I see its flag and name and `8 servers`, the number of its servers found online.
-- **US-B4.** As a visitor, when I click a coloured country on the servers' map, the table shows the servers online in that country: the **Location** filter holds that country alone, *Inclusive*, and **Status** is *Online*; the other filters stay as they were.
+- **US-B4.** As a visitor, when I click a coloured country on the servers' map, the table shows the servers online in that country: every group of conditions has `Status is Online` and `Location is 🇩🇪 Germany`, in place of those it had on status and location; its other conditions stay.
 - **US-B5.** As a visitor, when I open `/#/servers`, the table of the servers has the columns *Server*, *Type*, *Location*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked*, *Added* and *Labels*, and a server's row shows:
   - *Server*: its mark, a small round picture made from its identity, the same for the servers of one identity, or in its place a check box (US-B34); its host, `smp.example.com`, its last 30 characters after `…` when longer; the icon *Open info page* when it has an info page; and *Copy address*;
   - *Type*: `SMP` or `XFTP`;
@@ -105,27 +105,29 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B9.** As a visitor, when I click [How to deploy your own server?](/#/faq) on `/#/servers`, I am on `/#/faq` (US-A14).
 
 ### Filters
-- **US-B10.** As a visitor, when I open `/#/servers`, above the table are the filters **URI** (*Filter by host*), **Identity** (*Filter by identity*), **Type**, **Status**, **Info page**, **Location**, **Labels**, **Min uptime 7d (%)** (*e.g. 90*), **Min uptime 30d (%)** (*e.g. 80*) and **Min uptime 90d (%)** (*e.g. 70*).
-
-  A text or number filter applies a moment after I stop typing; each filter I set goes into the page's address (US-B22).
-- **US-B11.** As a visitor, when I type `example` in **URI**, the table shows the servers whose host contains it, in any case.
-- **US-B12.** As a visitor, when I type `64jc` in **Identity**, the table shows the servers whose identity contains it, in any case.
-- **US-B13.** As a visitor, when I choose *SMP* or *XFTP* in **Type**, the table shows the servers of that type; *All* shows both.
-- **US-B14.** As a visitor, when I choose in **Status** *Online* or *Offline*, the table shows the servers online at their latest check, or offline at it; *Any* shows them all.
-- **US-B14b.** As a visitor, when I choose *Unknown* in **Status**, it goes into the page's address, `filterStatus=unknown`, which the page reads as no filter: the table shows all the servers, and **Status** reads *Any*.
-- **US-B15.** As a visitor, when I choose *Yes* or *No* in **Info page**, the table shows the servers with an info page, or without one; *Any* shows them all.
-- **US-B16.** As a visitor, when I click **Location** (reading *Any*), it opens the list of the locations of the catalog's servers, `Not 🧅 Tor`, `Not 🌿 Yggdrasil` and `Not 🧄 I2P` first, then the countries by name (`Not 🇩🇪 Germany`), each with a check box, and *Exclusive* at its top.
-- **US-B17.** As a visitor, when I tick `Not 🇩🇪 Germany` in the **Location** list, the table shows only the servers that are not in Germany, and the button reads *1 selected*; ticking another hides its servers too.
-- **US-B18.** As a visitor, when I click *Exclusive* at the top of the **Location** list, it reads *Inclusive*, each location reads without *Not* (`🇩🇪 Germany`), and the table shows only the servers in the locations ticked; clicking it again turns it back.
-- **US-B19.** As a visitor, when I click *Clear* in the **Location** list, shown while a location is ticked, every location is unticked and the button reads *Any*.
-- **US-B20.** As a visitor, when I click **Labels**, it opens the list of my labels, `Not added` and `Not ignored`, which work as the locations do (US-B17 to US-B19): ticking `Not added` hides the servers I labelled *Added*; after *Exclusive* is clicked, ticking `added` shows only them.
-- **US-B21.** As a visitor, when I type `90` in **Min uptime 7d (%)**, the table shows the servers whose uptime over the last 7 days is at least 90%; the same for 30 and 90 days.
-- **US-B22.** As a visitor, when I open a link to `/#/servers` with filters in its address, as the page wrote them (`/#/servers?filterProtocol=smp&filterStatus=true`), I see the table with those filters set.
+- **US-B10.** As a visitor, when I open `/#/servers`, above the table are its filters (epic E), and a condition can be on:
+  - *Status*: *Online*, *Offline*, *Unknown*; *Type*: *SMP*, *XFTP*; *Location*: the locations of the catalog's servers, `🧅 Tor`, `🌿 Yggdrasil` and `🧄 I2P` first, then the countries by name; *Info page*: *Yes*, *No*;
+  - *Host* and *Identity*, texts;
+  - *Label*: *Added*, *Ignored*, *None*;
+  - *Uptime 7d*, *Uptime 30d* and *Uptime 90d*, percents; *Last check* and *Added*, times.
+- **US-B11.** As a visitor, when I apply the condition `Host contains example`, the table shows the servers whose host contains it, in any case.
+- **US-B12.** As a visitor, when I apply the condition `Identity contains 64jc`, the table shows the servers whose identity contains it, in any case.
+- **US-B13.** As a visitor, when I apply the condition `Type is SMP`, the table shows the servers of that type.
+- **US-B14.** As a visitor, when I apply the condition `Status is Offline`, the table shows the servers offline at their latest check.
+- **US-B14b.** As a visitor, when I apply the condition `Status is Unknown`, the table shows the servers no check has reached yet.
+- **US-B15.** As a visitor, when I apply the condition `Info page is Yes`, the table shows the servers with an info page; with `Info page is No`, those without one.
+- **US-B16.** As a visitor, when I choose *Location* in the list of fields, I see the locations of the catalog's servers, each to tick, with a search over them, *Search…*.
+- **US-B17.** As a visitor, when I apply the condition `Location is not 🇩🇪 Germany`, the table shows the servers that are not in Germany.
+- **US-B18.** As a visitor, when I apply the condition `Location is any of 🇩🇪 Germany, 🇫🇷 France`, the table shows the servers in either.
+- **US-B20.** As a visitor, when I apply the condition `Label is Added`, the table shows the servers I labelled *Added*; with `Label is None`, those I did not label.
+- **US-B21.** As a visitor, when I apply the condition `Uptime 7d at least 90%`, the table shows the servers whose uptime over the last 7 days is at least 90%; the same for 30 and 90 days.
+- **US-B22.** As a visitor, when I open a link to `/#/servers` with filters in its address, as the page wrote them (`/#/servers?filter=type:is:smp;status:is:online`), I see the table with those filters set.
 - **US-B22b.** As a visitor, when I open a link to `/#/servers` with a sort in its address, as the page wrote it (`/#/servers?sortField=host&sortOrder=asc`), I see the table sorted so, the title *Server* marked with an arrow up.
-- **US-B23.** As a visitor, when I open `/#/servers` with no filter in its address, the filters are those I used last in this browser; on my first visit, **Status** *Online*, the others empty.
-- **US-B24.** As a visitor, when I click **online** in the counts, **Status** becomes *Online*; the other filters stay as they were.
-- **US-B25.** As a visitor, when I click **on Tor** in the counts, **Location** holds *Tor* alone, *Inclusive*, and **Status** becomes *Online*; the other filters stay as they were.
-- **US-B26.** As a visitor, when I click **countries** in the counts, **Location** holds `Not 🧅 Tor`, `Not 🌿 Yggdrasil` and `Not 🧄 I2P`, *Exclusive*, and **Status** becomes *Online*; the other filters stay as they were.
+- **US-B22c.** As a visitor, when I open a link to `/#/servers` with filters in the form `/#/servers?filterProtocol=smp&filterStatus=true&filterCountriesList=DE&filterCountriesInclusive=true`, I see the table with the conditions they say, `Type is SMP`, `Status is Online` and `Location is 🇩🇪 Germany`, and the address becomes that of US-B22.
+- **US-B23.** As a visitor, when I open `/#/servers` with no `filter` in its address, the filters are those I used last in this browser; on my first visit, `Status is Online` alone.
+- **US-B24.** As a visitor, when I click **online** in the counts, every group of conditions has `Status is Online` in place of those it had on status; its other conditions stay.
+- **US-B25.** As a visitor, when I click **on Tor** in the counts, every group of conditions has `Status is Online` and `Location is 🧅 Tor` in place of those it had on status and location; its other conditions stay.
+- **US-B26.** As a visitor, when I click **countries** in the counts, every group of conditions has `Status is Online` and `Location is not any of 🧅 Tor, 🌿 Yggdrasil, 🧄 I2P` in place of those it had on status and location; its other conditions stay.
 
 ### Sorting and pages
 - **US-B27.** As a visitor, when I click a column's title in the servers' table — *Server*, *Type*, *Location*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* or *Added* — the table is sorted by it, descending, the title marked with an arrow down; when I click it again, ascending, an arrow up.
@@ -156,7 +158,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   >
   > Label "added": 3 servers
   > Label "ignored": 1 server
-- **US-B60.** As a visitor, when I click **Replace labels** in that dialog, my labels are those of the file, in the table and saved in my browser.
+- **US-B60.** As a visitor, when I click **Replace labels** in that dialog, my labels are those of the file, in the table and saved in my browser, and I am told "Labels replaced".
 - **US-B33.** As a visitor, when I click **Cancel** in that dialog, or press Escape, my labels stay as they were.
 
 ### Bulk mode
@@ -165,25 +167,31 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   With one server ticked, **Bulk mode (1)** is disabled (hover: *Select 2 or more servers*); with none, neither is there.
 - **US-B53.** As a visitor, when I tick the box in the head of the servers' table, every server on the page is ticked and counts in **Bulk mode**; when I untick it, they are all unticked.
 - **US-B61.** As a visitor, when I click **Deselect**, every server is unticked.
-- **US-B35.** As a visitor, when I click **Bulk mode (3)**, a dialog shows the first of the servers ticked, in the order of the table: `1 / 3`, the QR code of its address, *URI:*, its host and *Copy address* (US-B6), its location, its info page link, its status and its uptime, then **Next →** and **Mark as added and Next →**.
-- **US-B36.** As a visitor, when I click **Next →** in the dialog, it shows the next server, with **← Back** from the second on; on the last one the button reads **Close**, and clicking it closes the dialog.
-- **US-B37.** As a visitor, when I click **← Back** in the dialog, it shows the server before.
-- **US-B38.** As a visitor, when I click **Mark as added and Next →** (**Mark as added and Close** on the last), the server's label *Added* is set in the table and the dialog goes on as **Next →** does.
+- **US-B35.** As a visitor, when I click **Bulk mode (3)**, a dialog shows the first of the servers ticked, in the order of the table: its mark and its host, `1 of 3`, the QR code of its address, its status, type and location, its uptime over 7, 30 and 90 days, **Copy address** (US-B6), **Next** and **Mark as added**.
+- **US-B36.** As a visitor, when I click **Next** in the dialog, it shows the next server, with **Back** from the second on; on the last one the button reads **Close**, and clicking it closes the dialog.
+- **US-B37.** As a visitor, when I click **Back** in the dialog, it shows the server before.
+- **US-B38.** As a visitor, when I click **Mark as added** in the dialog, the server's label *Added* is set in the table and the dialog goes on as **Next** does.
 
   The label is saved in my browser, for me only, and is there when I come back.
 - **US-B39.** As a visitor, when I click the dialog's ✕ or press Escape, it closes.
 
 ### A server's page
 - **US-B40.** As a visitor, when I open a server's page, `/#/servers/<id>`, I see:
-  - its type and its host, `SMP smp.example.com`, the host's last 30 characters after `…` when longer, and `Identity 64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E`;
-  - when other servers in the catalog have the same identity, `There is 1 more server with this identity →`, or `There are 2 more servers with this identity →`;
-  - the QR code of its address, *URI:*, its host and *Copy address* (US-B6);
-  - *Location*, *Status*, *Uptime*, *Info page* (a link reading *Info page*, to its info page, when it has one), *Checked*, *Added*, *Labels* (US-B30) and *URI*, as the table shows them, both labels always there;
+  - **← Servers**; its mark and its host, `smp.example.com`; its status and its type, `SMP`;
+  - **Copy address** (US-B6), and its labels, **Add** and **Ignore**, **Added** and **Ignored** once set (US-B30);
+  - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%, `N/A` for a period with no check;
+  - *Location*: `🇩🇪 Germany`, as its latest check found it, "Not known yet" before its first check;
+  - *Info page*: the link to it, `https://smp.example.com` (US-B7), or "None";
+  - *Identity*: `64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E`, and, when other servers in the catalog have the same, `There is 1 more server with this identity`, or `There are 2 more servers with this identity`;
+  - *Checked*, `2 hours ago`, or "Not checked yet"; *Added*, `3 days ago`;
   - *Complaints address*: the SimpleX address the server gives for complaints (US-B56), as a link reading it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, cut with `…` where it is wider than the page has room for, whole on hover; when it gives none or gives anything but a SimpleX address, or before its first check, "Not specified";
-  - **Availability History**: the timeline of its checks that found something different from the one before, scrolled to the latest, each with its date and time (`Nov 25, 2026`, `10:00 AM`), its *Status*, `Online 🇩🇪` or `Offline`, and its *Is Info Page*, `Available` or `Not Available`, its dot green when both are, red otherwise; before its first check, "No availability data yet."
-- **US-B41.** As a visitor, when I click `There is 1 more server with this identity →`, I am on `/#/servers?filterIdentity=<its identity>`, the table showing the servers with that identity.
+  - the QR code of its address, "Scan it in SimpleX";
+  - **Availability history**: a bar for each of the last 90 days, the last 45 on a phone, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-B64.** As a visitor, when I click **← Servers** on a server's page, I am on `/#/servers`, its filters as I left them.
+- **US-B65.** As a visitor, when I click **Show all 7** in the **Availability history** of a server, I see every change of its status in the last 90 days.
+- **US-B41.** As a visitor, when I click `There is 1 more server with this identity` on a server's page, I am on `/#/servers`, its only condition `Identity contains <its identity>`, the table showing the servers with that identity.
 - **US-B55.** As a visitor, when I click a server's *Complaints address*, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, on its page, the address opens in a new tab, for SimpleX to connect to it.
-- **US-B42.** As a visitor, when I open `/#/servers/<id>` with an id the catalog does not have, I read "Server not found."
+- **US-B42.** As a visitor, when I open `/#/servers/<id>` with an id the catalog does not have, I read "Server not found", with **All servers**, which leads to `/#/servers`.
 
 ### Adding a server
 - **US-B43.** As a visitor, when I click **Add server**, a dialog opens, **Add a server**: "Paste its SMP or XFTP address.", a field (*smp://identity@smp.example.com*), **Cancel**, and **Add server**, disabled while the field is empty.
@@ -191,7 +199,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 
   > The server is added to the database. If the server is available, it will soon appear in the table for everyone.
 
-  and the server is in the table at once, *Unknown* until its first check (US-B48); it shows under **Status** *Any*, not under the *Online* of a first visit.
+  and the server is in the table at once, *Unknown* until its first check (US-B48); it shows with no condition on its status, not with the `Status is Online` of a first visit.
 
   An address is a URL with:
 
@@ -210,7 +218,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B54.** As a visitor, when I click **Cancel** in the dialog, or press Escape, it closes, and nothing is added.
 
 ### Checks
-- **US-B48.** As a visitor, when the catalog's check, which runs every 12 hours, finds a server answering as a SMP or XFTP server at its address, the server shows *Online*, and when it finds it not answering, even after a few tries, *Offline*; its *Checked* is the check's time, and the check is in its **Availability History** (US-B40) when it found something different from the one before.
+- **US-B48.** As a visitor, when the catalog's check, which runs every 12 hours, finds a server answering as a SMP or XFTP server at its address, the server shows *Online*, and when it finds it not answering, even after a few tries, *Offline*; its *Checked* is the check's time, and the check is a change in its **Availability history** (US-B40) when it found another status than the one before.
 - **US-B49.** As a visitor, when the catalog's check finds where a server's host is, the server's *Location* is the country of its host's address, or *Tor*, *Yggdrasil* or *I2P* for a host on one of them.
 - **US-B50.** As a visitor, when the catalog's check finds a server's host answering over HTTPS (HTTP for a host on Tor, I2P or Yggdrasil) within 5 seconds with a page that mentions SimpleX, the server has an info page.
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
@@ -228,8 +236,10 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 
   > # Bots
   > Community-run SimpleX bots. Anyone can add one anonymously, and each is checked every 12 hours.
+  >
+  > 14 online · 16 in all
 
-  then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search* and the status filter; `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Last check: 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
+  the bots listed that were online at their latest check, and all of them; then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search* and the filters (US-C7); `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Checked 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
 - **US-C2.** As a visitor, when I click **Visit** on a bot's card, the bot's address opens in a new tab, for SimpleX to connect to it.
 - **US-C3.** As a visitor, when I click a bot's card anywhere but **Visit**, I am on the bot's page, `/#/bots/<id>` (US-C12).
 - **US-C4.** As a visitor, when I click [How to create your own bot?](/#/faq) on `/#/bots`, I am on `/#/faq` (US-A14).
@@ -237,31 +247,39 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 
 ### Search, filter and pages
 - **US-C6.** As a visitor, when I type `echo` in *Search*, a moment after I stop typing the cards are the bots whose name or description contains it, in any case, from the first page.
-- **US-C7.** As a visitor, when I choose *Online* or *Offline* in the status filter, the cards are the bots online at their latest check, or offline at it, from the first page; *All* shows them all.
-- **US-C8.** As a visitor, when my search or filter finds no bot after one that found some, I read `0 bots`, and there are neither cards nor pages.
-- **US-C9.** As a visitor, when I open a link to `/#/bots` with a search and a filter in its address, as the page wrote them (`/#/bots?filterStatus=false&q=echo`), I see the cards they find.
-- **US-C10.** As a visitor, when I open `/#/bots` with neither in its address, the search and the filter are those I used last in this browser; on my first visit, no search and *Online*.
+- **US-C7.** As a visitor, when I open `/#/bots`, under *Search* are its filters (epic E), and a condition can be on *Status*, *Online*, *Offline* or *Unknown*; on *Uptime 7d*, *Uptime 30d* and *Uptime 90d*, percents; and on *Last check* and *Added*, times.
+- **US-C7b.** As a visitor, when I apply the condition `Status is Offline`, the cards are the bots offline at their latest check, from the first page.
+- **US-C7c.** As a visitor, when I apply the condition `Uptime 30d at least 90%`, the cards are the bots whose uptime over the last 30 days is at least 90%, from the first page; the same for 7 and 90 days.
+- **US-C8.** As a visitor, when my search and filters find no bot, I read `0 bots` and "No bots match", with **Clear search and filters**, and there are neither cards nor pages.
+- **US-C30.** As a visitor, when I click **Clear search and filters**, the search is empty, there is no condition, and the cards are all the bots.
+- **US-C31.** As a visitor, when I click **online** in the bots' counts, the only condition is `Status is Online`.
+- **US-C31b.** As a visitor, when I click **in all** in the bots' counts, there is no condition, and the list shows them all.
+- **US-C9.** As a visitor, when I open a link to `/#/bots` with a search and filters in its address, as the page wrote them (`/#/bots?filter=status:is:offline&q=echo`), I see the cards they find; the form `/#/bots?filterStatus=false&q=echo` is read too, and the address becomes that one.
+- **US-C10.** As a visitor, when I open `/#/bots` with neither in its address, the search and the filters are those I used last in this browser; on my first visit, no search and `Status is Online`.
 
-  The cards, `10 bots` and the pages are those of that filter alone, the same on every visit.
+  The cards, `10 bots` and the pages are those of that condition alone, the same on every visit.
 - **US-C11.** As a visitor, when I click *Next page* or *Previous page* under the cards, the cards are that page's, and the page goes into the address.
 
   Beside them I read `Page 1 of 3`; each is disabled when there is no page that way.
 - **US-C11b.** As a visitor, when I open a link to `/#/bots` whose page number is past the last page of the bots it finds, I see the last page: its cards, its number under them, `Page 1 of 1`, and in the address.
 
-  For example, when 10 bots are online and a page holds 12, `/#/bots?filterStatus=true&pageNumber=2` shows the only page there is, and the address becomes `/#/bots?filterStatus=true&pageNumber=1`.
+  For example, when 10 bots are online and a page holds 12, `/#/bots?filter=status:is:online&pageNumber=2` shows the only page there is, and the address becomes `/#/bots?filter=status:is:online&pageNumber=1`.
 
 ### A bot's page
 - **US-C12.** As a visitor, when I open a bot's page, `/#/bots/<id>`, I see:
-  - its image, or the icon of a bot; its name with *Online*, *Offline* or, before its first check, *Unknown*; `Last check: 2 hours ago`;
-  - **Open the bot**, and the icon *Copy address*;
-  - **Description**: its description, or "*Empty. Read "The First Bot's Message" to understand how the bot works.*";
-  - **Commands**, when it offers any: a table of each command's *Keyword* (`help`) and *Label* (`Show help`);
-  - **The First Bot's Message**, when it wrote one: what it wrote first to whoever connected to it, line breaks kept;
-  - **Uptime**: *7 days*, *30 days* and *90 days*, `100%`, `97%`, `90%`, each red when below 90%, and the timeline of its checks that found it different from the one before, each with its date and time and *Is Online*, `Online` (green) or `Offline` (red);
-  - "The bot was added to the catalog 3 days ago".
+  - **← Bots**; its image, or the icon of a bot; its name, with *Online*, *Offline* or, before its first check, *Unknown*, and `Checked 2 hours ago`;
+  - **Open the bot** and **Copy address**;
+  - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%;
+  - *Description*: its description, or "Empty. Read the first message to understand how the bot works."; *Added*, `3 days ago`;
+  - the QR code of its address, "Scan it in SimpleX";
+  - **First message**, when it wrote one: what it wrote first to whoever connected to it, line breaks kept;
+  - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
+  - **Availability history**: a bar for each of the last 90 days, the last 45 on a phone, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-C32.** As a visitor, when I click **← Bots** on a bot's page, I am on `/#/bots`, its search and filters as I left them.
+- **US-C33.** As a visitor, when I click **Show all 7** in the **Availability history** of a bot, I see every change of its status in the last 90 days.
 - **US-C13.** As a visitor, when I click **Open the bot**, the bot's address opens in a new tab, for SimpleX to connect to it.
-- **US-C14.** As a visitor, when I click *Copy address* on a bot's page, the bot's address is copied, and I am told "Address copied".
-- **US-C15.** As a visitor, when I open `/#/bots/<id>` with an id nobody has added, I read "Bot not found."
+- **US-C14.** As a visitor, when I click **Copy address** on a bot's page, the bot's address is copied, and I am told "Address copied".
+- **US-C15.** As a visitor, when I open `/#/bots/<id>` with an id nobody has added, I read "Bot not found", with **All bots**, which leads to `/#/bots`.
 
 ### Adding a bot
 - **US-C16.** As a visitor, when I click **Add bot**, a dialog opens, **Add a bot**: "Paste its invite link.", a field (*https://smp.example.com/a#…*), **Cancel**, and **Add bot**, disabled while the field is empty.
@@ -306,17 +324,17 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 - **US-C22.** As the maintainer, when I approve a bot a visitor added, in the catalog's Supabase project, the catalog checks it from its next check on, and the website lists it once a check has read its profile.
 
   Whether to approve it is mine to decide: the catalog lists an approved bot whatever its profile says it is, a bot, a person, or nothing.
-- **US-C23.** As a visitor, when I open the page of a bot the maintainer has not approved, `/#/bots/<id>`, I read "Error: Bot not found", in red.
+- **US-C23.** As a visitor, when I open the page of a bot the maintainer has not approved, `/#/bots/<id>`, I read "Bot not found", with **All bots**, which leads to `/#/bots`.
 
   The catalog never checks or lists a bot the maintainer has not approved.
 - **US-C24.** As a visitor, when the catalog's check, which runs every 12 hours, reads the profile at an approved bot's address, the bot shows the name, description, image and commands the profile gives.
-- **US-C24b.** As a visitor, when the catalog's check reads the profile at an approved bot's address and the profile no longer lists a command an earlier check found, the bot's page, `/#/bots/<id>`, no longer shows that command in its table of `Keyword` and `Label`, and shows the commands the profile lists now, a new one among them; when the profile lists none, the page has no **Commands** heading.
-- **US-C25.** As a visitor, when the catalog's check finds that a bot accepted the catalog as a contact within the time limit, the bot shows *Online*, and when it finds it did not, even after a few tries, *Offline*; its `Last check` is the check's time.
+- **US-C24b.** As a visitor, when the catalog's check reads the profile at an approved bot's address and the profile no longer lists a command an earlier check found, the bot's page, `/#/bots/<id>`, no longer shows that command among its **Commands**, and shows the commands the profile lists now, a new one among them; when the profile lists none, the page has no **Commands** heading.
+- **US-C25.** As a visitor, when the catalog's check finds that a bot accepted the catalog as a contact within the time limit, the bot shows *Online*, and when it finds it did not, even after a few tries, *Offline*; its *Checked* is the check's time.
 
   The catalog connects incognito, and deletes the contact once the check is over.
-- **US-C26.** As a visitor, when the catalog's check finds that a bot's address does not exist, the bot shows what the check before it found, its status, name, description and first message, and its `Last check` is that check's time: nothing new is recorded for it.
-- **US-C27.** As a visitor, when the catalog's check finds what a bot wrote first after accepting the contact, within the time limit, **The First Bot's Message** is that message; when the bot wrote nothing, it is the message an earlier check found, or none.
-- **US-C28.** As a visitor, when the catalog's check of a bot is over, the bot's uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is in its timeline when it found it different from the one before.
+- **US-C26.** As a visitor, when the catalog's check finds that a bot's address does not exist, the bot shows what the check before it found, its status, name, description and first message, and its *Checked* is that check's time: nothing new is recorded for it.
+- **US-C27.** As a visitor, when the catalog's check finds what a bot wrote first after accepting the contact, within the time limit, **First message** is that message; when the bot wrote nothing, it is the message an earlier check found, or none.
+- **US-C28.** As a visitor, when the catalog's check of a bot is over, the bot's uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is a change in its **Availability history** when it found another status than the one before.
 
 ## D. Relays
 The chat relays the catalog lists: their list, a relay's own page, adding a relay, and what the catalog's checks find.
@@ -326,8 +344,10 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
 
   > # Relays
   > Community-run SimpleX relays. Anyone can add one anonymously, and each is checked every 12 hours.
+  >
+  > 9 online · 11 in all
 
-  then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are the filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays found."
+  the relays listed that were online at their latest check, and all of them; then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are its filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays match these filters", with **Clear all filters** (US-E11).
 - **US-D2.** As a visitor, when I click *Copy address* beside a relay's address in the table, the address is copied, and I am told "Address copied".
 - **US-D3.** As a visitor, when I click a relay's row anywhere but *Copy address*, I am on the relay's page, `/#/relays/<id>` (US-D14).
 - **US-D4.** As a visitor, when I click [How to deploy your own relay?](/#/faq) on `/#/relays`, I am on `/#/faq` (US-A14).
@@ -335,13 +355,16 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
 - **US-D5.** As a visitor, when I click *Refresh*, the table is fetched again with what the latest checks found, its icon turning while it loads.
 
 ### Filters, sorting and pages
-- **US-D6.** As a visitor, when I open `/#/relays`, above the table are the filters **URI** (*Filter by URI*), **Name** (*Filter by name*), **Status**, **Min uptime 7d (%)** (*e.g. 90*), **Min uptime 30d (%)** (*e.g. 80*) and **Min uptime 90d (%)** (*e.g. 70*).
+- **US-D6.** As a visitor, when I open `/#/relays`, above the table are its filters (epic E), and a condition can be on *Status*, *Online* or *Offline*; on *Name* and *Address*, texts; on *Uptime 7d*, *Uptime 30d* and *Uptime 90d*, percents; and on *Last check* and *Added*, times.
+- **US-D7.** As a visitor, when I apply the condition `Name contains relay`, the table shows the relays whose name contains it, in any case; with `Address contains example`, those whose address does.
+- **US-D8.** As a visitor, when I apply the condition `Status is Offline`, the table shows the relays offline at their latest check.
+- **US-D9.** As a visitor, when I apply the condition `Uptime 7d at least 90%`, the table shows the relays whose uptime over the last 7 days is at least 90%; the same for 30 and 90 days.
+- **US-D10.** As a visitor, when I open a link to `/#/relays` with filters in its address, as the page wrote them (`/#/relays?filter=name:contains:relay`), I see the table with those filters set.
 
-  A text or number filter applies a moment after I stop typing.
-- **US-D7.** As a visitor, when I type `example` in **URI**, or `relay` in **Name**, the table shows the relays whose address or name contains it, in any case.
-- **US-D8.** As a visitor, when I choose *Online* or *Offline* in **Status**, the table shows the relays online at their latest check, or offline at it; *Any* shows them all.
-- **US-D9.** As a visitor, when I type `90` in **Min uptime 7d (%)**, the table shows the relays whose uptime over the last 7 days is at least 90%; the same for 30 and 90 days.
-- **US-D10.** As a visitor, when I open a link to `/#/relays` with filters in its address, as the page wrote them (`/#/relays?filterStatus=any&filterName=relay`), I see the table with those filters set; when I open it with none, the filters are those I used last in this browser, and on my first visit **Status** *Online*.
+  The form `/#/relays?filterStatus=any&filterName=relay` is read too, and the address becomes that one.
+- **US-D10b.** As a visitor, when I open `/#/relays` with no `filter` in its address, the filters are those I used last in this browser; on my first visit, `Status is Online` alone.
+- **US-D28.** As a visitor, when I click **online** in the relays' counts, the only condition is `Status is Online`.
+- **US-D28b.** As a visitor, when I click **in all** in the relays' counts, there is no condition, and the list shows them all.
 - **US-D11.** As a visitor, when I click a column's title in the relays' table — *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* or *Added* — the table is sorted by it, descending, the title marked with an arrow down; when I click it again, ascending, an arrow up.
 
   The sort goes into the page's address.
@@ -357,9 +380,17 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   The columns I hid are saved in my browser, for me only, and stay hidden when I come back.
 
 ### A relay's page
-- **US-D14.** As a visitor, when I open a relay's page, `/#/relays/<id>`, I see its image, or the icon of a relay without one; its name with *Online* or *Offline*; `Last check: 2 hours ago`; the QR code of its address, the address, its first 28 characters then `…` when longer, and *Copy address*; **Availability History**, the timeline of its checks that found it different from the one before, each with its date and time and *Is Online*, `Online` (green) or `Offline` (red), or "No availability data yet."; and "Added to the catalog 3 days ago".
-- **US-D15.** As a visitor, when I click *Copy address* on a relay's page, the address is copied, and I am told "Address copied".
-- **US-D16.** As a visitor, when I open `/#/relays/<id>` with an id of no relay the catalog lists, I read "Relay not found."
+- **US-D14.** As a visitor, when I open a relay's page, `/#/relays/<id>`, I see:
+  - **← Relays**; its image, or the icon of a relay without one; its name, or `—`, with *Online* or *Offline*, and `Checked 2 hours ago`;
+  - **Copy address**;
+  - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%;
+  - *Address*: its address, whole; *Added*, `3 days ago`;
+  - the QR code of its address, "Scan it in SimpleX";
+  - **Availability history**: a bar for each of the last 90 days, the last 45 on a phone, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-D29.** As a visitor, when I click **← Relays** on a relay's page, I am on `/#/relays`, its filters as I left them.
+- **US-D30.** As a visitor, when I click **Show all 7** in the **Availability history** of a relay, I see every change of its status in the last 90 days.
+- **US-D15.** As a visitor, when I click **Copy address** on a relay's page, the address is copied, and I am told "Address copied".
+- **US-D16.** As a visitor, when I open `/#/relays/<id>` with an id of no relay the catalog lists, I read "Relay not found", with **All relays**, which leads to `/#/relays`.
 
 ### Adding a relay
 - **US-D17.** As a visitor, when I click **Add relay**, a dialog opens, **Add a relay**: "Paste its address.", a field (*https://smp.example.com/r#…*), **Cancel**, and **Add relay**, disabled while the field is empty.
@@ -402,4 +433,38 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
 
   A relay no check has reached yet is not listed.
 - **US-D23.** As a visitor, when the catalog's check finds a relay not answering, the relay shows *Offline*, with the name and image an earlier check found.
-- **US-D24.** As a visitor, when the catalog's check of a relay is over, the relay's *Checked* is the check's time, its uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is in its **Availability History** when it found it different from the one before.
+- **US-D24.** As a visitor, when the catalog's check of a relay is over, the relay's *Checked* is the check's time, its uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is a change in its **Availability history** when it found another status than the one before.
+
+## E. Filters
+How a visitor narrows the list of servers (`/#/servers`), of bots (`/#/bots`) or of relays (`/#/relays`): the three work the same, each on its own fields (US-B10, US-C7, US-D6).
+
+A **condition** reads as a sentence: a field, what is asked of it, and a value, `Uptime 30d at least 90%`. Conditions stand in **groups**: a server is found when it meets every condition of at least one group, and with no condition, everything is found. What can be asked depends on the field:
+
+| Field | Asked | Value |
+|---|---|---|
+| one of several (*Status*, *Location*) | *is*, *is not* | one or more of them; `is any of` and `is not any of` with more than one |
+| a text (*Host*, *Name*) | *contains*, *doesn't contain* | a text, in any case |
+| a percent (*Uptime 7d*) | *at least*, *below*, *has no data* | 0 to 100; none for *has no data* |
+| a time (*Last check*, *Added*) | *in the last*, *more than* | a number of days: `Added in the last 7 days`, `Last check more than 2 days ago` |
+
+What has no value in a field, the uptime of a server never checked, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
+
+### Adding conditions
+- **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or** and **Clear all** at the end of the last.
+
+  A condition with more than two values names the first and counts the rest: `Location is not any of 🧅 Tor +2`.
+- **US-E2.** As a visitor, when I click **Add filter**, **And** or **Or**, a list of the fields opens, in groups, *About*, *Mine*, *Availability* and *Dates*, with a search, *Filter by…*, ready to type in.
+- **US-E3.** As a visitor, when I type `up` in *Filter by…*, the list holds the fields whose name has it, *Uptime 7d*, *Uptime 30d* and *Uptime 90d*; with none, "No such field."
+- **US-E4.** As a visitor, when I choose a field, I see its name, what can be asked of it, the first chosen, its values to tick or a field to type one in, and **Apply**, disabled until there is a value; and *Back to fields*, which returns to the list.
+- **US-E5.** As a visitor, when I click **Apply**, or press Enter where I type the value, the condition joins the group whose **And** I clicked, and the list shows what it finds.
+- **US-E5b.** As a visitor, when I click **Apply** after **Or**, the condition is a new group, after an *or*, and the list shows also what it finds.
+- **US-E6.** As a visitor, when I press Escape, or click beside it, before **Apply**, it closes, and the conditions stay as they were.
+
+### Changing and removing them
+- **US-E7.** As a visitor, when I click a condition, `Status is Online`, it opens with its question and its values chosen, and **Apply** puts what I chose in its place.
+- **US-E8.** As a visitor, when I click a condition's ✕ (*Remove Status filter*), it is removed, with its group when it was the last in it.
+- **US-E9.** As a visitor, when I click **Clear all**, there is no condition, and the list shows everything.
+
+  What I left is remembered: when I open the list again, there is still no condition.
+- **US-E10.** As a visitor, when the conditions of the servers' or the relays' list find nothing, I read `0 servers` and "No servers match these filters", with **Clear all filters**.
+- **US-E11.** As a visitor, when I click **Clear all filters**, there is no condition, and the list shows everything.
