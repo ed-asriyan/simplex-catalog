@@ -11,11 +11,13 @@ colors:
     muted: "#f5f5f5"
     muted-foreground: "#6b6b6b"
     border: "#e5e5e5"
-    ring: "#8a8a8a"
+    ring: "#858585"
     destructive: "#d4000a"
     success: "#00874c"
     map: "#156cdd"
     land: "#e8e8e8"
+    row-stripe: "#f7f7f7"
+    row-active: "#e3edfc"
   dark:
     primary: "#e5e5e5"
     primary-foreground: "#171717"
@@ -29,6 +31,8 @@ colors:
     success: "#3ec87d"
     map: "#4c99f8"
     land: "#262626"
+    row-stripe: "#161616"
+    row-active: "#16243a"
 typography:
   title:
     fontFamily: Geist
@@ -92,12 +96,16 @@ components:
     typography: "{typography.control}"
     rounded: "{rounded.control}"
     height: 36px
-  row-selected:
-    backgroundColor: "{colors.light.muted}"
+  row-stripe:
+    backgroundColor: "{colors.light.row-stripe}"
     textColor: "{colors.light.muted-foreground}"
     typography: "{typography.data}"
-  row-selected-offline:
-    backgroundColor: "{colors.light.muted}"
+  row-active:
+    backgroundColor: "{colors.light.row-active}"
+    textColor: "{colors.light.muted-foreground}"
+    typography: "{typography.data}"
+  row-active-offline:
+    backgroundColor: "{colors.light.row-active}"
     textColor: "{colors.light.destructive}"
     typography: "{typography.data}"
 ---
@@ -115,7 +123,7 @@ Greys, and three colours that each mean one thing:
 - **destructive** — it is broken, or this deletes: *Offline*, a bad uptime, an error, a delete button.
 - **map** — how many servers a country has, on the world map alone.
 
-A fourth is not added for a new kind of data: a type, a label or a category is a word, in an outlined badge at most.
+A fourth is not added for a new kind of data: a type, a label or a category is a word. The one thing with colours of its own is a server's mark (*Tables*), which means nothing but itself.
 
 - `foreground` is for what a person came to read, `muted-foreground` for the rest: a column's title, a date, a hint.
 - A colour is never the only sign of anything: a word or an icon says the same.
@@ -136,7 +144,6 @@ Geist alone, in five sizes and three weights: 400 to read, 500 for a control and
 - Distances are the steps of `spacing`: up to 8px inside a thing, 12px to 16px between things of one group, 24px and more between groups. What belongs together is closer than what does not.
 - The menu is in the header from 1200px, and behind *Open menu* below. A table is a list of cards below 768px. Nothing makes the page itself scroll sideways, from 360px.
 - **Every list page has one frame**, whatever it lists: the title, a sentence and the counts, with the main button under them and a picture beside them if there is one; then one panel, which holds from top to bottom the filters, how many were found with the list's actions on the right, the list, and its pages.
-- A row of a table is one line high: what does not fit is cut with `…`, not wrapped.
 
 ## Elevation & Depth
 Flat: a thin line parts one thing from another. Only what lies over the page, a menu, a popover or a dialog, has a shadow.
@@ -160,6 +167,13 @@ They are [shadcn-svelte](https://shadcn-svelte.com)'s, in its *nova* style on *n
 - **Buttons.** One filled button a page, for its main action; the others are outlined, or bare in a toolbar and a row. 32px high, 36px for the main one, 28px in a row; on a phone, what is tapped has 44px to itself.
 - **Icons.** [Lucide](https://lucide.dev), 16px, in the colour of the text beside them. An icon alone has an accessible name and a tooltip. No emoji, but a country's flag and the marks of Tor, I2P and Yggdrasil.
 - **Status.** A dot and its word, the same on every page.
+- **Tables.** Read along the row, among hundreds of them:
+  - A row is 36px high and one line: what does not fit is cut with `…`, not wrapped.
+  - Every second row has `row-stripe` behind it, with no lines between rows; the row under the pointer and one that is ticked have `row-active`. The head stays in sight while the rows scroll.
+  - A row starts with what a person finds it again by: a server's mark, a small picture made from its identity, so servers of one identity have the same; a bot's or a relay's image. The name is beside it, the only thing in 500.
+  - What is as it should be is in `muted-foreground`: *Online*, 100%, a date, a type. What differs is in `foreground`, what is broken in `destructive`. So a column of the same values recedes, and the row that is not like the others is seen.
+  - Columns are as wide as what is in them, and the name takes the rest; those read together, the three uptimes, stand closer to each other than to the others.
+  - No badge and no filled button in a row. The actions of a row are icons, shown on the row under the pointer or in focus, and always on a touch screen; one that is set, a label, always shows.
 - **Filters.** A condition is a chip that reads as a sentence, `Location is not Tor`; pressing it edits it, its ✕ removes it.
 - **Asking.** A question opens in a dialog of the page, never the browser's; what was done is said in a toast.
 
@@ -174,4 +188,5 @@ Each list and each form has all its states:
 - Do look at the page in both themes, at 390px and at 1280px, by keyboard, with one row, a hundred and none.
 - Don't put a second filled button on a page.
 - Don't colour a whole row, a background or a border to say something of its data.
+- Don't make every cell equally dark: if all of a row is `foreground`, none of it is.
 - Don't give a new field a column, a colour or a filter control of its own by default: it is a choice in *Columns* and in the filters.
