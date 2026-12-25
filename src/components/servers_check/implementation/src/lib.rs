@@ -1,5 +1,6 @@
-//! Checks every server the catalog lists: its test, its location and its info page (US-B48…US-B51).
+//! Checks every server the catalog lists: its test, its location and its info page and the address it gives for complaints (US-B48…US-B51, US-B56).
 
+mod address;
 mod check;
 mod host;
 

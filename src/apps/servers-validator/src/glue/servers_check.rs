@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use servers_check_ports::{Availability, Page, PageOf, Server, ServerCheck};
+use servers_check_ports::{Availability, Page, PageOf, Server, ServerCheck, ServerTest};
 
 use super::database::Database;
 
@@ -19,8 +19,8 @@ where
     G: geoip_ports::Inbound,
     I: info_page_ports::Inbound,
 {
-    async fn test_server(&self, url: &str) -> Option<Availability> {
-        self.simplex.test_server(url).await.map(availability)
+    async fn test_server(&self, url: &str) -> Option<ServerTest> {
+        self.simplex.test_server(url).await.map(server_test)
     }
 
     async fn country(&self, host: &str) -> Option<String> {
@@ -40,7 +40,19 @@ where
     }
 }
 
-fn availability(availability: simplex_ports::Availability) -> Availability {
+fn server_test(
+    simplex_ports::ServerTest {
+        availability,
+        complaints_address,
+    }: simplex_ports::ServerTest,
+) -> ServerTest {
+    ServerTest {
+        availability: availability_of(availability),
+        complaints_address,
+    }
+}
+
+fn availability_of(availability: simplex_ports::Availability) -> Availability {
     match availability {
         simplex_ports::Availability::Online => Availability::Online,
         simplex_ports::Availability::Offline => Availability::Offline,

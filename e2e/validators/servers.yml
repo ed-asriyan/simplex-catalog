@@ -39,7 +39,7 @@ services:
       - supabase
 
   smp-client:
-    command: ["sh", "-c", './simplex-chat --create-bot-display-name simplex-catalog.asriyan.me -p 80 --socks-proxy $$SOCKS5_PROXY --socks-mode always -s "$$SMP_SERVER"']
+    command: ["sh", "-c", './simplex-chat --create-bot-display-name simplex-catalog-asriyan-me -p 80 --socks-proxy $$SOCKS5_PROXY --socks-mode always -s "$$SMP_SERVER"']
     environment:
       - SMP_SERVER=${E2E_SMP_SERVER:-}
 

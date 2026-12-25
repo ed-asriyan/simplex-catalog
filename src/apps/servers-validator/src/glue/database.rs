@@ -34,6 +34,7 @@ struct ServerStatusRow<'a> {
     status: bool,
     country: &'a str,
     info_page_available: bool,
+    complaints_address: Option<&'a str>,
 }
 
 pub struct Database {
@@ -106,6 +107,7 @@ impl Database {
             status: check.availability == Availability::Online,
             country: &check.country,
             info_page_available: check.info_page_available,
+            complaints_address: check.complaints_address.as_deref(),
         };
         if self.dry {
             info!("Dry run: would add the server status {row:?}");

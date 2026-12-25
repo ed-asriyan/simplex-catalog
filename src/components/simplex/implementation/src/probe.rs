@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use tungstenite::{Message, connect};
 
-use crate::ports::{Availability, RelayCheck, RelayProfile};
+use crate::ports::{Availability, RelayCheck, RelayProfile, ServerTest};
 
 /// Sends `cmd` to the CLI at `uri` and gives its answer; `None` when it could not be asked or did not answer.
 async fn ask(uri: &str, cmd: String) -> Option<serde_json::Value> {
@@ -27,14 +27,29 @@ async fn ask(uri: &str, cmd: String) -> Option<serde_json::Value> {
     None
 }
 
-pub(crate) async fn test_server(uri: &str, url: &str) -> Option<Availability> {
+/// The address for complaints in a server test's answer, as the CLI reports it: `serverInfo` is an `Either` of
+/// aeson's, `{"Right": <the information the server sent>}`, or `{"Left": <why it could not be read>}`, and absent
+/// when the server sent none (US-B56).
+fn complaints_address(resp: &serde_json::Value) -> Option<String> {
+    resp["serverInfo"]["Right"]["complaintsContacts"]["simplex"]
+        .as_str()
+        .map(str::to_string)
+}
+
+pub(crate) async fn test_server(uri: &str, url: &str) -> Option<ServerTest> {
     let response = ask(uri, format!("/_server test 1 {}", url.trim())).await?;
-    let answered =
-        response["resp"]["type"] == "serverTestResult" && response["resp"]["testFailure"].is_null();
+    let resp = &response["resp"];
+    let answered = resp["type"] == "serverTestResult" && resp["testFailure"].is_null();
     Some(if answered {
-        Availability::Online
+        ServerTest {
+            availability: Availability::Online,
+            complaints_address: complaints_address(resp),
+        }
     } else {
-        Availability::Offline
+        ServerTest {
+            availability: Availability::Offline,
+            complaints_address: None,
+        }
     })
 }
 
@@ -57,3 +72,6 @@ pub(crate) async fn test_relay(uri: &str, url: &str) -> Option<RelayCheck> {
         None => RelayCheck::Offline,
     })
 }
+
+#[cfg(test)]
+mod tests;

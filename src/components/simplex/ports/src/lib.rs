@@ -11,6 +11,15 @@ pub enum Availability {
     Offline,
 }
 
+/// What one test of a server found (US-B48, US-B56).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ServerTest {
+    pub availability: Availability,
+    /// The SimpleX address in the information the server answered with as the address for complaints, as it
+    /// reads there; `None` when the server answered with no information or with none in it (US-B56).
+    pub complaints_address: Option<String>,
+}
+
 /// What a relay answers with when it is tested (US-D22).
 #[derive(Debug, Clone, PartialEq)]
 pub struct RelayProfile {
@@ -80,8 +89,9 @@ pub enum FirstMessage {
 
 pub trait Inbound {
     /// Tests the server at `url` (`/_server test`): online when the CLI answers with a test result and no
-    /// failure (US-B48).
-    fn test_server(&self, url: &str) -> impl Future<Output = Option<Availability>>;
+    /// failure (US-B48), with the address for complaints in the information the server answered with, when
+    /// it gave one (US-B56). A server that did not answer has none.
+    fn test_server(&self, url: &str) -> impl Future<Output = Option<ServerTest>>;
 
     /// Tests the relay at `url` (`/_relay test`): online, with its profile, when it answers as a chat relay
     /// (US-D22, US-D23).

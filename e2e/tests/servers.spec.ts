@@ -7,10 +7,11 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
-  downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
+  informingServer, downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
 } from '../harness/hosts';
 import { serverAdded } from '../harness/maintainer';
-import { add, allowClipboard, answering, clipboard, DATE_TIME, looks, open, qrText, stubMap, typeInto, WEBSITE, type Masked } from '../harness/site';
+import { add, allowClipboard, answering, clipboard, DATE_TIME, looks, open, opensTab, qrText, stubMap, stubOtherWebsites, typeInto, WEBSITE, type Masked } from '../harness/site';
+import { COMPLAINTS, serverGoesOffline } from '../harness/stack';
 import { once } from '../harness/fixture';
 import { validate } from '../harness/validators';
 
@@ -67,7 +68,10 @@ async function servers(page: Page, query = '') {
   await expect(page.getByRole('heading', { name: '🌐 Servers Catalog' })).toBeVisible();
 }
 
-const row = (page: Page, host: string) => page.getByRole('row').filter({ hasText: host });
+// The row with the host as the whole text of an element (with its port, if it has one, and an IPv6 address in brackets), not a part of another name:
+// `complaints01.e2e.test` is not `no-complaints01.e2e.test`.
+const row = (page: Page, host: string) =>
+  page.getByRole('row').filter({ has: page.getByText(new RegExp(`^…?\\[?${host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?(:\\d+)?$`)) });
 const cell = (r: Locator, column: Column) => r.getByRole('cell').nth(COLUMNS.indexOf(column));
 const COLUMNS = ['', 'Labels', 'Type', 'URI', 'Location', 'Info page', 'Status', 'Uptime', 'Last Check', 'Added at', 'Details'] as const;
 type Column = (typeof COLUMNS)[number];
@@ -115,6 +119,9 @@ async function tableMasked(page: Page): Promise<Masked[]> {
   await expect(table.getByText(/ ago$/).first()).toBeVisible();
   return [[table.locator('code'), '0'], [table.getByText(/ ago$/), '10em']];
 }
+
+/** The row of the server's page that holds its address for complaints. */
+const complaintsRow = (page: Page) => page.getByRole('row', { name: /^Complaints address/ });
 
 async function openServerPage(page: Page, a: Address) {
   await servers(page, `filterHost=${encodeURIComponent(a.host)}`);
@@ -573,11 +580,11 @@ test('a column\'s title sorts the table by it, descending, then ascending', asyn
   await expect(type).toHaveText('Type ▼');
   await expect(page).toHaveURL(/sortField=protocol/);
   await expect(page).toHaveURL(/sortOrder=desc/);
-  expect((await types(page))[0]).toBe('XFTP');
+  await expect.poll(async () => (await types(page))[0]).toBe('XFTP');
   await type.click();
   await expect(type).toHaveText('Type ▲');
   await expect(page).toHaveURL(/sortOrder=asc/);
-  expect((await types(page))[0]).toBe('SMP');
+  await expect.poll(async () => (await types(page))[0]).toBe('SMP');
 
   await servers(page, 'filterHost=.test&filterStatus=&sortField=host&sortOrder=asc');
   const listed = await hosts(page);
@@ -815,13 +822,16 @@ test('a server\'s page: its type and host, its identity, the QR code, the table\
   // Every SMP server of the stack has the identity of the stack's SMP server: the others are many.
   await expect(page.getByRole('link', { name: /^There are \d+ more servers with this identity →$/ })).toBeVisible();
   await expect(page.getByText('URI:', { exact: true })).toBeVisible();
-  for (const label of ['Location', 'Status', 'Uptime', 'Info page', 'Last check', 'Added at', 'Labels', 'URI']) {
+  for (const label of ['Location', 'Status', 'Uptime', 'Info page', 'Last check', 'Added at', 'Labels', 'URI', 'Complaints address']) {
     await expect(page.getByRole('cell', { name: label, exact: true })).toBeVisible();
   }
   const table = page.getByRole('table');
   await expect(table.getByRole('row', { name: /^Status/ })).toContainText('Online');
   await expect(table.getByRole('row', { name: /^Uptime/ })).toContainText('100%');
   await expect(table.getByRole('row', { name: /^Last check/ })).toContainText('ago');
+  // The stack's SMP server gives no address for complaints.
+  await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
+  await expect(complaintsRow(page).getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Availability History' })).toBeVisible();
   const entries = page.locator('.timeline-entry');
   await expect(entries).toHaveCount(1);
@@ -842,11 +852,14 @@ test('a server\'s page: its type and host, its identity, the QR code, the table\
   ]);
 });
 
-test('a server unchecked yet has no availability data', async ({ page }) => {
+test('a server unchecked yet has no availability data, and no address for complaints', async ({ page }) => {
   await openServerPage(page, catalog.unchecked);
   await expect(page.getByText('No availability data yet.')).toBeVisible();
   await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Unknown');
+  await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
 });
+
+// US-B40 with an address for complaints, US-B55: see the end of the file.
 
 test('an offline server\'s history: Offline, and its info page Not Available', async ({ page }) => {
   await openServerPage(page, catalog.down);
@@ -1035,3 +1048,123 @@ test('after a check a server\'s uptime is the share of the hours it was Online',
   await expect(cell(row(page, catalog.unchecked.host.slice(-30)), 'Uptime')).toHaveText(/^N\/A\s*N\/A\s*N\/A$/);
 });
 
+// US-B56, US-B56b, US-B56c: see the end of the file.
+
+// ---- A server's address for complaints
+//
+// Its servers are added and checked after every other test of the file has run, so the screens those compare
+// (the map, the tables) are those of the catalog above. A server takes only a SimpleX contact link as its address
+// for complaints and does not start with anything else (harness/stack.ts), so a server that answers with one that is
+// not a SimpleX address, which US-B40 and US-B56b also cover, is not caused from outside: left to the unit tests.
+
+interface Complaining {
+  https: Address; // answers, in Germany, and gives COMPLAINTS.https for complaints
+  simplex: Address; // answers, in Germany, and gives COMPLAINTS.simplex for complaints
+  none: Address; // answers, in Germany, and sends its information with no address for complaints
+  leaving: Address; // as `https`, on a server of its own, which the last test stops
+}
+
+test.describe('a server\'s address for complaints', () => {
+  let complaining: Complaining;
+
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(900_000);
+    complaining = await once<Complaining, Complaining>(
+      'servers-complaints',
+      async () => {
+        const page = await browser.newPage();
+        const c: Complaining = {
+          https: informingServer('smp-complaints'),
+          simplex: informingServer('smp-complaints-simplex'),
+          none: informingServer('smp-no-complaints'),
+          leaving: informingServer('smp-complaints-leaving'),
+        };
+        await open(page, '/#/servers?filterStatus=');
+        for (const a of [c.https, c.simplex, c.none, c.leaving]) {
+          const { told } = await add(page, ADD, a.uri);
+          expect(told).toContain('The server is added to the database.');
+        }
+        await validate('servers');
+        await page.close();
+        return { value: c, save: c };
+      },
+      (saved) => saved,
+    );
+  });
+
+  const addressLink = (page: Page, address: string) => complaintsRow(page).getByRole('link', { name: address, exact: true });
+
+  // US-B40
+  test('a server\'s page shows the address it gives for complaints, as a link reading it, whole on hover', async ({ page }) => {
+    await openServerPage(page, complaining.https);
+    const link = addressLink(page, COMPLAINTS.https);
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAccessibleDescription(COMPLAINTS.https);
+    await expect(complaintsRow(page)).not.toContainText('Not specified');
+    // On a phone the address is wider than its cell: cut with `…`, as the screenshot shows. What a run makes anew,
+    // which it masks: the server's identity and the QR code of an address with it, and the times.
+    const table = page.getByRole('table');
+    await expect(table.getByRole('row', { name: /^Last check/ })).toContainText('ago');
+    await expect(page.getByText(/more servers? with this identity/)).toBeHidden();
+    await looks(page, 'server-complaints-address', [
+      [page.locator('.uk-card code'), '0'],
+      [page.locator('.uk-card svg'), '0'],
+      [table.getByText(/ ago$/), '10em'],
+      [page.locator('.timeline-date'), '8em'],
+    ]);
+  });
+
+  // US-B55
+  test('the address given for complaints opens in a new tab', async ({ page, context }) => {
+    await stubOtherWebsites(context);
+    await openServerPage(page, complaining.https);
+    const link = addressLink(page, COMPLAINTS.https);
+    await expect(link).toHaveAttribute('target', '_blank');
+    const before = page.url();
+    expect(await opensTab(page, link)).toBe(COMPLAINTS.https);
+    expect(page.url()).toBe(before);
+  });
+
+  test('an address given for complaints as a simplex: link opens in a new tab too', async ({ page }) => {
+    await openServerPage(page, complaining.simplex);
+    const link = addressLink(page, COMPLAINTS.simplex);
+    // Following it hands it to SimpleX, which the browser of the tests has not: where it leads is checked, not followed.
+    await expect(link).toHaveAttribute('href', COMPLAINTS.simplex);
+    await expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  // US-B56
+  test('after a check a server shows the SimpleX address it answered with for complaints', async ({ page }) => {
+    await openServerPage(page, complaining.https);
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+    await openServerPage(page, complaining.simplex);
+    await expect(addressLink(page, COMPLAINTS.simplex)).toBeVisible();
+  });
+
+  // US-B56b
+  test('after a check a server that answered with no address for complaints shows Not specified', async ({ page }) => {
+    // One that sends its information without it, and the stack's SMP server, which sends none.
+    for (const a of [complaining.none, catalog.online]) {
+      await openServerPage(page, a);
+      await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Online');
+      await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
+      await expect(complaintsRow(page).getByRole('link')).toHaveCount(0);
+    }
+  });
+
+  // US-B56c comes last: it takes a server down and checks again, which every server's last check shows.
+  test('after a check that finds a server not answering its page shows the address the check before read', async ({ page }) => {
+    test.setTimeout(900_000);
+    await openServerPage(page, complaining.leaving);
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+    serverGoesOffline('smp-complaints-leaving');
+    await validate('servers');
+    await openServerPage(page, complaining.leaving);
+    await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Offline');
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+    // The server that answers still gives it.
+    await openServerPage(page, complaining.https);
+    await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Online');
+    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+  });
+});

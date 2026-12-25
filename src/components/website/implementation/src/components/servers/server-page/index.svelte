@@ -12,6 +12,7 @@
     import TimelinePlot from '@/components/timeline-plot.svelte';
     import type { Item } from '@/components/timeline-plot.svelte';
     import LineUri from '../fields/line-uri.svelte';
+    import LineComplaintsAddress from '../fields/line-complaints-address.svelte';
     import ServerQrCode from '../fields/server-qrcode.svelte';
     import StatusBadge from '@/components/status-badge.svelte';
 
@@ -142,6 +143,10 @@
                                         <td>URI</td>
                                         <td><LineUri {server} maxLength={40} /></td>
                                     </tr>
+                                    <tr>
+                                        <td>Complaints address</td>
+                                        <td class="complaints-address-cell"><LineComplaintsAddress address={server.complaintsAddress} /></td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -172,3 +177,11 @@
         {/await}
     </div>
 </div>
+
+<style>
+    /* The complaints address's cell takes the table's width left and no more, so its text is cut to fit. */
+    .complaints-address-cell {
+        width: 100%;
+        max-width: 0;
+    }
+</style>

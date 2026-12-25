@@ -21,8 +21,8 @@ use simploxide_client::{
 use tokio::sync::{Mutex, OnceCell};
 
 use crate::ports::{
-    Availability, BotAddress, BotCommand, BotProfile, Connection, Contact, FirstMessage, Inbound,
-    RelayCheck, Visitor,
+    BotAddress, BotCommand, BotProfile, Connection, Contact, FirstMessage, Inbound,
+    RelayCheck, ServerTest, Visitor,
 };
 use crate::probe;
 
@@ -168,7 +168,7 @@ fn received_text(event: &Event, user_id: i64) -> Option<String> {
 }
 
 impl Inbound for SimplexCli {
-    async fn test_server(&self, url: &str) -> Option<Availability> {
+    async fn test_server(&self, url: &str) -> Option<ServerTest> {
         probe::test_server(&self.uri, url).await
     }
 
