@@ -50,8 +50,8 @@ const atLeast = (query: Query, filter: { uptime7?: number; uptime30?: number; up
     return query;
 };
 
-/** PostgREST takes a list of ids in the address, which it refuses past ~20KB: 500 ids are well below. */
-const ID_CHUNK = 500;
+/** PostgREST takes a list of ids in the address, which Supabase's gateway refuses past 8KB: 150 ids, of 39 characters each, are well below. */
+const ID_CHUNK = 150;
 const chunks = <T>(all: T[]): T[][] =>
     Array.from({ length: Math.ceil(all.length / ID_CHUNK) }, (_, i) => all.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK));
 
@@ -68,8 +68,7 @@ const SERVER_SUMMARY = `
     uptime30,
     uptime90,
     last_server_status_uuid,
-    complaints_address,
-    ...server_hosts!inner(host, servers(uuid, protocol, created_at)),
+    ...server_hosts!inner(host, servers(uuid, protocol, created_at, complaints_address)),
     ...server_identities!inner(identity)
 `;
 
@@ -79,10 +78,9 @@ interface SummaryRow {
     uptime30: number | null;
     uptime90: number | null;
     last_server_status_uuid: string | null;
-    complaints_address: string | null;
     host: string;
     identity: string;
-    servers: { uuid: string; protocol: number; created_at: string }[] | null;
+    servers: { uuid: string; protocol: number; created_at: string; complaints_address: string | null }[] | null;
 }
 
 interface StatusRow {
@@ -158,7 +156,7 @@ export class Servers {
                         uptime90: row.uptime90,
                         lastCheck: date(status?.created_at),
                         createdAt: self?.created_at ? new Date(self.created_at) : new Date(0),
-                        complaintsAddress: row.complaints_address,
+                        complaintsAddress: self?.complaints_address ?? null,
                     };
                 }),
             });

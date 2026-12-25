@@ -34,6 +34,10 @@ struct ServerStatusRow<'a> {
     status: bool,
     country: &'a str,
     info_page_available: bool,
+}
+
+#[derive(Serialize, Debug)]
+struct ComplaintsAddressRow<'a> {
     complaints_address: Option<&'a str>,
 }
 
@@ -107,7 +111,6 @@ impl Database {
             status: check.availability == Availability::Online,
             country: &check.country,
             info_page_available: check.info_page_available,
-            complaints_address: check.complaints_address.as_deref(),
         };
         if self.dry {
             info!("Dry run: would add the server status {row:?}");
@@ -118,6 +121,26 @@ impl Database {
             .client
             .from("server_statuses")
             .insert(serde_json::to_string(&[&row]).ok()?)
+            .execute()
+            .await
+            .ok()?;
+        response.status().is_success().then_some(())
+    }
+
+    pub async fn replace_complaints_address(&self, server_id: &str, address: Option<&str>) -> Option<()> {
+        let row = ComplaintsAddressRow {
+            complaints_address: address,
+        };
+        if self.dry {
+            info!("Dry run: would update the server {server_id} with {row:?}");
+            return Some(());
+        }
+        info!("Updating the server {server_id} with {row:?}");
+        let response = self
+            .client
+            .from("servers")
+            .eq("uuid", server_id)
+            .update(serde_json::to_string(&row).ok()?)
             .execute()
             .await
             .ok()?;
