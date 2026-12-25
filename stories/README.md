@@ -79,7 +79,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   >
   > 12 online · 3 on Tor · 5 countries
 
-  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below, in one panel, are the filters (US-B10); `37 servers`, the number the filters find, with *Refresh* (US-B52), **Columns** (US-B57) and the menu *More actions*, which holds **Import labels** and **Export labels** (US-B31); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
+  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number the filters find, with *Refresh* (US-B52), **Columns** (US-B57) and the menu *More actions*, which holds **Import labels** and **Export labels** (US-B31); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
 
   The counts are computed from the servers found online at their latest check:
   - **online** — the total number of servers online at their latest check;
@@ -88,8 +88,8 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B2.** As a visitor, when I open `/#/servers`, the world map beside its text has each country with servers found online at their latest check coloured, the more of them the darker; countries with none are left blank.
 - **US-B3.** As a visitor, when I hover a coloured country on the servers' map, I see its flag and name and `8 servers`, the number of its servers found online.
 - **US-B4.** As a visitor, when I click a coloured country on the servers' map, the table shows the servers online in that country: the **Location** filter holds that country alone, *Inclusive*, and **Status** is *Online*; the other filters stay as they were.
-- **US-B5.** As a visitor, when I open `/#/servers`, the table of the servers has, after a check box (US-B34), the columns *Server*, *Type*, *Location*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked*, *Added* and *Labels*, and a server's row shows:
-  - *Server*: its mark, a small picture made from its identity, the same for the servers of one identity; its host, `smp.example.com`, its last 30 characters after `…` when longer; the icon *Open info page* when it has an info page; and *Copy address*;
+- **US-B5.** As a visitor, when I open `/#/servers`, the table of the servers has the columns *Server*, *Type*, *Location*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked*, *Added* and *Labels*, and a server's row shows:
+  - *Server*: its mark, a small round picture made from its identity, the same for the servers of one identity, or in its place a check box (US-B34); its host, `smp.example.com`, its last 30 characters after `…` when longer; the icon *Open info page* when it has an info page; and *Copy address*;
   - *Type*: `SMP` or `XFTP`;
   - *Location*: the flag and the country, `🇩🇪 Germany`, or `🧅 Tor`, `🌿 Yggdrasil` or `🧄 I2P` for a server reached over one of them; nothing before its first check;
   - *Status*: *Online* with a green dot, *Offline* in red or, before its first check, *Unknown* in grey;
@@ -97,7 +97,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - *Checked* and *Added*: when it was last checked (nothing before its first check) and when it was added, `2 hours ago`;
   - *Labels*: its labels, *Added* and *Ignored* (US-B30).
 
-  *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen. The table's head stays in sight as the rows scroll.
+  *Copy address* and the check box show on the row the pointer or the keyboard's focus is on, and always on a touch screen; once a server is ticked, every row shows its check box. The table's head, with a check box of its own (US-B53), stays in sight as the rows scroll.
 - **US-B6.** As a visitor, when I click *Copy address* beside a server's host, the server's whole address, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, is copied, and I am told "Address copied".
 - **US-B7.** As a visitor, when I click *Open info page* in a server's row, its info page opens in a new tab: `https://smp.example.com`, or `http://` for a server reached over Tor, I2P or Yggdrasil.
 - **US-B8.** As a visitor, when I click a server's row anywhere but its check box, its labels and its icons, I am on the server's page, `/#/servers/<id>` (US-B40).
@@ -229,7 +229,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   > # Bots
   > Community-run SimpleX bots. Anyone can add one anonymously, and each is checked every 12 hours.
 
-  then **Add bot** and the link [How to create your own bot?](/#/faq). Below, in one panel, are the search field *Search* and the status filter; `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Last check: 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
+  then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search* and the status filter; `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Last check: 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
 - **US-C2.** As a visitor, when I click **Visit** on a bot's card, the bot's address opens in a new tab, for SimpleX to connect to it.
 - **US-C3.** As a visitor, when I click a bot's card anywhere but **Visit**, I am on the bot's page, `/#/bots/<id>` (US-C12).
 - **US-C4.** As a visitor, when I click [How to create your own bot?](/#/faq) on `/#/bots`, I am on `/#/faq` (US-A14).
@@ -327,7 +327,7 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   > # Relays
   > Community-run SimpleX relays. Anyone can add one anonymously, and each is checked every 12 hours.
 
-  then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below, in one panel, are the filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays found."
+  then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are the filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays found."
 - **US-D2.** As a visitor, when I click *Copy address* beside a relay's address in the table, the address is copied, and I am told "Address copied".
 - **US-D3.** As a visitor, when I click a relay's row anywhere but *Copy address*, I am on the relay's page, `/#/relays/<id>` (US-D14).
 - **US-D4.** As a visitor, when I click [How to deploy your own relay?](/#/faq) on `/#/relays`, I am on `/#/faq` (US-A14).

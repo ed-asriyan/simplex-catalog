@@ -16,8 +16,8 @@ colors:
     success: "#00874c"
     map: "#156cdd"
     land: "#e8e8e8"
-    row-stripe: "#f7f7f7"
-    row-active: "#e3edfc"
+    row-line: "#eeeeee"
+    row-active: "#f7f7f7"
   dark:
     primary: "#e5e5e5"
     primary-foreground: "#171717"
@@ -31,8 +31,8 @@ colors:
     success: "#3ec87d"
     map: "#4c99f8"
     land: "#262626"
-    row-stripe: "#161616"
-    row-active: "#16243a"
+    row-line: "#1d1d1d"
+    row-active: "#161616"
 typography:
   title:
     fontFamily: Geist
@@ -96,10 +96,6 @@ components:
     typography: "{typography.control}"
     rounded: "{rounded.control}"
     height: 36px
-  row-stripe:
-    backgroundColor: "{colors.light.row-stripe}"
-    textColor: "{colors.light.muted-foreground}"
-    typography: "{typography.data}"
   row-active:
     backgroundColor: "{colors.light.row-active}"
     textColor: "{colors.light.muted-foreground}"
@@ -143,13 +139,14 @@ Geist alone, in five sizes and three weights: 400 to read, 500 for a control and
 - The page is at most 1280px wide, with 16px at its sides on a phone and 24px from 640px.
 - Distances are the steps of `spacing`: up to 8px inside a thing, 12px to 16px between things of one group, 24px and more between groups. What belongs together is closer than what does not.
 - The menu is in the header from 1200px, and behind *Open menu* below. A table is a list of cards below 768px. Nothing makes the page itself scroll sideways, from 360px.
-- **Every list page has one frame**, whatever it lists: the title, a sentence and the counts, with the main button under them and a picture beside them if there is one; then one panel, which holds from top to bottom the filters, how many were found with the list's actions on the right, the list, and its pages.
+- **Every list page has one order**, whatever it lists: the title, a sentence and the counts, with the main button under them and a picture beside them if there is one; then, straight on the page, from top to bottom, the filters, how many were found with the list's actions on the right, the list, and its pages.
+- **A list is a part of its page**, not a thing put on it: it has no frame and no ground of its own, and its first column, its filters and its count start on the line the title starts on. The page breathes the same from top to bottom: rows are not packed tighter than what is above them.
 
 ## Elevation & Depth
 Flat: a thin line parts one thing from another. Only what lies over the page, a menu, a popover or a dialog, has a shadow.
 
 ## Shapes
-`control` for a button, a field and a chip, `panel` for a panel and a dialog, `full` for a badge and a dot.
+`control` for a button, a field and a chip, `panel` for a card and a dialog, `full` for a badge and a dot.
 
 ## Motion & Micro-interaction
 Only what a person has just touched moves, once and briefly. Nothing moves with `prefers-reduced-motion`.
@@ -168,9 +165,10 @@ They are [shadcn-svelte](https://shadcn-svelte.com)'s, in its *nova* style on *n
 - **Icons.** [Lucide](https://lucide.dev), 16px, in the colour of the text beside them. An icon alone has an accessible name and a tooltip. No emoji, but a country's flag and the marks of Tor, I2P and Yggdrasil.
 - **Status.** A dot and its word, the same on every page.
 - **Tables.** Read along the row, among hundreds of them:
-  - A row is 36px high and one line: what does not fit is cut with `…`, not wrapped.
-  - Every second row has `row-stripe` behind it, with no lines between rows; the row under the pointer and one that is ticked have `row-active`. The head stays in sight while the rows scroll.
-  - A row starts with what a person finds it again by: a server's mark, a small picture made from its identity, so servers of one identity have the same; a bot's or a relay's image. The name is beside it, the only thing in 500.
+  - A row is 44px high and one line: what does not fit is cut with `…`, not wrapped.
+  - A thin `row-line` parts the rows, with no stripes; the row under the pointer and one that is ticked have `row-active`. The head stays in sight while the rows scroll.
+  - A row starts with what a person finds it again by: a server's mark, a small round picture in one soft colour, made from its identity, so servers of one identity have the same; a bot's or a relay's image. The name is beside it, in 500, and nothing else is but *Offline*.
+  - A check box stands in the mark's place, on the row under the pointer or in focus, on every row once one is ticked, and always on a touch screen.
   - What is as it should be is in `muted-foreground`: *Online*, 100%, a date, a type. What differs is in `foreground`, what is broken in `destructive`. So a column of the same values recedes, and the row that is not like the others is seen.
   - Columns are as wide as what is in them, and the name takes the rest; those read together, the three uptimes, stand closer to each other than to the others.
   - No badge and no filled button in a row. The actions of a row are icons, shown on the row under the pointer or in focus, and always on a touch screen; one that is set, a label, always shows.
@@ -187,6 +185,7 @@ Each list and each form has all its states:
 - Do take what another page already has before making a new one.
 - Do look at the page in both themes, at 390px and at 1280px, by keyboard, with one row, a hundred and none.
 - Don't put a second filled button on a page.
+- Don't put a list, a table or the filters in a box.
 - Don't colour a whole row, a background or a border to say something of its data.
 - Don't make every cell equally dark: if all of a row is `foreground`, none of it is.
 - Don't give a new field a column, a colour or a filter control of its own by default: it is a choice in *Columns* and in the filters.
