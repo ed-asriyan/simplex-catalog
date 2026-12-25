@@ -1,4 +1,5 @@
-//! A check holds the address the server gave for complaints only when it is a SimpleX address (US-B56, US-B56b).
+//! A server's address for complaints is replaced only when the server answered, so one that does not keeps the last
+//! it gave (US-B56c), and only by a SimpleX address or none (US-B56, US-B56b).
 //! A check is written only when the server's test was answered and its host has a location; a test that could
 //! not be asked is asked again, like one that failed, and writes nothing if it never is. The servers are
 //! checked in a random order, so that a server late in the list is not always the one a long run reaches last.
@@ -90,7 +91,6 @@ impl<O: Outbound> ServersCheck<O> {
             availability,
             country,
             info_page_available,
-            complaints_address: complaints_address.as_deref().and_then(simplex_address),
         };
         if self
             .outbound
@@ -100,6 +100,18 @@ impl<O: Outbound> ServersCheck<O> {
         {
             error!("Could not write the check of server {url}");
             return Err(RunError::NotWritten);
+        }
+        if availability == Availability::Online {
+            let address = complaints_address.as_deref().and_then(simplex_address);
+            if self
+                .outbound
+                .replace_complaints_address(&server.id, address.as_deref())
+                .await
+                .is_none()
+            {
+                error!("Could not write the address for complaints of server {url}");
+                return Err(RunError::NotWritten);
+            }
         }
         Ok(())
     }

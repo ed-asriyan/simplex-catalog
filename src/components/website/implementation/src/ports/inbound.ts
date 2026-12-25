@@ -23,12 +23,6 @@ export interface ServersCatalog {
     /** The page of the checks of the servers given, oldest first (US-B35, US-B40). */
     checks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>>;
 
-    /**
-     * The address for complaints of the server these are the checks of, oldest first: the one the latest check that
-     * found it answering read; `null` when that check read none, or none found it answering (US-B56, US-B56b, US-B56c).
-     */
-    complaintsAddress(checks: ServerCheck[]): string | null;
-
     /** How many other servers have the identity of this one (US-B40). */
     othersWithIdentity(server: Server): Promise<Result<number>>;
 

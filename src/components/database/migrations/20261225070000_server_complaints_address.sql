@@ -1,6 +1,21 @@
--- v_server_summaries holds what is computed of a server's checks and nothing else: the id of the latest and the uptime,
--- of the checks of the last 90 days. The website reads a check itself, its address for complaints included.
+-- The address a server gives for complaints (US-B40, US-B56) is the server's own: the SimpleX address it gave when it
+-- last answered, null when it gave none or never answered.
+ALTER TABLE servers ADD COLUMN complaints_address TEXT;
+
+UPDATE servers SET complaints_address = answered.complaints_address
+FROM (
+  SELECT DISTINCT ON (server_uuid) server_uuid, complaints_address
+  FROM server_statuses
+  WHERE status
+  ORDER BY server_uuid, created_at DESC
+) answered
+WHERE answered.server_uuid = servers.uuid AND answered.complaints_address IS NOT NULL;
+
 DROP VIEW v_server_summaries;
+ALTER TABLE server_statuses DROP COLUMN complaints_address;
+
+-- What is computed of a server's checks and nothing else: the id of the latest, and the uptime, of the checks of the
+-- last 90 days.
 
 CREATE VIEW v_server_summaries
 WITH (security_invoker = ON) AS

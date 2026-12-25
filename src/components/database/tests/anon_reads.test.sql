@@ -5,10 +5,10 @@ select plan(24);
 
 insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000001', 'anon-reads.test');
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000001', 'anon-reads-identity');
-insert into servers (uuid, protocol, host_uuid, identity_uuid)
-  values ('a3000000-0000-0000-0000-000000000001', 1, 'a1000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001');
-insert into server_statuses (uuid, server_uuid, status, country, info_page_available, complaints_address)
-  values ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', true, 'DE', false, 'https://smp.example.com/a#complaints');
+insert into servers (uuid, protocol, host_uuid, identity_uuid, complaints_address)
+  values ('a3000000-0000-0000-0000-000000000001', 1, 'a1000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'https://smp.example.com/a#complaints');
+insert into server_statuses (uuid, server_uuid, status, country, info_page_available)
+  values ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', true, 'DE', false);
 
 insert into bots (uuid, address, approved) values ('b1000000-0000-0000-0000-000000000001', 'anon-reads-bot', true);
 insert into bot_profiles (uuid, bot_uuid, name, description)
@@ -29,10 +29,10 @@ insert into relay_statuses (uuid, relay_uuid, is_online)
 set local role anon;
 
 select is((select count(*)::int from servers where uuid = 'a3000000-0000-0000-0000-000000000001'), 1, 'anon reads servers');
+select is((select complaints_address from servers where uuid = 'a3000000-0000-0000-0000-000000000001'), 'https://smp.example.com/a#complaints', 'and a server''s address for complaints (US-B56)');
 select is((select count(*)::int from server_hosts where uuid = 'a1000000-0000-0000-0000-000000000001'), 1, 'anon reads server_hosts');
 select is((select count(*)::int from server_identities where uuid = 'a2000000-0000-0000-0000-000000000001'), 1, 'anon reads server_identities');
 select is((select count(*)::int from server_statuses where uuid = 'a4000000-0000-0000-0000-000000000001'), 1, 'anon reads server_statuses');
-select is((select complaints_address from server_statuses where uuid = 'a4000000-0000-0000-0000-000000000001'), 'https://smp.example.com/a#complaints', 'and the address for complaints a check read (US-B56)');
 select is((select count(*)::int from v_server_summaries where server_uuid = 'a3000000-0000-0000-0000-000000000001'), 1, 'anon reads v_server_summaries');
 
 select is((select count(*)::int from bots where uuid = 'b1000000-0000-0000-0000-000000000001'), 1, 'anon reads an approved bot');

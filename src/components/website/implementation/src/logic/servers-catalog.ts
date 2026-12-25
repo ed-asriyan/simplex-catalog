@@ -84,10 +84,6 @@ export class ServersCatalog implements ServersCatalogPort {
         return this.servers.checks(serverUuids, page);
     }
 
-    complaintsAddress(checks: ServerCheck[]): string | null {
-        return [...checks].reverse().find(check => check.status)?.complaintsAddress ?? null;
-    }
-
     othersWithIdentity(server: Server): Promise<Result<number>> {
         return this.servers.countWithIdentity(server.identity, server.uuid);
     }

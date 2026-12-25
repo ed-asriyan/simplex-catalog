@@ -61,6 +61,8 @@ export interface Server {
     lastCheck: Date | null;
     /** When it was added. */
     createdAt: Date;
+    /** The SimpleX address it gave for complaints when it last answered; `null` when it gave none or never answered (US-B40, US-B56). */
+    complaintsAddress: string | null;
 }
 
 /** One check of a server (US-B40, US-B48). */
@@ -71,8 +73,6 @@ export interface ServerCheck {
     country: string;
     infoPageAvailable: boolean;
     createdAt: Date;
-    /** The SimpleX address the server gave for complaints; `null` when it gave none or did not answer (US-B56, US-B56b). */
-    complaintsAddress: string | null;
 }
 
 /** How many servers were found online and offline in a location at their latest check (US-B1, US-B2). */
