@@ -2,7 +2,7 @@
     import { untrack } from 'svelte';
     import Copy from '@lucide/svelte/icons/copy';
     import InfoPage from '@lucide/svelte/icons/external-link';
-    import type { Server, ServersSortField } from '@/ports';
+    import type { Server } from '@/ports';
     import { Button } from '@/components/ui/button';
     import { valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
@@ -27,7 +27,7 @@
 
     const listed = new ListState<Server>(() => route, 'servers', { sort: 'last_check', size: 50 }, ports.filters, async ({ groups, text, sort, page }) => {
         // STUB: every server is read, and `find` narrows them (src/stubs/filters.ts).
-        const all = valueOf(await ports.servers.list({}, sort as { field: ServersSortField; order: 'asc' | 'desc' }, { size: Number.MAX_SAFE_INTEGER, number: 1 }));
+        const all = valueOf(await ports.servers.list([], sort, { size: Number.MAX_SAFE_INTEGER, number: 1 }));
         return find(all.items, groups, ports.labels.current(), text, page);
     });
 

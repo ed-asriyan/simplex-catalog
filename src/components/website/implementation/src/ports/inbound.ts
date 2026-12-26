@@ -3,19 +3,18 @@
 // list is a page of it (`types.ts`).
 
 import type {
-    Bot, BotCheck, BotDetails, BotsFilter, BotsSortField, CountryCount, Labels, ListName, Page, PageOf, Relay,
-    RelayCheck, RelaysFilter, RelaysSortField, Result, Server, ServerCheck, ServersFilter, ServersSortField, Sort,
-    WorldTopology,
+    Bot, BotCheck, BotDetails, CountryCount, Filters, Labels, ListCounts, ListName, Page, PageOf, Relay, RelayCheck,
+    Result, Server, ServerCheck, Sort, TableName, Theme, VisitorGroups, WorldTopology,
 } from './types';
 
 /** The servers' table, a server's page and the counts (US-B1…US-B29, US-B40…US-B42, US-B52). */
 export interface ServersCatalog {
     /**
-     * The page of the servers the filter lets through, sorted, and how many it lets through in all. Filtering
-     * by status, type, location, info page and the visitor's labels, the sort and the page are the website's,
-     * so it reads every page of the servers the backend has.
+     * The page of the servers the conditions find, sorted, and how many they find in all. Nothing but that page is
+     * read. A condition on the labels is on those the visitor has now (US-B20). A sort by what the table has no
+     * column of, which an address can say, is the first visit's: the latest checked first.
      */
-    list(filter: ServersFilter, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>>;
+    list(groups: VisitorGroups, sort: Sort<string>, page: Page): Promise<Result<PageOf<Server>>>;
 
     /** The server of that id; `null` when the catalog has none (US-B42). */
     server(uuid: string): Promise<Result<Server | null>>;
@@ -33,9 +32,13 @@ export interface ServersCatalog {
 /** The bots' cards and a bot's page (US-C1…US-C15). */
 export interface BotsCatalog {
     /**
-     * The page of the bots the filter lets through, sorted, and how many it lets through in all (US-C1, US-C8). Bots equal in the sort field come by their names, `A` to `Z`, so a bot is on one page only, and the same whenever the list is read (US-C1, US-C11).
+     * The page of the bots the conditions find whose name or description contains the text, and how many there are
+     * in all (US-C1, US-C6…US-C11): the latest checked first, those checked at the same time by their names.
      */
-    list(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>>;
+    list(groups: VisitorGroups, text: string, page: Page): Promise<Result<PageOf<Bot>>>;
+
+    /** How many bots are online, and in all, whatever the list is narrowed by (US-C1). */
+    counts(): Promise<Result<ListCounts>>;
 
     /** The bot of that id; `null` when the catalog lists none (US-C15). */
     bot(uuid: string): Promise<Result<Bot | null>>;
@@ -49,8 +52,11 @@ export interface BotsCatalog {
 
 /** The relays' table and a relay's page (US-D1…US-D16). */
 export interface RelaysCatalog {
-    /** The page of the relays the filter lets through, sorted, and how many it lets through in all. */
-    list(filter: RelaysFilter, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>>;
+    /** The page of the relays the conditions find, sorted, and how many they find in all; a sort by what the table has no column of is the latest checked first (US-D6…US-D13). */
+    list(groups: VisitorGroups, sort: Sort<string>, page: Page): Promise<Result<PageOf<Relay>>>;
+
+    /** How many relays are online, and in all, whatever the list is narrowed by (US-D1). */
+    counts(): Promise<Result<ListCounts>>;
 
     /** The relay of that id; `null` when the catalog lists none (US-D16). */
     relay(uuid: string): Promise<Result<Relay | null>>;
@@ -90,11 +96,21 @@ export interface ServerLabels {
     replace(labels: Labels): void;
 }
 
-/** The filters a list was last left with, in this browser (US-B23, US-C10, US-D10). */
+/** The filters a list was last left with, in this browser (US-B23, US-C10, US-D10b). */
 export interface RememberedFilters {
-    /** `null` when the list was never filtered here. */
-    recall(list: ListName): unknown | null;
-    remember(list: ListName, filters: unknown): void;
+    /** As they were left, no condition among them (US-E9), also by a visit from before the conditions; `null` when the list was never filtered here. */
+    recall(list: ListName): Filters | null;
+    remember(list: ListName, filters: Filters): void;
+}
+
+/** How the visitor chose the website to look, in this browser (US-A17, US-B58, US-D26). */
+export interface Appearance {
+    /** `null` when none was chosen here. */
+    theme(): Theme | null;
+    chooseTheme(theme: Theme): void;
+    /** The columns hidden in the table, by their ids; none when none was. */
+    hiddenColumns(table: TableName): string[];
+    hideColumns(table: TableName, columns: string[]): void;
 }
 
 /** What a visitor copies with a click (US-B6, US-C14, US-D2, US-D15). */
@@ -115,6 +131,7 @@ export interface InboundPorts {
     adding: Adding;
     labels: ServerLabels;
     filters: RememberedFilters;
+    appearance: Appearance;
     copying: Copying;
     world: WorldShapes;
 }

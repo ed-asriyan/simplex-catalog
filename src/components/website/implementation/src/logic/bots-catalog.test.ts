@@ -1,9 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import type { BotsSortField, Sort } from '../ports';
+import { beforeEach, expect, it } from 'vitest';
+import type { VisitorCondition } from '../ports';
 import { BotsCatalog } from './bots-catalog';
 import { bot, FakeBotsRead, unwrap } from './fakes';
 
-const sort: Sort<BotsSortField> = { field: 'is_online', order: 'desc' };
 const page = { size: 2, number: 1 };
 
 let read: FakeBotsRead;
@@ -14,30 +13,49 @@ beforeEach(() => {
     catalog = new BotsCatalog(read);
 });
 
-// US-C11
-it('gives the page of the bots the backend lets through, and how many it lets through in all', async () => {
+const is = (field: string, asked: string, ...values: string[]): VisitorCondition => ({ field, asked, values });
+
+// US-C11, US-C11b
+it('gives the page of the bots asked for, and how many there are in all, also past the last page', async () => {
     read.bots = [bot('a'), bot('b'), bot('c')];
-    const first = unwrap(await catalog.list({}, sort, page));
+    const first = unwrap(await catalog.list([], '', page));
     expect(first.items.map(b => b.uuid)).toEqual(['a', 'b']);
     expect(first.total).toBe(3);
-    expect(unwrap(await catalog.list({}, sort, { size: 2, number: 2 })).items.map(b => b.uuid)).toEqual(['c']);
+    expect(unwrap(await catalog.list([], '', { size: 2, number: 2 })).items.map(b => b.uuid)).toEqual(['c']);
+    expect(unwrap(await catalog.list([], '', { size: 2, number: 3 }))).toEqual({ items: [], total: 3 });
+    expect(read.listCalls.length).toBe(3);
 });
 
-// US-C6
-it('asks the backend for the filter and the sort as they are', async () => {
-    const filter = { status: true, text: 'weather', uptime7: 0.9 };
-    await catalog.list(filter, { field: 'lastCheck', order: 'asc' }, page);
-    expect(read.listCalls).toEqual([{ filter, sort: { field: 'lastCheck', order: 'asc' }, page }]);
+// US-C6, US-C7, US-C7b, US-C7c
+it('asks the database for the conditions and the text', async () => {
+    await catalog.list([
+        [is('status', 'is', 'offline', 'unknown'), is('uptime30', 'min', '90')],
+        [is('uptime7', 'nodata'), is('checked', 'last', '2'), is('added', 'older', '7')],
+    ], 'echo', page);
+    expect(read.listCalls).toEqual([{
+        groups: [
+            [{ field: 'status', asked: 'is', values: ['offline', 'unknown'] }, { field: 'uptime30', asked: 'min', percent: 90 }],
+            [{ field: 'uptime7', asked: 'nodata' }, { field: 'last_check', asked: 'last', days: 2 }, { field: 'created_at', asked: 'older', days: 7 }],
+        ],
+        text: 'echo',
+        page,
+    }]);
 });
 
-// US-C8
-it('gives a total of 0 when the search or filter finds no bot, even after one that found some', async () => {
+// US-C8, US-C30
+it('gives a total of 0 when the search and the filters find no bot, and all of them once they are cleared', async () => {
     read.bots = Array.from({ length: 14 }, (_, i) => bot(`b${i}`));
-    expect(unwrap(await catalog.list({}, sort, page)).total).toBe(14);
+    expect(unwrap(await catalog.list([], 'nothing like it', page))).toEqual({ items: [], total: 0 });
+    expect(unwrap(await catalog.list([], '', page)).total).toBe(14);
+});
 
-    const none = unwrap(await catalog.list({ text: 'nothing like it' }, sort, page));
-    expect(none.items).toEqual([]);
-    expect(none.total).toBe(0);
+// US-C1
+it('counts the bots online and in all, whatever the list is narrowed by, without reading them', async () => {
+    read.bots = [bot('a'), bot('b', { status: false }), bot('c', { status: null }), bot('d')];
+    await catalog.list([[is('status', 'is', 'offline')]], 'b', page);
+    read.listCalls = [];
+    expect(unwrap(await catalog.counts())).toEqual({ online: 2, all: 4 });
+    for (const call of read.listCalls) expect(call.page.size).toBe(1);
 });
 
 // US-C12
@@ -68,8 +86,10 @@ it('gives the page of the checks of the bots asked for', async () => {
 // US-C1
 it('gives an error, and does not throw, whenever the backend fails', async () => {
     read.failure = 'network down';
-    expect(await catalog.list({}, sort, page)).toEqual({ ok: false, error: 'network down' });
-    expect((await catalog.bot('a')).ok).toBe(false);
-    expect((await catalog.details('a')).ok).toBe(false);
-    expect((await catalog.checks(['a'], page)).ok).toBe(false);
+    const failed = { ok: false, error: 'network down' };
+    expect(await catalog.list([], '', page)).toEqual(failed);
+    expect(await catalog.counts()).toEqual(failed);
+    expect(await catalog.bot('a')).toEqual(failed);
+    expect(await catalog.details('a')).toEqual(failed);
+    expect(await catalog.checks(['a'], page)).toEqual(failed);
 });

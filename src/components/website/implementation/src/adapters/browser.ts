@@ -2,7 +2,7 @@
 // website is served from and when. What the browser refuses (storage that is blocked or full, a clipboard it does
 // not let be written, a file it cannot read) is an error `Result`, never thrown.
 
-import type { Clipboard, Environment, Files, Labels, ListName, Result, VisitorStorage } from '../ports';
+import type { Clipboard, Environment, Files, Labels, ListName, Result, TableName, VisitorStorage } from '../ports';
 import { attempt, attemptNow, err, ok } from './result';
 
 /**
@@ -31,6 +31,22 @@ export class LocalVisitorStorage implements VisitorStorage {
 
     saveLabels(labels: Labels): Result<void> {
         return this.save(LABELS_KEY, labels);
+    }
+
+    loadTheme(): Result<unknown | null> {
+        throw new Error('todo');
+    }
+
+    saveTheme(_theme: string): Result<void> {
+        throw new Error('todo');
+    }
+
+    loadHiddenColumns(_table: TableName): Result<unknown | null> {
+        throw new Error('todo');
+    }
+
+    saveHiddenColumns(_table: TableName, _columns: string[]): Result<void> {
+        throw new Error('todo');
     }
 
     private load(key: string): Result<unknown | null> {

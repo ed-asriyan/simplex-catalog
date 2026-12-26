@@ -1,23 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Server, ServersFilter, ServersSortField, Sort } from '../ports';
-import { FakeServersRead, server, unwrap } from './fakes';
-import type { Environment } from '../ports';
+import type { Environment, ServerCondition, Sort, VisitorCondition, VisitorGroups } from '../ports';
+import { FakeFiles, FakeServersRead, FakeStorage, server, unwrap } from './fakes';
 import { ServerLabels } from './server-labels';
 import { ServersCatalog } from './servers-catalog';
-import { FakeFiles, FakeStorage } from './fakes';
 
 const environment: Environment = { host: 'simplex-catalog.asriyan.me', now: () => new Date('2026-11-25T10:00:00Z') };
-const byHost: Sort<ServersSortField> = { field: 'host', order: 'asc' };
+const byHost: Sort<string> = { field: 'host', order: 'asc' };
+const page = { size: 10, number: 1 };
 
 let read: FakeServersRead;
 let labels: ServerLabels;
 let catalog: ServersCatalog;
-
-// A page of the visitor's whole list, as the table asks for it.
-async function uuids(filter: ServersFilter, sort: Sort<ServersSortField> = byHost, size = 100, number = 1) {
-    const page = unwrap(await catalog.list(filter, sort, { size, number }));
-    return { uuids: page.items.map(s => s.uuid), total: page.total };
-}
 
 beforeEach(() => {
     read = new FakeServersRead();
@@ -25,223 +18,155 @@ beforeEach(() => {
     catalog = new ServersCatalog(read, labels);
 });
 
-describe('filters', () => {
-    // US-B11
-    it('narrows by host, in any case, asking the backend for it', async () => {
-        read.servers = [server('a', { host: 'smp.Example.com' }), server('b', { host: 'other.org' })];
-        expect((await uuids({ host: 'EXAMPLE' })).uuids).toEqual(['a']);
-        expect(read.listCalls.every(c => c.query.host === 'EXAMPLE')).toBe(true);
-    });
+const is = (field: string, asked: string, ...values: string[]): VisitorCondition => ({ field, asked, values });
 
-    // US-B12
-    it('narrows by identity, in any case', async () => {
-        read.servers = [server('a', { identity: '64jcSfg' }), server('b', { identity: 'zzz' })];
-        expect((await uuids({ identity: '64JC' })).uuids).toEqual(['a']);
+/** What the database is asked for when the list is narrowed by the groups. */
+async function askedFor(groups: VisitorGroups) {
+    unwrap(await catalog.list(groups, byHost, page));
+    return read.listCalls.at(-1)!.groups;
+}
+const askedOf = async (condition: VisitorCondition): Promise<ServerCondition> => (await askedFor([[condition]]))[0][0];
+
+describe('the conditions, as the database is asked for them', () => {
+    // US-B11, US-B12
+    it('of a text: the host and the identity, as typed', async () => {
+        expect(await askedOf(is('host', 'contains', 'Example_1'))).toEqual({ field: 'host', asked: 'contains', text: 'Example_1' });
+        expect(await askedOf(is('identity', 'contains', '64jc'))).toEqual({ field: 'identity', asked: 'contains', text: '64jc' });
+        expect(await askedOf(is('host', 'lacks', 'example'))).toEqual({ field: 'host', asked: 'lacks', text: 'example' });
     });
 
     // US-B13
-    it('narrows by type', async () => {
-        read.servers = [server('a', { protocol: 'smp' }), server('b', { protocol: 'xftp' })];
-        expect((await uuids({ protocol: 'xftp' })).uuids).toEqual(['b']);
-        expect((await uuids({ protocol: 'smp' })).uuids).toEqual(['a']);
-        expect((await uuids({})).uuids).toEqual(['a', 'b']);
+    it('of the type', async () => {
+        expect(await askedOf(is('type', 'is', 'smp'))).toEqual({ field: 'protocol', asked: 'is', values: ['smp'] });
+        expect(await askedOf(is('type', 'not', 'xftp'))).toEqual({ field: 'protocol', asked: 'not', values: ['xftp'] });
     });
 
-    // US-B14
-    it('narrows by the status at the latest check', async () => {
-        read.servers = [server('on', { status: true }), server('off', { status: false }), server('new', { status: null })];
-        expect((await uuids({ status: true })).uuids).toEqual(['on']);
-        expect((await uuids({ status: false })).uuids).toEqual(['off']);
-        expect((await uuids({ status: 'unknown' })).uuids).toEqual(['new']);
-        expect((await uuids({})).uuids).toEqual(['new', 'off', 'on']);
+    // US-B14, US-B14b
+    it('of the status, Unknown too', async () => {
+        expect(await askedOf(is('status', 'is', 'online'))).toEqual({ field: 'status', asked: 'is', values: ['online'] });
+        expect(await askedOf(is('status', 'not', 'offline', 'unknown'))).toEqual({ field: 'status', asked: 'not', values: ['offline', 'unknown'] });
     });
 
     // US-B15
-    it('narrows by the info page', async () => {
-        read.servers = [server('yes', { infoPageAvailable: true }), server('no', { infoPageAvailable: false })];
-        expect((await uuids({ infoPageAvailable: true })).uuids).toEqual(['yes']);
-        expect((await uuids({ infoPageAvailable: false })).uuids).toEqual(['no']);
+    it('of the info page', async () => {
+        expect(await askedOf(is('info', 'is', 'yes'))).toEqual({ field: 'info_page_available', asked: 'is', values: [true] });
+        expect(await askedOf(is('info', 'not', 'yes', 'no'))).toEqual({ field: 'info_page_available', asked: 'not', values: [true, false] });
     });
 
-    // US-B17
-    it('hides the servers in the locations ticked when the filter is exclusive', async () => {
-        read.servers = [server('de', { country: 'DE' }), server('jp', { country: 'JP' }), server('tor', { country: 'TOR' })];
-        expect((await uuids({ countries: { inclusive: false, values: ['DE', 'TOR'] } })).uuids).toEqual(['jp']);
-    });
-
-    // US-B26
-    it('excludes TOR, Yggdrasil and I2P and keeps only active servers when Total countries is selected', async () => {
-        read.servers = [
-            server('de', { country: 'DE', status: true }),
-            server('de-off', { country: 'DE', status: false }),
-            server('tor', { country: 'TOR', status: true }),
-            server('ygg', { country: 'YGGDRASIL', status: true }),
-            server('i2p', { country: 'I2P', status: true }),
-        ];
-        expect((await uuids({ countries: { inclusive: false, values: ['TOR', 'YGGDRASIL', 'I2P'] }, status: true })).uuids).toEqual(['de']);
-    });
-
-    // US-B18
-    it('shows only the servers in the locations ticked when the filter is inclusive', async () => {
-        read.servers = [server('de', { country: 'DE' }), server('jp', { country: 'JP' }), server('tor', { country: 'TOR' })];
-        expect((await uuids({ countries: { inclusive: true, values: ['DE', 'TOR'] } })).uuids).toEqual(['de', 'tor']);
-    });
-
-    // US-B20
-    it('hides the servers the visitor labelled, or shows only them, by the labels as they are now', async () => {
-        read.servers = [server('a'), server('b'), server('c')];
-        labels.toggle('a', 'added');
-        labels.toggle('b', 'ignored');
-        expect((await uuids({ labels: { inclusive: false, values: ['added'] } })).uuids).toEqual(['b', 'c']);
-        expect((await uuids({ labels: { inclusive: true, values: ['added'] } })).uuids).toEqual(['a']);
-        expect((await uuids({ labels: { inclusive: true, values: ['added', 'ignored'] } })).uuids).toEqual(['a', 'b']);
-    });
-
-    // US-B38
-    it('counts the server marked as added', async () => {
-        read.servers = [server('a'), server('b')];
-        labels.markAdded('b');
-        expect((await uuids({ labels: { inclusive: true, values: ['added'] } })).uuids).toEqual(['b']);
+    // US-B17, US-B18, US-B25, US-B26
+    it('of the location, by the codes the catalog has', async () => {
+        expect(await askedOf(is('location', 'is', 'de', 'fr'))).toEqual({ field: 'country', asked: 'is', values: ['DE', 'FR'] });
+        expect(await askedOf(is('location', 'not', 'tor', 'yggdrasil', 'i2p'))).toEqual({ field: 'country', asked: 'not', values: ['TOR', 'YGGDRASIL', 'I2P'] });
     });
 
     // US-B21
-    it('narrows by the least uptime over each period, asking the backend for it', async () => {
-        read.servers = [
-            server('high', { uptime7: 0.95, uptime30: 0.9, uptime90: 0.9 }),
-            server('low', { uptime7: 0.5, uptime30: 0.99, uptime90: 0.99 }),
-            server('none', { uptime7: null, uptime30: null, uptime90: null }),
-        ];
-        expect((await uuids({ uptime7: 0.9 })).uuids).toEqual(['high']);
-        expect((await uuids({ uptime30: 0.95 })).uuids).toEqual(['low']);
-        expect((await uuids({ uptime90: 0.9 })).uuids).toEqual(['high', 'low']);
-        expect(read.listCalls.at(-1)!.query.minUptime90).toBe(0.9);
-    });
-
-    // US-B21
-    it('keeps a server with no uptime when no uptime is asked for', async () => {
-        read.servers = [server('none', { uptime7: null })];
-        expect((await uuids({})).uuids).toEqual(['none']);
+    it('of the uptime over each period', async () => {
+        expect(await askedOf(is('uptime7', 'min', '90'))).toEqual({ field: 'uptime7', asked: 'min', percent: 90 });
+        expect(await askedOf(is('uptime30', 'below', '0'))).toEqual({ field: 'uptime30', asked: 'below', percent: 0 });
+        expect(await askedOf(is('uptime90', 'nodata'))).toEqual({ field: 'uptime90', asked: 'nodata' });
     });
 
     // US-B10
-    it('applies every filter set at once', async () => {
-        read.servers = [
-            server('match', { host: 'smp.example.com', protocol: 'smp', status: true, country: 'DE' }),
-            server('wrongCountry', { host: 'smp.example.com', protocol: 'smp', status: true, country: 'JP' }),
-            server('wrongStatus', { host: 'smp.example.com', protocol: 'smp', status: false, country: 'DE' }),
-        ];
-        const found = await uuids({ host: 'example', protocol: 'smp', status: true, countries: { inclusive: true, values: ['DE'] } });
-        expect(found).toEqual({ uuids: ['match'], total: 1 });
+    it('of the last check and of when it was added', async () => {
+        expect(await askedOf(is('checked', 'older', '2'))).toEqual({ field: 'last_check', asked: 'older', days: 2 });
+        expect(await askedOf(is('added', 'last', '7'))).toEqual({ field: 'created_at', asked: 'last', days: 7 });
+    });
+
+    // US-E5b
+    it('in the groups the visitor put them in', async () => {
+        expect(await askedFor([[is('type', 'is', 'smp'), is('status', 'is', 'online')], [is('host', 'contains', 'a')]])).toEqual([
+            [{ field: 'protocol', asked: 'is', values: ['smp'] }, { field: 'status', asked: 'is', values: ['online'] }],
+            [{ field: 'host', asked: 'contains', text: 'a' }],
+        ]);
+    });
+
+    // US-E9
+    it('and with none, for everything', async () => {
+        expect(await askedFor([])).toEqual([]);
     });
 });
 
-describe('sorts', () => {
-    // US-B27
-    it('sorts by a column, descending or ascending', async () => {
-        read.servers = [server('a', { host: 'b.com' }), server('b', { host: 'c.com' }), server('c', { host: 'a.com' })];
-        expect((await uuids({}, { field: 'host', order: 'asc' })).uuids).toEqual(['c', 'a', 'b']);
-        expect((await uuids({}, { field: 'host', order: 'desc' })).uuids).toEqual(['b', 'a', 'c']);
+describe('a condition on the labels', () => {
+    beforeEach(() => {
+        read.servers = ['a', 'b', 'c', 'd'].map(uuid => server(uuid));
+        // `c` has both.
+        for (const uuid of ['a', 'c']) labels.toggle(uuid, 'added');
+        for (const uuid of ['b', 'c']) labels.toggle(uuid, 'ignored');
+    });
+    const found = async (...conditions: VisitorCondition[]) =>
+        unwrap(await catalog.list([conditions], byHost, page)).items.map(s => s.uuid);
+
+    // US-B20
+    it('finds the servers with the label, or without it', async () => {
+        expect(await found(is('label', 'is', 'added'))).toEqual(['a', 'c']);
+        expect(await found(is('label', 'not', 'added'))).toEqual(['b', 'd']);
+        expect(await found(is('label', 'is', 'added', 'ignored'))).toEqual(['a', 'b', 'c']);
+        expect(await found(is('label', 'not', 'added', 'ignored'))).toEqual(['d']);
     });
 
-    // US-B27
-    it('sorts by the last check, a server not checked yet before every checked one when ascending', async () => {
-        read.servers = [
-            server('late', { lastCheck: new Date('2026-11-25T10:00:00Z') }),
-            server('never', { lastCheck: null, status: null }),
-            server('early', { lastCheck: new Date('2026-11-24T10:00:00Z') }),
-        ];
-        expect((await uuids({}, { field: 'last_check', order: 'asc' })).uuids).toEqual(['never', 'early', 'late']);
-        expect((await uuids({}, { field: 'last_check', order: 'desc' })).uuids).toEqual(['late', 'early', 'never']);
+    // US-B20
+    it('finds with None those the visitor did not label, beside those with another label', async () => {
+        expect(await found(is('label', 'is', 'none'))).toEqual(['d']);
+        expect(await found(is('label', 'not', 'none'))).toEqual(['a', 'b', 'c']);
+        expect(await found(is('label', 'is', 'none', 'ignored'))).toEqual(['b', 'c', 'd']);
+        expect(await found(is('label', 'not', 'none', 'ignored'))).toEqual(['a']);
+        expect(await found(is('label', 'is', 'none', 'added', 'ignored'))).toEqual(['a', 'b', 'c', 'd']);
     });
 
-    // US-B27
-    it('sorts by when the server was added', async () => {
-        read.servers = [
-            server('b', { createdAt: new Date('2026-03-01T00:00:00Z') }),
-            server('a', { createdAt: new Date('2026-02-01T00:00:00Z') }),
-        ];
-        expect((await uuids({}, { field: 'created_at', order: 'asc' })).uuids).toEqual(['a', 'b']);
+    // US-B20
+    it('finds no server with a label the visitor gave none, and every server without it', async () => {
+        labels.replace({ added: [], ignored: [] });
+        expect(await found(is('label', 'is', 'added'))).toEqual([]);
+        expect(await found(is('label', 'not', 'added'))).toEqual(['a', 'b', 'c', 'd']);
+        expect(await found(is('label', 'is', 'none'))).toEqual(['a', 'b', 'c', 'd']);
+        expect(await found(is('label', 'not', 'none'))).toEqual([]);
     });
 
-    // US-B27
-    it('sorts by the status, an offline server before an online one when ascending, a server not checked first', async () => {
-        read.servers = [server('on', { status: true }), server('new', { status: null }), server('off', { status: false })];
-        expect((await uuids({}, { field: 'status', order: 'asc' })).uuids).toEqual(['new', 'off', 'on']);
+    // US-B38
+    it('is on the labels as they are now', async () => {
+        labels.markAdded('d');
+        expect(await found(is('label', 'is', 'added'))).toEqual(['a', 'c', 'd']);
     });
 
-    // US-B27
-    it('sorts by the info page, one without before one with when ascending', async () => {
-        read.servers = [server('yes', { infoPageAvailable: true }), server('no', { infoPageAvailable: false })];
-        expect((await uuids({}, { field: 'info_page_available', order: 'asc' })).uuids).toEqual(['no', 'yes']);
-    });
-
-    // US-B27
-    it('sorts by the uptime, a server with none before the others when ascending', async () => {
-        read.servers = [server('a', { uptime30: 0.9 }), server('none', { uptime30: null }), server('b', { uptime30: 0.5 })];
-        expect((await uuids({}, { field: 'uptime30', order: 'asc' })).uuids).toEqual(['none', 'b', 'a']);
-    });
-
-    // US-B27
-    it('sorts by the location and the type', async () => {
-        read.servers = [
-            server('jp', { country: 'JP', protocol: 'xftp' }),
-            server('de', { country: 'DE', protocol: 'smp' }),
-        ];
-        expect((await uuids({}, { field: 'country', order: 'asc' })).uuids).toEqual(['de', 'jp']);
-        expect((await uuids({}, { field: 'protocol', order: 'asc' })).uuids).toEqual(['de', 'jp']);
-    });
-
-    // US-B27
-    it('sorts what is filtered, not what the backend holds', async () => {
-        read.servers = [server('a', { host: 'a', status: false }), server('b', { host: 'b', status: true }), server('c', { host: 'c', status: true })];
-        expect((await uuids({ status: true }, { field: 'host', order: 'desc' })).uuids).toEqual(['c', 'b']);
+    // US-B20
+    it('stands with the others of its group', async () => {
+        read.servers[0] = server('a', { status: false });
+        expect(await found(is('label', 'is', 'added'), is('status', 'is', 'online'))).toEqual(['c']);
     });
 });
 
-describe('paging', () => {
-    const many = (n: number): Server[] =>
-        Array.from({ length: n }, (_, i) => server(`s${String(i).padStart(4, '0')}`, { host: `h${String(i).padStart(4, '0')}.com` }));
+describe('the sort and the page', () => {
+    // US-B27, US-B22b
+    it('are what the database is asked for, by each column', async () => {
+        for (const field of ['host', 'protocol', 'country', 'status', 'uptime7', 'uptime30', 'uptime90', 'last_check', 'created_at']) {
+            for (const order of ['asc', 'desc'] as const) {
+                await catalog.list([], { field, order }, page);
+                expect(read.listCalls.at(-1)!.sort).toEqual({ field, order });
+            }
+        }
+    });
 
-    // US-B28
-    it('gives the page asked for, of the size asked for, and how many servers the filter lets through in all', async () => {
-        read.servers = many(23);
-        const first = await uuids({}, byHost, 10, 1);
-        const third = await uuids({}, byHost, 10, 3);
-        expect(first.uuids).toEqual(many(10).map(s => s.uuid));
-        expect(third.uuids).toEqual(['s0020', 's0021', 's0022']);
-        expect(first.total).toBe(23);
-        expect(third.total).toBe(23);
+    // US-B22b: an address can hold anything, and the database refuses a column it does not have
+    it('is the latest checked first when the address sorts by what is no column of the table', async () => {
+        for (const field of ['info_page_available', 'identity', 'nonsense', '']) {
+            await catalog.list([], { field, order: 'asc' }, page);
+            expect(read.listCalls.at(-1)!.sort, field).toEqual({ field: 'last_check', order: 'desc' });
+        }
+    });
+
+    // US-B28, US-B29
+    it('give the page asked for and how many servers there are in all, and read nothing but that page', async () => {
+        read.servers = Array.from({ length: 1203 }, (_, i) => server(`s${i}`));
+        const third = unwrap(await catalog.list([], byHost, { size: 20, number: 3 }));
+        expect(third.items.map(s => s.uuid)).toEqual(Array.from({ length: 20 }, (_, i) => `s${40 + i}`));
+        expect(third.total).toBe(1203);
+        expect(read.listCalls.map(call => call.page)).toEqual([{ size: 20, number: 3 }]);
     });
 
     // US-B29
-    it('gives no server for a page past the last, and still the total', async () => {
-        read.servers = many(5);
-        expect(await uuids({}, byHost, 10, 2)).toEqual({ uuids: [], total: 5 });
-    });
-
-    // US-B29
-    it('gives the total of the servers the filter lets through, not of those the backend holds', async () => {
-        read.servers = [...many(7), ...many(7).map(s => ({ ...s, uuid: `x${s.uuid}`, status: false }))];
-        expect((await uuids({ status: false }, byHost, 5, 1)).total).toBe(7);
-    });
-
-    // US-B5
-    it('reads every page of the backend, however many the servers are, before it filters, sorts and pages', async () => {
-        read.servers = many(1203);
-        read.servers[1202] = { ...read.servers[1202], country: 'JP' };
-        const found = await uuids({ countries: { inclusive: true, values: ['JP'] } }, byHost, 50, 1);
-        expect(found).toEqual({ uuids: ['s1202'], total: 1 });
-        const pages = read.listCalls.map(c => c.page.number);
-        expect(pages.length).toBeGreaterThan(1);
-        expect(pages).toEqual(pages.map((_, i) => i + 1));
-    });
-
-    // US-B29
-    it('lists the servers of the last page of the backend too', async () => {
-        read.servers = many(1203);
-        const last = await uuids({}, { field: 'host', order: 'desc' }, 50, 1);
-        expect(last.uuids[0]).toBe('s1202');
-        expect(last.total).toBe(1203);
+    it('give no server for a page past the last, and still the total', async () => {
+        read.servers = [server('a')];
+        expect(unwrap(await catalog.list([], byHost, { size: 10, number: 2 }))).toEqual({ items: [], total: 1 });
     });
 });
 
@@ -281,27 +206,14 @@ describe('a server, its checks, its identity and the counts', () => {
 });
 
 describe('a failure of the backend', () => {
-    // US-B5
-    it('gives an error, and does not throw, when the servers cannot be read', async () => {
+    // US-B5, US-B40
+    it('is an error of every call, and not thrown', async () => {
         read.failure = 'network down';
-        expect(await catalog.list({}, byHost, { size: 10, number: 1 })).toEqual({ ok: false, error: 'network down' });
-    });
-
-    // US-B5
-    it('gives an error when a later page of the servers cannot be read, not the servers of the pages that were', async () => {
-        read.servers = Array.from({ length: 1203 }, (_, i) => server(`s${i}`));
-        read.failOnPage = 2;
-        const result = await catalog.list({}, byHost, { size: 10, number: 1 });
-        expect(result.ok).toBe(false);
-    });
-
-    // US-B40
-    it('gives an error from every other call too', async () => {
-        read.failure = 'boom';
-        const page = { size: 10, number: 1 };
-        expect((await catalog.server('a')).ok).toBe(false);
-        expect((await catalog.checks(['a'], page)).ok).toBe(false);
-        expect((await catalog.othersWithIdentity(server('a'))).ok).toBe(false);
-        expect((await catalog.countries(page)).ok).toBe(false);
+        const failed = { ok: false, error: 'network down' };
+        expect(await catalog.list([], byHost, page)).toEqual(failed);
+        expect(await catalog.server('a')).toEqual(failed);
+        expect(await catalog.checks(['a'], page)).toEqual(failed);
+        expect(await catalog.othersWithIdentity(server('a'))).toEqual(failed);
+        expect(await catalog.countries(page)).toEqual(failed);
     });
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
     import Search from '@lucide/svelte/icons/search';
-    import type { Bot, BotsSortField } from '@/ports';
+    import type { Bot } from '@/ports';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import * as Item from '@/components/ui/item';
@@ -26,8 +26,8 @@
 
     // STUB: every bot is read, `find` narrows them, and they are counted from what was read.
     let all = $state.raw<Bot[] | null>(null);
-    const listed = new ListState<Bot>(() => route, 'bots', { sort: 'lastCheck', size: 12 }, ports.filters, async ({ groups, text, sort, page }) => {
-        all = valueOf(await readAll(part => ports.bots.list({}, sort as { field: BotsSortField; order: 'asc' | 'desc' }, part)));
+    const listed = new ListState<Bot>(() => route, 'bots', { sort: 'lastCheck', size: 12 }, ports.filters, async ({ groups, text, page }) => {
+        all = valueOf(await readAll(part => ports.bots.list([], '', part)));
         return find(all, groups, {}, text, page);
     });
 

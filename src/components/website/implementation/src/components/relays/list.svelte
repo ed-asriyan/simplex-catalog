@@ -1,6 +1,6 @@
 <script lang="ts">
     import Copy from '@lucide/svelte/icons/copy';
-    import type { Relay, RelaysSortField } from '@/ports';
+    import type { Relay } from '@/ports';
     import { Button } from '@/components/ui/button';
     import { readAll, valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
@@ -19,7 +19,7 @@
     // STUB: every relay is read, `find` narrows them, and they are counted from what was read.
     let all = $state.raw<Relay[] | null>(null);
     const listed = new ListState<Relay>(() => route, 'relays', { sort: 'last_check', size: 50 }, ports.filters, async ({ groups, text, sort, page }) => {
-        all = valueOf(await readAll(part => ports.relays.list({}, sort as { field: RelaysSortField; order: 'asc' | 'desc' }, part)));
+        all = valueOf(await readAll(part => ports.relays.list([], sort, part)));
         return find(all, groups, {}, text, page);
     });
 

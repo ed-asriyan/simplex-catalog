@@ -188,6 +188,16 @@ describe('import', () => {
         expect(result.ok).toBe(false);
     });
 
+    // US-B32b
+    it('says so of a file that is not one of labels, or has neither label, and changes none', async () => {
+        labels.toggle('x', 'added');
+        for (const contents of ['not JSON', '{}', '[]', '"added"', '{"other": ["a"]}']) {
+            files.chosen = ok(contents);
+            expect(await labels.read(), contents).toEqual({ ok: false, error: 'The file is not a labels file' });
+        }
+        expect(labels.current().added).toEqual(['x']);
+    });
+
     // US-B32
     it('gives an error for a file whose labels are not lists of servers', async () => {
         for (const contents of ['null', '[]', '"added"', '{"added": "a"}', '{"added": [1, 2]}']) {
@@ -196,7 +206,7 @@ describe('import', () => {
         }
     });
 
-    // US-B32
+    // US-B60
     it('puts the labels of the file in place of the visitor\'s, and saves them', () => {
         labels.toggle('x', 'added');
         labels.toggle('y', 'ignored');

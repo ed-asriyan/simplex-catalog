@@ -1,7 +1,7 @@
 -- US-B1, US-C1, US-D1 and design rule 2: as `anon` (the public key) a visitor reads
 -- what the website reads: the tables and views its queries use, with an approved bot.
 begin;
-select plan(24);
+select plan(28);
 
 insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000001', 'anon-reads.test');
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000001', 'anon-reads-identity');
@@ -83,6 +83,11 @@ reset role;
 select is((select has_table_privilege('anon', 'v_server_summaries', 'SELECT')), true, 'anon may select v_server_summaries');
 select is((select has_table_privilege('anon', 'v_bot_summaries', 'SELECT')), true, 'anon may select v_bot_summaries');
 select is((select has_table_privilege('anon', 'v_relays_summaries', 'SELECT')), true, 'anon may select v_relays_summaries');
+
+select is((select has_table_privilege('anon', 'v_server_countries', 'SELECT')), true, 'anon may select v_server_countries');
+select is((select has_function_privilege('anon', 'find_servers(jsonb)', 'EXECUTE')), true, 'anon may call find_servers');
+select is((select has_function_privilege('anon', 'find_bots(jsonb, text)', 'EXECUTE')), true, 'anon may call find_bots');
+select is((select has_function_privilege('anon', 'find_relays(jsonb)', 'EXECUTE')), true, 'anon may call find_relays');
 
 select * from finish();
 rollback;
