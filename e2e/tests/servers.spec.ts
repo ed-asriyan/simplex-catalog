@@ -1055,7 +1055,8 @@ test('the page of a server not checked yet', async ({ page }) => {
   await expect(await fact(page, 'Checked')).toHaveText('Not checked yet');
   await expect(await fact(page, 'Complaints address')).toHaveText('Not specified');
   await expect(page.getByText('No availability data yet.', { exact: true })).toBeVisible();
-  await looks(page, 'server-unchecked', serverMasked(page));
+  // Its host is made anew too.
+  await looks(page, 'server-unchecked', [...serverMasked(page), [page.getByRole('heading', { level: 1 }), '20em']]);
 });
 
 // US-B40

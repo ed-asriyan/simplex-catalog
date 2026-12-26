@@ -68,7 +68,7 @@
                 <div class={FACT}><dt>Identity</dt><dd class="wrap-anywhere">{server.identity}
                     {#if others > 0}<a class="mt-1 block w-fit underline underline-offset-4" href="/#/servers?filter={encodeURIComponent(toAddress([[condition('identity', 'contains', server.identity)]]))}">{others === 1 ? 'There is' : 'There are'} {others} more {others === 1 ? 'server' : 'servers'} with this identity</a>{/if}
                 </dd></div>
-                <div class={FACT}><dt>Checked</dt><dd>{#if server.lastCheck}<Ago date={server.lastCheck} />{:else}Not checked yet{/if}</dd></div>
+                <div class={FACT}><dt>Checked</dt><dd>{#if server.lastCheck}<Ago date={server.lastCheck} />{:else}<span class="text-muted-foreground">Not checked yet</span>{/if}</dd></div>
                 <div class={FACT}><dt>Added</dt><dd><Ago date={server.createdAt} /></dd></div>
                 <div class={FACT}><dt>Complaints address</dt><dd class="min-w-0"><ComplaintsAddress address={server.complaintsAddress} /></dd></div>
             {/snippet}

@@ -152,9 +152,9 @@
 	font-weight: 400;
 }
 
-/* What acts on a row shows on the one the pointer or the focus is on, and always on a touch screen. */
+/* What acts on a row shows on the one the pointer or the focus is on, and always on a card and on a touch screen. */
 @media (hover: hover) {
-	.on-row {
+	tr .on-row {
 		opacity: 0;
 	}
 	tr:hover .on-row,
