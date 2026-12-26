@@ -1386,9 +1386,26 @@ test.describe('a server\'s address for complaints', () => {
     await expect(link).toBeVisible();
     await expect(link).toHaveAccessibleDescription(COMPLAINTS.https);
     await expect(await complaints(page)).toHaveText(COMPLAINTS.https);
-    // The address is wider than its place: cut with `…`, as the screenshot shows.
     await expect(page.getByText(/more servers? with this identity/)).toHaveCount(0);
     await looks(page, 'server-complaints-address', serverMasked(page));
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    // US-B40
+    test('an address for complaints wider than its place is cut with …, and the link still reads it whole', async ({ page }) => {
+      await servers(page, `filter=host:contains:${complaining.https.host}`);
+      await card(page, complaining.https.host).getByRole('link', { name: complaining.https.host }).tap();
+      const link = await addressLink(page, COMPLAINTS.https);
+      await expect(link).toHaveAccessibleDescription(COMPLAINTS.https);
+      const cut = await link.evaluate((element) => ({
+        wider: element.scrollWidth > element.clientWidth, inSight: element.getBoundingClientRect().right <= innerWidth, ends: getComputedStyle(element).textOverflow,
+      }));
+      expect(cut).toEqual({ wider: true, inSight: true, ends: 'ellipsis' });
+      await heldTo(identityOf(page), 4);
+      await looks(page, 'server-complaints-address-phone', serverMasked(page));
+    });
   });
 
   // US-B55
