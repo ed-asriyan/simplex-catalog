@@ -11,7 +11,7 @@
     import Hero from '../shared/hero.svelte';
     import { ListState } from '../shared/list-state.svelte';
     import Status from '../shared/status.svelte';
-    import TableList from '../shared/table-list.svelte';
+    import TableList, { MIDDLE } from '../shared/table-list.svelte';
 
     let { route } = $props();
     const { ports } = useWebsite();
@@ -41,7 +41,7 @@
     {#snippet text()}Community-run SimpleX relays. Anyone can add one anonymously, and each is checked every 12 hours.{/snippet}
 </Hero>
 
-<TableList list="relays" noun="relay" state={listed} fields={relayFields} first={{ id: 'name', name: 'Name' }} own={[{ id: 'url', name: 'Address' }]} status="is_online" sizes={[10, 20, 50, 100]} {nameOf}>
+<TableList list="relays" noun="relay" state={listed} fields={relayFields} first={{ id: 'name', name: 'Name' }} own={[{ id: 'url', name: 'Address', room: MIDDLE }]} status="is_online" sizes={[10, 20, 50, 100]} {nameOf}>
     {#snippet lead(relay)}<Face kind="relay" photo={relay.photo} />{/snippet}
     {#snippet name(relay)}<a class="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/relays/{encodeURIComponent(relay.uuid)}">{nameOf(relay)}</a>{/snippet}
     {#snippet cell(relay)}<span class="flex items-center gap-1 text-muted-foreground"><span title={relay.url}>{short(relay.url)}</span>{@render copy(relay, 'on-row')}</span>{/snippet}

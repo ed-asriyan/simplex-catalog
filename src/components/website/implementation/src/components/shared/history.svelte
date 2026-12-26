@@ -1,5 +1,7 @@
 <script lang="ts">
     // When a server, a bot or a relay was online and when offline in the last 90 days, and nothing else of it.
+    import { tick } from 'svelte';
+    import { MediaQuery } from 'svelte/reactivity';
     import { Button } from '@/components/ui/button';
     import { convertUTCDateToLocalDate } from '@/utils';
     import Status from './status.svelte';
@@ -10,7 +12,15 @@
 
     const DAYS = 90;
     const FEW = 6;
+    const narrow = new MediaQuery('width < 48rem');
+    let shown = $derived(narrow.current ? DAYS / 2 : DAYS);
     let all = $state(false);
+    let table = $state<HTMLElement>();
+    const showAll = async () => {
+        all = true;
+        await tick();
+        table?.querySelectorAll<HTMLElement>('tbody tr')[FEW]?.focus();
+    };
 
     const dayOf = (date: Date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const timeOf = (date: Date) => date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
@@ -41,7 +51,7 @@
     const words = { none: 'no check', online: 'online', offline: 'offline', partly: 'offline for a part of the day' };
     const quiet = 'color-mix(in oklab, var(--success) 45%, var(--card))';
     const colours = { none: 'var(--land)', online: quiet, offline: 'var(--destructive)', partly: `linear-gradient(to top, var(--destructive) 50%, ${quiet} 0)` };
-    let bad = $derived(days.filter(({ state }) => state === 'offline' || state === 'partly').length);
+    let bad = $derived(days.slice(-shown).filter(({ state }) => state === 'offline' || state === 'partly').length);
 </script>
 
 <Tile>
@@ -49,22 +59,22 @@
     {#if checks.length === 0}
         <p class="mt-4 text-sm text-muted-foreground">No availability data yet.</p>
     {:else}
-        <div class="mt-4 flex h-9 gap-px sm:gap-0.5" role="img" aria-label="The last 90 days, {bad === 0 ? 'none of them' : `${bad} of them`} with an offline check">
-            {#each days as { day, state }, i (day)}
-                <span class="flex-1 rounded-[2px] {i < DAYS / 2 ? 'max-sm:hidden' : ''}" title="{day}: {words[state]}" style="background: {colours[state]}"></span>
+        <div class="mt-4 flex h-9 gap-px sm:gap-0.5" role="img" aria-label="The last {shown} days, {bad === 0 ? 'none of them' : `${bad} of them`} with an offline check">
+            {#each days.slice(-shown) as { day, state } (day)}
+                <span class="flex-1 rounded-[2px]" title="{day}: {words[state]}" style="background: {colours[state]}"></span>
             {/each}
         </div>
-        <div class="mt-2 flex justify-between text-xs text-muted-foreground"><span class="max-sm:hidden">90 days ago</span><span class="sm:hidden">45 days ago</span><span>Today</span></div>
+        <div class="mt-2 flex justify-between text-xs text-muted-foreground"><span>{shown} days ago</span><span>Today</span></div>
         {#if changes.length > 0}
-            <table class="mt-6 w-full text-sm">
+            <table bind:this={table} class="mt-6 w-full text-sm">
                 <thead><tr class="border-b text-left text-muted-foreground"><th class="w-64 py-2 pr-6 font-normal max-sm:w-auto">Changed</th><th class="py-2 font-normal">Status</th></tr></thead>
                 <tbody>
                     {#each all ? changes : changes.slice(0, FEW) as { status, at } (at.getTime())}
-                        <tr class="h-11 border-b border-row-line"><td class="pr-6 whitespace-nowrap">{dayOf(at)} <span class="text-muted-foreground">{timeOf(at)}</span></td><td><Status {status} /></td></tr>
+                        <tr tabindex="-1" class="h-11 border-b border-row-line outline-none focus-visible:bg-row-active"><td class="pr-6 whitespace-nowrap">{dayOf(at)} <span class="text-muted-foreground">{timeOf(at)}</span></td><td><Status {status} /></td></tr>
                     {/each}
                 </tbody>
             </table>
         {/if}
-        {#if changes.length > FEW && !all}<Button variant="ghost" class="mt-2 -ml-2.5 text-muted-foreground max-md:h-11" onclick={() => all = true}>Show all {changes.length}</Button>{/if}
+        {#if changes.length > FEW && !all}<Button variant="ghost" class="mt-2 -ml-2.5 text-muted-foreground max-md:h-11" onclick={showAll}>Show all {changes.length}</Button>{/if}
     {/if}
 </Tile>

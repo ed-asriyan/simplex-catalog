@@ -1,11 +1,14 @@
 <script lang="ts">
+    import { heading } from './shared/arriving';
     import Tile from './shared/tile.svelte';
 </script>
 
 {#snippet guide(href: string, text: string)}<a class="underline underline-offset-4" {href} target="_blank" rel="noopener noreferrer">{text}</a>{/snippet}
 
+<svelte:head><title>FAQ · SimpleX Catalog</title></svelte:head>
+
 <Tile class="sm:py-8!">
-    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">FAQ</h1>
+    <h1 use:heading class="text-3xl font-semibold tracking-tight sm:text-4xl">FAQ</h1>
     <div class="mt-8 max-w-prose [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:font-medium [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
         <h2>How to deploy your own server?</h2>
         <p>There are several guides to deploy your own SMP and XFTP server:</p>

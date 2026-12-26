@@ -7,6 +7,8 @@
     import type { Snippet } from 'svelte';
     import Left from '@lucide/svelte/icons/arrow-left';
     import { Button } from '@/components/ui/button';
+    import type { ListName } from '@/ports';
+    import { heading, wayBack } from './arriving';
     import Qr from './qr.svelte';
     import Tile from './tile.svelte';
     import Uptimes from './uptimes.svelte';
@@ -26,14 +28,16 @@
     let { list, of, title, hover, address, face, line, actions, facts }: Props = $props();
 </script>
 
+<svelte:head><title>{title} · SimpleX Catalog</title></svelte:head>
+
 <Tile class="sm:py-8!">
-    <Button variant="ghost" href="/#/{list.toLowerCase()}" class="-mt-3 mb-4 -ml-2.5 text-muted-foreground max-md:h-11"><Left />{list}</Button>
+    <Button variant="ghost" href={wayBack(list.toLowerCase() as ListName)} class="-mt-3 mb-4 -ml-2.5 text-muted-foreground max-md:h-11"><Left />{list}</Button>
     <div class="grid gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_13rem]">
         <div>
             <div class="flex items-center gap-4">
                 {@render face()}
                 <div class="min-w-0">
-                    <h1 class="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl" title={hover}>{title}</h1>
+                    <h1 use:heading class="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl" title={hover}>{title}</h1>
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">{@render line()}</div>
                 </div>
             </div>

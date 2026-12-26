@@ -1,6 +1,6 @@
 <script lang="ts">
     // What opens to add a condition, its field first, or to change one (US-E2…US-E7).
-    import type { Snippet } from 'svelte';
+    import { tick, type Snippet } from 'svelte';
     import Back from '@lucide/svelte/icons/arrow-left';
     import Check from '@lucide/svelte/icons/check';
     import Next from '@lucide/svelte/icons/chevron-right';
@@ -29,13 +29,29 @@
     let groups = $derived([...new Set(fields.map(({ group }) => group))]);
     let whole = $derived(!!field && !!draft && isWhole(field, draft));
 
+    // Its side is chosen once, when it opens, so it stays where it is when what is in it changes.
+    const id = $props.id();
+    const TALL = 440;
+    const WIDTH = 288;
+    let side = $state<'top' | 'bottom'>('bottom');
+    let shift = $state(0);
+    const place = () => {
+        const box = document.getElementById(id)?.getBoundingClientRect();
+        if (!box) return;
+        side = innerHeight - box.bottom < TALL && box.top - 56 > innerHeight - box.bottom ? 'top' : 'bottom';
+        shift = Math.min(0, innerWidth - 8 - (box.left + WIDTH));
+    };
+
+    let editor = $state<HTMLElement>();
     const start = (opened: boolean) => {
+        if (opened) place();
         wanted = '';
         if (opened) draft = value ? { ...value, values: [...value.values] } : null;
     };
     const choose = ({ id, kind }: Field) => {
         wanted = '';
         draft = condition(id, ASKED[kind][0].id);
+        void tick().then(() => editor?.querySelector<HTMLElement>('input, [role=checkbox]')?.focus());
     };
     const flip = (option: string) => {
         if (draft) draft.values = draft.values.includes(option) ? draft.values.filter(chosen => chosen !== option) : [...draft.values, option];
@@ -48,8 +64,8 @@
 </script>
 
 <Popover.Root bind:open onOpenChange={start}>
-    <Popover.Trigger>{#snippet child({ props })}{@render trigger(props)}{/snippet}</Popover.Trigger>
-    <Popover.Content align="start" collisionPadding={8} class="w-72 gap-0 p-0" aria-label={field ? field.name : 'Fields'}>
+    <Popover.Trigger {id}>{#snippet child({ props })}{@render trigger(props)}{/snippet}</Popover.Trigger>
+    <Popover.Content align="start" {side} alignOffset={shift} avoidCollisions={false} class="w-72 gap-0 p-0" aria-label={field ? field.name : 'Fields'}>
         {#if !draft || !field}
             <Command.Root>
                 <Command.Input placeholder="Filter by…" aria-label="Filter by…" />
@@ -79,6 +95,7 @@
                     {#each ASKED[field.kind] as { id, name } (id)}<ToggleGroup.Item value={id} class="flex-1 max-md:h-11">{name}</ToggleGroup.Item>{/each}
                 </ToggleGroup.Root>
             </div>
+            <div bind:this={editor}>
             {#if field.kind === 'one-of'}
                 {@const options = field.options ?? []}
                 {@const matching = options.filter(({ label }) => label.toLowerCase().includes(wanted.trim().toLowerCase()))}
@@ -89,7 +106,8 @@
                             {@const chosen = draft.values.includes(option)}
                             <button type="button" role="checkbox" aria-checked={chosen} aria-label={label} onclick={() => flip(option)}
                                 class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset max-md:min-h-11">
-                                {#if mark}<span aria-hidden="true">{mark}</span>{/if}{label}{#if chosen}<Check class="ml-auto size-4" />{/if}
+                                <span class="grid size-4 shrink-0 place-items-center rounded-[4px] border {chosen ? 'border-primary bg-primary text-primary-foreground' : 'border-ring'}">{#if chosen}<Check class="size-3.5" />{/if}</span>
+                                {#if mark}<span aria-hidden="true">{mark}</span>{/if}{label}
                             </button>
                         {:else}<p class="py-4 text-center text-sm">Nothing found.</p>{/each}
                     </div>
@@ -105,6 +123,7 @@
                     {/if}
                 </div>
             {/if}
+            </div>
             <div class="flex justify-end border-t p-2"><Button size="sm" class="max-md:h-11" disabled={!whole} onclick={done}>Apply</Button></div>
         {/if}
     </Popover.Content>

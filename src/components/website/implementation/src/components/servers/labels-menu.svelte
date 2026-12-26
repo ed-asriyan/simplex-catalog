@@ -6,6 +6,7 @@
     import { Button } from '@/components/ui/button';
     import * as Dialog from '@/components/ui/dialog';
     import * as Menu from '@/components/ui/dropdown-menu';
+    import { labels as KNOWN } from '@/store/servers/labels-store';
     import { useWebsite } from '@/store/website';
     import { count } from '@/utils';
 
@@ -20,6 +21,10 @@
             return;
         }
         if (file.value === null) return;
+        if (!KNOWN.some(label => file.value?.[label])) {
+            toast.error('The file is not a labels file');
+            return;
+        }
         read = file.value;
         asking = true;
     };
@@ -44,7 +49,7 @@
             <Dialog.Title>Import labels</Dialog.Title>
             <Dialog.Description>The current labels in this browser will be replaced by the import:</Dialog.Description>
         </Dialog.Header>
-        <ul class="text-sm">{#each Object.entries(read ?? {}) as [label, uuids] (label)}<li>Label "{label}": {count(uuids.length, 'server')}</li>{/each}</ul>
+        <ul class="text-sm">{#each KNOWN as label (label)}<li>Label "{label}": {count(read?.[label]?.length ?? 0, 'server')}</li>{/each}</ul>
         <Dialog.Footer>
             <Button variant="outline" class="max-md:h-11" onclick={() => asking = false}>Cancel</Button>
             <Button class="max-md:h-11" onclick={replace}>Replace labels</Button>

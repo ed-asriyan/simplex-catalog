@@ -14,7 +14,7 @@
     import { ListState } from '../shared/list-state.svelte';
     import Mark from '../shared/mark.svelte';
     import Status from '../shared/status.svelte';
-    import TableList from '../shared/table-list.svelte';
+    import TableList, { MIDDLE } from '../shared/table-list.svelte';
     import { addressOf, infoPageOf, shortHost } from './address';
     import BulkDialog from './bulk-dialog.svelte';
     import Labels from './labels.svelte';
@@ -23,7 +23,7 @@
 
     let { route } = $props();
     const { ports, labels, countries } = useWebsite();
-    const { items: counted, allCountries } = countries;
+    const { items: counted, allCountries, read } = countries;
 
     const listed = new ListState<Server>(() => route, 'servers', { sort: 'last_check', size: 50 }, ports.filters, async ({ groups, text, sort, page }) => {
         // STUB: every server is read, and `find` narrows them (src/stubs/filters.ts).
@@ -55,12 +55,18 @@
     };
     const isOnline = condition('status', 'is', 'online');
     let counts = $derived([
-        { n: sum(online), name: 'online', choose: () => put(isOnline) },
-        { n: sum(online.filter(({ country }) => country === 'TOR')), name: 'on Tor', choose: () => put(isOnline, condition('location', 'is', 'tor')) },
-        { n: online.filter(({ country }) => country && !NETWORKS.includes(country)).length, name: 'countries', choose: () => put(isOnline, condition('location', 'not', 'tor', 'yggdrasil', 'i2p')) },
+        { n: $read ? sum(online) : null, name: 'online', choose: () => put(isOnline) },
+        { n: !$read ? null : sum(online.filter(({ country }) => country === 'TOR')), name: 'on Tor', choose: () => put(isOnline, condition('location', 'is', 'tor')) },
+        { n: !$read ? null : online.filter(({ country }) => country && !NETWORKS.includes(country)).length, name: 'countries', choose: () => put(isOnline, condition('location', 'not', 'tor', 'yggdrasil', 'i2p')) },
     ]);
 
+    // Those ticked are on the page: another one, or other rows on it, has none (US-B34).
     let picked = $state.raw(new Set<string>());
+    let asked = $derived(JSON.stringify([listed.groups, listed.sort, listed.size, listed.page]));
+    $effect(() => {
+        void asked;
+        picked = new Set();
+    });
     let walked = $state.raw<Server[]>([]);
     let walking = $state(false);
 </script>
@@ -71,12 +77,12 @@
 </Hero>
 
 <TableList list="servers" noun="server" state={listed} {fields} first={{ id: 'host', name: 'Server', class: 'w-[28%]' }}
-    own={[{ id: 'protocol', name: 'Type' }, { id: 'country', name: 'Location' }]} status="status" sizes={[5, 10, 20, 50, 100]}
+    own={[{ id: 'protocol', name: 'Type', room: MIDDLE }, { id: 'country', name: 'Location' }]} status="status" sizes={[5, 10, 20, 50, 100]}
     nameOf={server => server.host} {picked} pick={next => picked = next}>
     {#snippet lead(server)}<Mark of={server.identity} />{/snippet}
     {#snippet name(server)}
         <span class="flex items-center gap-1">
-            <a class="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/servers/{encodeURIComponent(server.uuid)}" title={server.host}>{shortHost(server)}</a>
+            <a class="truncate rounded-sm font-medium underline-offset-4 max-lg:max-w-48 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/servers/{encodeURIComponent(server.uuid)}" title={server.host}>{shortHost(server)}</a>
             {#if server.infoPageAvailable}
                 <Button variant="ghost" size="icon-xs" class="text-muted-foreground" href={infoPageOf(server)} target="_blank" rel="noopener noreferrer" aria-label="Open info page" title="Open info page"><InfoPage /></Button>
             {/if}

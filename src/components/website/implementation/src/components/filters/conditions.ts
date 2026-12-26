@@ -93,8 +93,8 @@ export function isWhole(field: Field, { asked, values }: Condition): boolean {
     if (field.kind === 'one-of') return values.length > 0;
     const value = (values[0] ?? '').trim();
     if (field.kind === 'text') return value !== '';
-    if (value === '' || !Number.isFinite(+value) || +value < 0) return false;
-    return field.kind === 'time' || +value <= 100;
+    if (value === '' || !Number.isFinite(+value)) return false;
+    return field.kind === 'time' ? Number.isInteger(+value) && +value >= 1 : +value >= 0 && +value <= 100;
 }
 
 /** What is asked, as the condition reads it: `is not any of` when it is of several values. */

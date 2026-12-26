@@ -15,6 +15,7 @@
     import Hero from '../shared/hero.svelte';
     import { ListState } from '../shared/list-state.svelte';
     import Pages from '../shared/pages.svelte';
+    import { keepPlace } from '../shared/place.svelte';
     import Refresh from '../shared/refresh.svelte';
     import Status from '../shared/status.svelte';
     import Tile from '../shared/tile.svelte';
@@ -28,6 +29,9 @@
         all = valueOf(await readAll(part => ports.bots.list({}, sort as { field: BotsSortField; order: 'asc' | 'desc' }, part)));
         return find(all, groups, {}, text, page);
     });
+
+    let tile = $state<HTMLElement | null>(null);
+    keepPlace('bots', () => listed, () => tile ?? undefined);
 
     let counts = $derived([
         { n: all && all.filter(({ status }) => status).length, name: 'online', choose: () => listed.filter([[condition('status', 'is', 'online')]]) },
@@ -59,7 +63,7 @@
     {#snippet text()}Community-run SimpleX bots. Anyone can add one anonymously, and each is checked every 12 hours.{/snippet}
 </Hero>
 
-<Tile>
+<Tile bind:ref={tile}>
     <div class="relative mb-3 max-w-md">
         <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input type="search" class="pl-8 max-md:h-11" placeholder="Search" aria-label="Search" value={typed ?? listed.text} oninput={event => search(event.currentTarget.value)} />
@@ -71,8 +75,8 @@
         <div class="-mr-2 ml-auto"><Refresh loading={listed.loading} refresh={() => listed.refresh()} /></div>
     </div>
 
-    {#if listed.error}
-        <Failed what="The bots" error={listed.error} again={() => listed.refresh()} />
+    {#if listed.error !== null}<Failed what="The bots" error={listed.error} still={listed.read} again={() => listed.refresh()} />{/if}
+    {#if !listed.read && listed.error !== null}<!-- nothing was read yet -->
     {:else if !listed.read}
         <div role="status" aria-label="Loading" class="grid gap-x-12 gap-y-5 border-t pt-5 sm:grid-cols-2 lg:grid-cols-3">{#each { length: 6 } as _, i (i)}<Skeleton class="h-24 w-full" />{/each}</div>
     {:else if listed.items.length === 0}

@@ -10,6 +10,7 @@
     import Server from '@lucide/svelte/icons/server';
     import Sun from '@lucide/svelte/icons/sun';
     import Groups from '@lucide/svelte/icons/users';
+    import Close from '@lucide/svelte/icons/x';
     import { Button } from '@/components/ui/button';
     import * as Sheet from '@/components/ui/sheet';
     import { Toaster } from '@/components/ui/sonner';
@@ -78,8 +79,11 @@
     <nav aria-label="Main" class="mx-auto flex h-14 max-w-[1280px] items-center gap-1 px-4 sm:px-6">
         <Sheet.Root bind:open={menu}>
             <Sheet.Trigger>{#snippet child({ props })}<Button {...props} variant="ghost" size="icon" class="-ml-2 max-md:size-11 lg:hidden" aria-label="Open menu" title="Open menu"><Menu /></Button>{/snippet}</Sheet.Trigger>
-            <Sheet.Content side="left" class="w-72" showCloseButton>
-                <Sheet.Header><Sheet.Title>SimpleX Catalog</Sheet.Title></Sheet.Header>
+            <Sheet.Content side="left" class="w-72" showCloseButton={false}>
+                <Sheet.Header class="flex-row items-center justify-between">
+                    <Sheet.Title>SimpleX Catalog</Sheet.Title>
+                    <Sheet.Close>{#snippet child({ props })}<Button {...props} variant="ghost" size="icon" class="size-11" aria-label="Close menu" title="Close menu"><Close /></Button>{/snippet}</Sheet.Close>
+                </Sheet.Header>
                 <nav aria-label="Menu" class="flex flex-col gap-1 px-3">
                     {#each items as { name, icon: Icon, href } (name)}
                         <Button variant={isHere(href) ? 'secondary' : 'ghost'} class="h-11 justify-start" {href} {...away(href)} aria-current={isHere(href) ? 'page' : undefined} onclick={() => menu = false}><Icon />{name}</Button>

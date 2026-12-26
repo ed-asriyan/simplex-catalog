@@ -184,7 +184,8 @@ Each list and each form has all its states:
 
 - **Loading:** what was there stays, dimmed, or grey shapes of the rows to come; nothing jumps when they arrive.
 - **Empty:** that nothing was found, and the button that gets out of it, *Clear all filters*.
-- **Failed:** what failed, and *Try again*.
+- **Failed:** what failed, and *Try again*; what was there before stays under it.
+- **Sent:** the button says so while it waits, *Adding…*.
 
 ## Do's and Don'ts
 - Do take what another page already has before making a new one.

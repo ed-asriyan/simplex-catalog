@@ -27,7 +27,8 @@ export class ListState<T> {
     /** Whether a list was read at all, and whether one is being read now. */
     read = $state(false);
     loading = $state(true);
-    error = $state('');
+    /** Why the last read failed; `null` when it did not. */
+    error = $state<string | null>(null);
 
     private readonly params: Record<string, string> = $derived.by(() => { void this.route(); return queryParams(); });
     private readonly given = $derived.by(() => fromAddress(this.name, this.params));
@@ -80,11 +81,11 @@ export class ListState<T> {
                 if (asked.page.number > this.pages) return this.turn(this.pages);
                 this.items = items;
                 this.read = true;
-                this.error = '';
+                this.error = null;
                 this.loading = false;
             }).catch((error: unknown) => {
                 if (mine !== latest) return;
-                this.error = error instanceof Error ? error.message : String(error);
+                this.error = error instanceof Error ? error.message : String(error ?? '');
                 this.loading = false;
             });
         });
@@ -98,7 +99,7 @@ export class ListState<T> {
     }
 
     sortBy(field: string): void {
-        setQueryParam({ sortField: field, sortOrder: this.sort.field === field && this.sort.order === 'desc' ? 'asc' : 'desc' });
+        setQueryParam({ sortField: field, sortOrder: this.sort.field === field && this.sort.order === 'desc' ? 'asc' : 'desc', pageNumber: '' });
     }
 
     resize(size: number): void {

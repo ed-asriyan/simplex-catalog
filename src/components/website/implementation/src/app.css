@@ -177,8 +177,8 @@
 	opacity: 0;
 }
 
-/* The table's head stays in sight only where nothing between it and the page scrolls. */
-@media (width >= 75rem) {
+/* The table fits, so nothing between its head and the page scrolls, and the head stays in sight. */
+@media (width >= 48rem) {
 	[data-slot='table-container'] {
 		overflow: visible;
 	}

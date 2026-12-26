@@ -3,31 +3,33 @@
     import Filter from '@lucide/svelte/icons/list-filter';
     import Plus from '@lucide/svelte/icons/plus';
     import Remove from '@lucide/svelte/icons/x';
-    import { tick } from 'svelte';
     import { Button } from '@/components/ui/button';
     import { askedText, valueText, type Condition, type Field, type Groups } from './conditions';
     import Picker from './picker.svelte';
 
     let { fields, groups, change }: { fields: Field[]; groups: Groups; change: (groups: Groups) => void } = $props();
 
-    // What was pressed may be gone once the conditions change: the focus goes to the one that did.
+    // What was pressed may be gone once the conditions change: the focus goes to the one that did, or to the next.
     let box = $state<HTMLElement>();
-    const focus = async (condition: Condition) => {
-        await tick();
-        const at = groups.flat().findIndex(other => toKey(other) === toKey(condition));
-        box?.querySelectorAll<HTMLElement>('[data-condition]')[at]?.focus();
-    };
-    const toKey = ({ field, asked, values }: Condition) => JSON.stringify([field, asked, values]);
+    let next: number | null = null;
+    $effect(() => {
+        void groups;
+        if (next === null) return;
+        const conditions = box?.querySelectorAll<HTMLElement>('[data-condition]') ?? [];
+        (conditions[Math.min(next, conditions.length - 1)] ?? box?.querySelector('button'))?.focus();
+        next = null;
+    });
+    const placeOf = (at: number, place: number) => groups.slice(0, at).flat().length + place;
 
     const add = (at: number, condition: Condition) => {
+        next = placeOf(at, groups[at]?.length ?? 0);
         change(at < groups.length ? groups.map((group, i) => i === at ? [...group, condition] : group) : [...groups, [condition]]);
-        void focus(condition);
     };
     const put = (at: number, place: number, condition: Condition) =>
         change(groups.map((group, i) => i === at ? group.map((old, j) => j === place ? condition : old) : group));
     const remove = (at: number, place: number) => {
+        next = placeOf(at, place);
         change(groups.map((group, i) => i === at ? group.filter((_, j) => j !== place) : group).filter(group => group.length > 0));
-        void tick().then(() => box?.querySelector('button')?.focus());
     };
 </script>
 
@@ -61,7 +63,7 @@
                 <Picker {fields} apply={condition => add(groups.length, condition)}>
                     {#snippet trigger(props)}<Button {...props} variant="ghost" class="text-muted-foreground max-md:h-11"><Plus />Or</Button>{/snippet}
                 </Picker>
-                <Button variant="ghost" class="text-muted-foreground max-md:h-11 sm:ml-auto" onclick={() => change([])}>Clear all</Button>
+                <Button variant="ghost" class="text-muted-foreground max-md:h-11 sm:ml-auto" onclick={() => { next = 0; change([]); }}>Clear all</Button>
             {/if}
         </div>
     {:else}

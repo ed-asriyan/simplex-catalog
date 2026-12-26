@@ -14,7 +14,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 ## Conventions
 - A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server**, the **Status** filter), and one that is an icon alone by its name, in italics, which it reads on hover (*Copy address*); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
 - What the website asks is in a dialog over the page, named by its title; what it tells of something just done is a message at the bottom of the page, which goes by itself after a few seconds. What either says is written as a quote. Times are shown relative to now ("2 hours ago"), with the exact date and time on hover.
-- A screen is a *computer* when it is at least 1200 px wide, a *wide computer* from 1600 px, and a *phone* below 1200 px. Below 768 px, a table is a list of cards.
+- A screen is a *computer* when it is at least 1200 px wide, a *wide computer* from 1600 px, and a *phone* below 1200 px. Below 768 px, a table is a list of cards; from 768 to 1200 px, it leaves out the columns that have no room: *Uptime 7d*, *90d* and *Added*, and below 1024 px also *Type*, *Address* and *Checked*.
 - The examples use the SMP server `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` in Germany, the XFTP server `xftp://xyz1_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com`, the bot **Echo Bot** at `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, and the relay **Relay One** at `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ`.
 
 ## A. Getting around
@@ -38,6 +38,7 @@ How a visitor gets from page to page: the website's root, the header and its men
 - **US-A17.** As a visitor, when I click *Switch theme*, the website turns from light to dark, or from dark to light.
 
   What I chose is saved in my browser, for me only, and is there when I come back.
+- **US-A18.** As a visitor, when I open a page, its title in the browser is what it is about and the catalog's name: `Servers · SimpleX Catalog`, `smp.example.com · SimpleX Catalog`, `Echo Bot · SimpleX Catalog`, `FAQ · SimpleX Catalog`, `Server not found · SimpleX Catalog`.
 ### The footer
 - **US-A13.** As a visitor, when I open any page, at its bottom I read:
 
@@ -130,13 +131,13 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B26.** As a visitor, when I click **countries** in the counts, every group of conditions has `Status is Online` and `Location is not any of 🧅 Tor, 🌿 Yggdrasil, 🧄 I2P` in place of those it had on status and location; its other conditions stay.
 
 ### Sorting and pages
-- **US-B27.** As a visitor, when I click a column's title in the servers' table — *Server*, *Type*, *Location*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* or *Added* — the table is sorted by it, descending, the title marked with an arrow down; when I click it again, ascending, an arrow up.
+- **US-B27.** As a visitor, when I click a column's title in the servers' table — *Server*, *Type*, *Location*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* or *Added* — the table is sorted by it, descending, from its first page, the title marked with an arrow down; when I click it again, ascending, an arrow up.
 
   The sort goes into the page's address (US-B22b).
 - **US-B28.** As a visitor, when I choose 5, 10, 20, 50 or 100 in **50 per page**, the table shows that many servers a page, and the size goes into the page's address (`pageSize=20`).
 
   Reloading the page, or opening its link, gives that size, 50 without one.
-- **US-B29.** As a visitor, when I click *Next page* or *Previous page* under the table, the table shows that page, and the page goes into the address.
+- **US-B29.** As a visitor, when I click *Next page* or *Previous page* under the table, the table shows that page, from its start, and the page goes into the address.
 
   Beside them I read `Page 1 of 3`; each is disabled when there is no page that way.
 - **US-B52.** As a visitor, when I click *Refresh* on `/#/servers`, the table is fetched again with what the latest checks found, its icon turning while it loads.
@@ -158,13 +159,14 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   >
   > Label "added": 3 servers
   > Label "ignored": 1 server
+- **US-B32b.** As a visitor, when I choose a file that is not one of labels, or has neither "added" nor "ignored" in it, I am told "The file is not a labels file", and my labels stay as they were.
 - **US-B60.** As a visitor, when I click **Replace labels** in that dialog, my labels are those of the file, in the table and saved in my browser, and I am told "Labels replaced".
 - **US-B33.** As a visitor, when I click **Cancel** in that dialog, or press Escape, my labels stay as they were.
 
 ### Bulk mode
 - **US-B34.** As a visitor, when I tick a server's check box, **Bulk mode (1)** and **Deselect** are above the table.
 
-  With one server ticked, **Bulk mode (1)** is disabled (hover: *Select 2 or more servers*); with none, neither is there.
+  With one server ticked, **Bulk mode (1)** is disabled (hover: *Select 2 or more servers*); with none, neither is there. Another page, page size, sort or filter unticks them all.
 - **US-B53.** As a visitor, when I tick the box in the head of the servers' table, every server on the page is ticked and counts in **Bulk mode**; when I untick it, they are all unticked.
 - **US-B61.** As a visitor, when I click **Deselect**, every server is unticked.
 - **US-B35.** As a visitor, when I click **Bulk mode (3)**, a dialog shows the first of the servers ticked, in the order of the table: its mark and its host, `1 of 3`, the QR code of its address, its status, type and location, its uptime over 7, 30 and 90 days, **Copy address** (US-B6), **Next** and **Mark as added**.
@@ -186,8 +188,8 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - *Checked*, `2 hours ago`, or "Not checked yet"; *Added*, `3 days ago`;
   - *Complaints address*: the SimpleX address the server gives for complaints (US-B56), as a link reading it, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, cut with `…` where it is wider than the page has room for, whole on hover; when it gives none or gives anything but a SimpleX address, or before its first check, "Not specified";
   - the QR code of its address, "Scan it in SimpleX";
-  - **Availability history**: a bar for each of the last 90 days, the last 45 on a phone, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
-- **US-B64.** As a visitor, when I click **← Servers** on a server's page, I am on `/#/servers`, its filters as I left them.
+  - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-B64.** As a visitor, when I click **← Servers** on a server's page, I am on `/#/servers`, its filters, its sort and its page as I left them, at the place in the list I left it at.
 - **US-B65.** As a visitor, when I click **Show all 7** in the **Availability history** of a server, I see every change of its status in the last 90 days.
 - **US-B41.** As a visitor, when I click `There is 1 more server with this identity` on a server's page, I am on `/#/servers`, its only condition `Identity contains <its identity>`, the table showing the servers with that identity.
 - **US-B55.** As a visitor, when I click a server's *Complaints address*, `https://smp.example.com/a#7Fq2pXk9LmNbVcXz1QwErTyUiOpAsDfGhJkLzXcVbNm`, on its page, the address opens in a new tab, for SimpleX to connect to it.
@@ -215,6 +217,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B47.** As a visitor, when I add an address that is not a SMP or XFTP server's address, I am told why, under the field, and nothing is added; the dialog stays open, with what I entered:
   - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
   - on a forbidden host, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@localhost` or `…@192.168.0.5`, or naming one among its hosts, `…@smp.example.com,10.0.0.1`: "Hostname is not allowed".
+- **US-B47b.** As a visitor, when I add an address and the catalog cannot be reached, I am told "The server could not be added. Check your connection and try again." under the field, and the dialog stays open, with what I entered.
 - **US-B54.** As a visitor, when I click **Cancel** in the dialog, or press Escape, it closes, and nothing is added.
 
 ### Checks
@@ -258,7 +261,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 - **US-C10.** As a visitor, when I open `/#/bots` with neither in its address, the search and the filters are those I used last in this browser; on my first visit, no search and `Status is Online`.
 
   The cards, `10 bots` and the pages are those of that condition alone, the same on every visit.
-- **US-C11.** As a visitor, when I click *Next page* or *Previous page* under the cards, the cards are that page's, and the page goes into the address.
+- **US-C11.** As a visitor, when I click *Next page* or *Previous page* under the cards, the cards are that page's, from its start, and the page goes into the address.
 
   Beside them I read `Page 1 of 3`; each is disabled when there is no page that way.
 - **US-C11b.** As a visitor, when I open a link to `/#/bots` whose page number is past the last page of the bots it finds, I see the last page: its cards, its number under them, `Page 1 of 1`, and in the address.
@@ -274,8 +277,8 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - the QR code of its address, "Scan it in SimpleX";
   - **First message**, when it wrote one: what it wrote first to whoever connected to it, line breaks kept;
   - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
-  - **Availability history**: a bar for each of the last 90 days, the last 45 on a phone, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
-- **US-C32.** As a visitor, when I click **← Bots** on a bot's page, I am on `/#/bots`, its search and filters as I left them.
+  - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-C32.** As a visitor, when I click **← Bots** on a bot's page, I am on `/#/bots`, its search and filters, its sort and its page as I left them, at the place in the list I left it at.
 - **US-C33.** As a visitor, when I click **Show all 7** in the **Availability history** of a bot, I see every change of its status in the last 90 days.
 - **US-C13.** As a visitor, when I click **Open the bot**, the bot's address opens in a new tab, for SimpleX to connect to it.
 - **US-C14.** As a visitor, when I click **Copy address** on a bot's page, the bot's address is copied, and I am told "Address copied".
@@ -318,6 +321,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - not HTTPS, `http://smp.example.com/a#…`: "URL has invalid format. Schema must be HTTPS";
   - a group's link, or a link to anything but a contact, `https://smp.example.com/g#…`: "URL is not a bot address";
   - on a forbidden host, `https://localhost/a#…` or `https://192.168.0.5/a#…`: "Hostname is not allowed".
+- **US-C20b.** As a visitor, when I add an address and the catalog cannot be reached, I am told "The bot could not be added. Check your connection and try again." under the field, and the dialog stays open, with what I entered.
 - **US-C21.** As a visitor, when I click **Cancel** in the dialog, or press Escape, it closes, and nothing is added.
 
 ### Approval and checks
@@ -365,11 +369,11 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
 - **US-D10b.** As a visitor, when I open `/#/relays` with no `filter` in its address, the filters are those I used last in this browser; on my first visit, `Status is Online` alone.
 - **US-D28.** As a visitor, when I click **online** in the relays' counts, the only condition is `Status is Online`.
 - **US-D28b.** As a visitor, when I click **in all** in the relays' counts, there is no condition, and the list shows them all.
-- **US-D11.** As a visitor, when I click a column's title in the relays' table — *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* or *Added* — the table is sorted by it, descending, the title marked with an arrow down; when I click it again, ascending, an arrow up.
+- **US-D11.** As a visitor, when I click a column's title in the relays' table — *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* or *Added* — the table is sorted by it, descending, from its first page, the title marked with an arrow down; when I click it again, ascending, an arrow up.
 
   The sort goes into the page's address.
 - **US-D12.** As a visitor, when I choose 10, 20, 50 or 100 in **50 per page**, the table shows that many relays a page, from the first page, and the size goes into the page's address.
-- **US-D13.** As a visitor, when I click *Next page* or *Previous page* under the table, the table shows that page, and the page goes into the address.
+- **US-D13.** As a visitor, when I click *Next page* or *Previous page* under the table, the table shows that page, from its start, and the page goes into the address.
 
   Beside them I read `Page 1 of 3`; each is disabled when there is no page that way.
 - **US-D25.** As a visitor, when I click **Columns** above the relays' table, it opens the list of the columns, *Address*, *Status*, *Uptime 7d*, *Uptime 30d*, *Uptime 90d*, *Checked* and *Added*, each ticked when the table shows it.
@@ -386,8 +390,8 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%;
   - *Address*: its address, whole; *Added*, `3 days ago`;
   - the QR code of its address, "Scan it in SimpleX";
-  - **Availability history**: a bar for each of the last 90 days, the last 45 on a phone, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
-- **US-D29.** As a visitor, when I click **← Relays** on a relay's page, I am on `/#/relays`, its filters as I left them.
+  - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-D29.** As a visitor, when I click **← Relays** on a relay's page, I am on `/#/relays`, its filters, its sort and its page as I left them, at the place in the list I left it at.
 - **US-D30.** As a visitor, when I click **Show all 7** in the **Availability history** of a relay, I see every change of its status in the last 90 days.
 - **US-D15.** As a visitor, when I click **Copy address** on a relay's page, the address is copied, and I am told "Address copied".
 - **US-D16.** As a visitor, when I open `/#/relays/<id>` with an id of no relay the catalog lists, I read "Relay not found", with **All relays**, which leads to `/#/relays`.
@@ -426,6 +430,7 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   - a part that cannot be read: "URL has invalid format. Invalid contact data.", the parts refused being:
     - a port in the host, `https://smp.example.com:5223/r#…`, or a query before the `#`, `https://smp.example.com/r?p=5223#…`;
     - a key or a `c` that is not 32 bytes in base64url, a `p` that is not a number up to 65535, or an `h` with a host that cannot be read.
+- **US-D20b.** As a visitor, when I add an address and the catalog cannot be reached, I am told "The relay could not be added. Check your connection and try again." under the field, and the dialog stays open, with what I entered.
 - **US-D21.** As a visitor, when I click **Cancel** in the dialog, or press Escape, it closes, and nothing is added.
 
 ### Checks
@@ -445,7 +450,7 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 | one of several (*Status*, *Location*) | *is*, *is not* | one or more of them; `is any of` and `is not any of` with more than one |
 | a text (*Host*, *Name*) | *contains*, *doesn't contain* | a text, in any case |
 | a percent (*Uptime 7d*) | *at least*, *below*, *has no data* | 0 to 100; none for *has no data* |
-| a time (*Last check*, *Added*) | *in the last*, *more than* | a number of days: `Added in the last 7 days`, `Last check more than 2 days ago` |
+| a time (*Last check*, *Added*) | *in the last*, *more than* | a whole number of days, from 1: `Added in the last 7 days`, `Last check more than 2 days ago` |
 
 What has no value in a field, the uptime of a server never checked, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
 
