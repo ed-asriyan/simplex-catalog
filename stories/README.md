@@ -149,7 +149,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   The columns I hid are saved in my browser, for me only, and stay hidden when I come back.
 
 ### Labels
-- **US-B30.** As a visitor, when I click *Add* or *Ignore* among a server's *Labels*, the label is set, its hover *Added* or *Ignored*; when I click it again, it is cleared.
+- **US-B30.** As a visitor, when I click *Mark as added* or *Mark as ignored* among a server's *Labels*, the label is set, its hover *Added* or *Ignored*; when I click it again, it is cleared.
 
   A label that is set always shows; one that is not shows on the row the pointer or the keyboard's focus is on, and always on a touch screen. My labels are saved in my browser, for me only, and are there when I come back.
 - **US-B31.** As a visitor, when I click **Export labels** in *More actions*, my browser saves my labels as `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`.
@@ -180,7 +180,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 ### A server's page
 - **US-B40.** As a visitor, when I open a server's page, `/#/servers/<id>`, I see:
   - **← Servers**; its mark and its host, `smp.example.com`; its status and its type, `SMP`;
-  - **Copy address** (US-B6), and its labels, **Add** and **Ignore**, **Added** and **Ignored** once set (US-B30);
+  - **Copy address** (US-B6), and its labels, **Mark as added** and **Mark as ignored**, **Added** and **Ignored** once set (US-B30);
   - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%, `N/A` for a period with no check;
   - *Location*: `🇩🇪 Germany`, as its latest check found it, "Not known yet" before its first check;
   - *Info page*: the link to it, `https://smp.example.com` (US-B7), or "None";

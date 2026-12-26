@@ -46,6 +46,6 @@
             <Uptimes {of} />
             <dl class="mt-8 text-sm">{@render facts()}</dl>
         </div>
-        <figure class="max-md:max-w-56"><Qr {address} /><figcaption class="mt-2 text-sm text-muted-foreground">Scan it in SimpleX</figcaption></figure>
+        <figure class="max-md:mx-auto max-md:w-56"><Qr {address} /><figcaption class="mt-2 text-center text-sm text-muted-foreground">Scan it in SimpleX</figcaption></figure>
     </div>
 </Tile>

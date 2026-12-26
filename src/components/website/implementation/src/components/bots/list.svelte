@@ -3,6 +3,7 @@
     import type { Bot, BotsSortField } from '@/ports';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
+    import * as Item from '@/components/ui/item';
     import { Skeleton } from '@/components/ui/skeleton';
     import { readAll, valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
@@ -78,33 +79,37 @@
     {#if listed.error !== null}<Failed what="The bots" error={listed.error} still={listed.read} again={() => listed.refresh()} />{/if}
     {#if !listed.read && listed.error !== null}<!-- nothing was read yet -->
     {:else if !listed.read}
-        <div role="status" aria-label="Loading" class="grid gap-x-12 gap-y-5 border-t pt-5 sm:grid-cols-2 lg:grid-cols-3">{#each { length: 6 } as _, i (i)}<Skeleton class="h-24 w-full" />{/each}</div>
+        <div role="status" aria-label="Loading" class="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">{#each { length: 6 } as _, i (i)}<Skeleton class="h-34 w-full" />{/each}</div>
     {:else if listed.items.length === 0}
         <div class="px-4 py-16 text-center">
             <p class="font-medium">No bots match</p>
             <Button class="mt-4 max-md:h-11" variant="outline" onclick={clear}>Clear search and filters</Button>
         </div>
     {:else}
-        <ul class="grid gap-x-12 border-t transition-opacity sm:grid-cols-2 lg:grid-cols-3 {listed.loading ? 'opacity-60' : ''}" aria-busy={listed.loading}>
+        <ul class="grid gap-3 transition-opacity sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 {listed.loading ? 'opacity-60' : ''}" aria-busy={listed.loading}>
             {#each listed.items as bot (bot.uuid)}
                 <!-- The name in it is the link a keyboard opens it with. -->
                 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-                <li class="-mb-px flex cursor-pointer gap-3 border-b border-row-line py-5" onclick={event => open(event, bot)}>
-                    <Face kind="bot" photo={bot.photo} size={40} />
-                    <div class="flex min-w-0 flex-1 flex-col text-sm">
-                        <div class="flex items-baseline justify-between gap-3">
-                            <a class="truncate rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/bots/{encodeURIComponent(bot.uuid)}">{bot.name}</a>
-                            {#if bot.status === false}<Status status={bot.status} />{/if}
-                        </div>
-                        <p class="mt-1 line-clamp-2 min-h-10 {bot.description ? '' : 'text-muted-foreground'}">{bot.description || 'No description'}</p>
-                        <div class="mt-3 flex items-center justify-between gap-2">
-                            <span class="text-muted-foreground">{#if bot.lastCheck}Checked <Ago date={bot.lastCheck} />{/if}</span>
-                            <Button size="sm" class="max-md:h-11 max-md:px-4" variant="outline" href={bot.address} target="_blank" rel="noopener noreferrer">Visit</Button>
-                        </div>
-                    </div>
-                </li>
+                <Item.Root variant="outline" class="cursor-pointer content-between gap-3 p-4 hover:bg-row-active" onclick={event => open(event, bot)}>
+                    {#snippet child({ props })}
+                        <li {...props}>
+                            <Item.Media><Face kind="bot" photo={bot.photo} size={40} /></Item.Media>
+                            <Item.Content class="min-w-0 self-start">
+                                <div class="flex items-baseline justify-between gap-3">
+                                    <a class="truncate rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/bots/{encodeURIComponent(bot.uuid)}">{bot.name}</a>
+                                    {#if bot.status === false}<Status status={bot.status} />{/if}
+                                </div>
+                                <Item.Description class={bot.description ? 'text-foreground' : ''}>{bot.description || 'No description'}</Item.Description>
+                            </Item.Content>
+                            <Item.Footer>
+                                <span class="text-muted-foreground">{#if bot.lastCheck}Checked <Ago date={bot.lastCheck} />{/if}</span>
+                                <Button size="sm" class="max-md:h-11 max-md:px-4" variant="outline" href={bot.address} target="_blank" rel="noopener noreferrer">Visit</Button>
+                            </Item.Footer>
+                        </li>
+                    {/snippet}
+                </Item.Root>
             {/each}
         </ul>
-        <div class="flex border-t pt-4"><Pages page={listed.page} pages={listed.pages} turn={page => listed.turn(page)} /></div>
+        <div class="mt-6 flex"><Pages page={listed.page} pages={listed.pages} turn={page => listed.turn(page)} /></div>
     {/if}
 </Tile>

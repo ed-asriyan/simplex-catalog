@@ -145,8 +145,8 @@ Geist alone, in five sizes and three weights: 400 to read, 500 for a control and
 - **A list page has two**: the first says what the list is, its title, a sentence, the counts, the main button, and a picture beside them if there is one; the second is the list, from top to bottom the filters, how many were found with the list's actions on the right, the rows, and its pages.
 - **The page of one thing** has a first tile, with the way back to its list, its name and status, its actions, its uptime, its facts and its QR code, and a tile for each other part of it, the last its availability history.
 - **A history is of the status alone**, the same for a server, a bot and a relay: when it was online and when offline. Anything else a check finds, a location, an info page, a description, is a fact of the first tile, as the latest check found it.
-- **The FAQ** has a tile for its title and one for each question, its answer open in it.
-- **No tile is in a tile.** What a tile holds is parted by space and thin lines: a bot in the list has no frame.
+- **The FAQ** has a tile for its title and one for each question, its answer open in it, in two columns on a computer, read down one and then the other.
+- **No tile is in a tile.** What a tile holds is parted by space and thin lines. Only things that stand beside each other in columns, the bots, have each a frame, a thin line on the tile's own ground, 16px apart, 12px on a phone: space alone does not say where one ends.
 
 ## Elevation & Depth
 Flat: a tile has a thin line around it and no shadow, and a thin line parts one thing from another in it. Only what lies over the page, a menu, a popover or a dialog, has a shadow.
@@ -168,6 +168,7 @@ Only what a person has just touched moves, once and briefly. Nothing moves with 
 They are [shadcn-svelte](https://shadcn-svelte.com)'s, in its *nova* style on *neutral*, added by its CLI in `src/components/website/implementation/src/components/ui/`. What is there is never edited, so it can be replaced by a newer version: its look is the theme's, and what it lacks is a component of ours made of it. One is written from nothing only when shadcn-svelte has none.
 
 - **Buttons.** One filled button a page, for its main action; the others are outlined, or bare in a toolbar and a row. 32px high, 36px for the main one, 28px in a row; on a phone, what is tapped has 44px to itself.
+- **The pointer** is a hand over all that is pressed: a link, a button, a check box, an item of a menu, a row or a card that opens a page.
 - **Icons.** [Lucide](https://lucide.dev), 16px, in the colour of the text beside them. An icon alone has an accessible name and a tooltip. No emoji, but a country's flag and the marks of Tor, I2P and Yggdrasil.
 - **Status.** A dot and its word, the same on every page.
 - **Tables.** Read along the row, among hundreds of them:

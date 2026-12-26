@@ -127,6 +127,11 @@
 	--background: var(--card);
 }
 
+/* What is pressed has the hand; the components leave it the arrow. */
+:is(a[href], button, label[for], [role='button'], [role='checkbox'], [role='radio'], [role^='menuitem'], [role='option']):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+	cursor: pointer;
+}
+
 [data-slot='checkbox'] {
 	border-color: var(--ring);
 }

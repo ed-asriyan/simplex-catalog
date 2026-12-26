@@ -9,8 +9,8 @@
     const { labels } = useWebsite();
 
     const all = [
-        { id: 'added', icon: Check, set: 'Added', unset: 'Add' },
-        { id: 'ignored', icon: Ban, set: 'Ignored', unset: 'Ignore' },
+        { id: 'added', icon: Check, set: 'Added', unset: 'Mark as added' },
+        { id: 'ignored', icon: Ban, set: 'Ignored', unset: 'Mark as ignored' },
     ];
 </script>
 

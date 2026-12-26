@@ -33,7 +33,13 @@
 {/snippet}
 
 <Tile><h1 use:heading class="text-3xl font-semibold tracking-tight sm:text-4xl">FAQ</h1></Tile>
-{@render question('How to deploy your own server?', server)}
-{@render question('How to deploy your own relay?', relay)}
-{@render question('How to create your own bot?', bot)}
-{@render question("I submitted a bot but it didn't appear", submitted)}
+<div class="grid gap-2 sm:gap-4 lg:grid-cols-2">
+    <div class="grid content-start gap-2 sm:gap-4">
+        {@render question('How to deploy your own server?', server)}
+        {@render question('How to deploy your own relay?', relay)}
+    </div>
+    <div class="grid content-start gap-2 sm:gap-4">
+        {@render question('How to create your own bot?', bot)}
+        {@render question("I submitted a bot but it didn't appear", submitted)}
+    </div>
+</div>
