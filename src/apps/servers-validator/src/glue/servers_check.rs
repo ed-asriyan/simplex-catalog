@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use servers_check_ports::{Availability, HostCheck, Page, PageOf, Server, ServerTest};
+use servers_check_ports::{Availability, Page, PageOf, Server, ServerProfile, ServerTest};
 
 use super::database::Database;
 
@@ -39,12 +39,8 @@ where
         self.database.create_server_check(server_id, availability).await
     }
 
-    async fn replace_host_check(&self, host: &str, check: &HostCheck) -> Option<()> {
-        self.database.replace_host_check(host, check).await
-    }
-
-    async fn replace_complaints_address(&self, server_id: &str, address: Option<&str>) -> Option<()> {
-        self.database.replace_complaints_address(server_id, address).await
+    async fn replace_server_profile(&self, server: &Server, profile: &ServerProfile) -> Option<()> {
+        self.database.replace_server_profile(server, profile).await
     }
 }
 

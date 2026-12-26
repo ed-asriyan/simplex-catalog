@@ -44,7 +44,7 @@ flowchart LR
     servers_check -- "1" --> servers_simplex
     servers_check -- "1" --> geoip
     servers_check -- "1" --> info_page
-    servers_check -. "4" .-> database
+    servers_check -. "3" .-> database
     relays_check -- "1" --> relays_simplex
     relays_check -. "3" .-> database
     bots_check -- "5" --> bots_simplex
@@ -86,18 +86,18 @@ flowchart LR
 **Stateful:** No.
 
 ### servers_check
-**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; what it found of the host, which replaces what the catalog had of it; the address a server that answered gives for complaints, which replaces the server's own, by none when it is not a SimpleX address; writing the check. A server whose location is not found has nothing written.
+**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; the address a server that answered gives for complaints, none when it is not a SimpleX address; writing the check, and what it found of the server, its profile, in place of the one the server has: the location, the info page and, when it answered, the address for complaints. A server whose location is not found has nothing written.
 
 **Not responsible for:** which servers are listed; uptime; removing a server that stays offline; showing the address (`website`).
 
 **Inbound:**
-- `check_servers(retry_count)`: an error when the servers could not be read, or a check, what was found of a host or an address for complaints could not be written
+- `check_servers(retry_count)`: an error when the servers could not be read, or a check or a profile could not be written
 
 **Outbound:**
 - `test_server(url)`
 - `country(host)`
 - `available(url)`
-- `read_servers(page)`, `create_server_check(server_id, availability)`, `replace_host_check(host, check)`, `replace_complaints_address(server_id, address)`
+- `read_servers(page)`, `replace_server_profile(server, profile)`, `create_server_check(server_id, availability)`
 
 **Stateful:** No.
 

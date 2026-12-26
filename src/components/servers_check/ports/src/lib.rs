@@ -50,15 +50,19 @@ pub struct ServerTest {
     pub complaints_address: Option<String>,
 }
 
-/// What a check of a server found of its host (US-B49, US-B50).
+/// What a server is, beside its address, as a check of it found (US-B49, US-B50, US-B56).
 #[derive(Debug, Clone, PartialEq)]
-pub struct HostCheck {
-    /// Its location: a country's ISO code, or `TOR`, `I2P` or `YGGDRASIL`.
+pub struct ServerProfile {
+    /// The location of its host: a country's ISO code, or `TOR`, `I2P` or `YGGDRASIL`.
     pub country: String,
+    /// Whether its host has an info page.
     pub info_page_available: bool,
+    /// Its address for complaints, `Some(None)` for none (US-B56b); `None` when the server did not answer, and
+    /// keeps the one it has (US-B56c).
+    pub complaints_address: Option<Option<String>>,
 }
 
-/// Why a run failed: what it checks could not be read, or a check could not be written.
+/// Why a run failed: what it checks could not be read, or a check or a profile could not be written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunError {
     NotRead,
@@ -68,11 +72,9 @@ pub enum RunError {
 pub trait Inbound {
     /// Reads every page of the servers, and checks each, once, in a random order, and writes a check of each
     /// whose test was answered and whose host has a location; a server's test is asked once and then again up
-    /// to `retry_count` times while it is not online (US-B48, US-B51). The location of its host, and whether it has
-    /// an info page, replace the ones the host had (US-B49, US-B50). A server that answered has its address for
-    /// complaints replaced by the one it gave, or by none when that is not a SimpleX address (US-B56, US-B56b);
-    /// one that did not keeps its own (US-B56c). An error when the servers could not be read, or a check, what
-    /// was found of a host or an address could not be written, so that the run is not taken for a success.
+    /// to `retry_count` times while it is not online (US-B48, US-B51). What the check found of the server replaces its
+    /// profile (US-B49, US-B50, US-B56…US-B56c). An error when the servers could not be read, or a check or a
+    /// profile could not be written, so that the run is not taken for a success.
     fn check_servers(&self, retry_count: u32) -> impl Future<Output = Result<(), RunError>>;
 }
 
@@ -98,19 +100,10 @@ pub trait Outbound {
         availability: Availability,
     ) -> impl Future<Output = Option<()>>;
 
-    /// Puts what was found of the host, as `Server::host` names it, in place of what the catalog had of it
-    /// (US-B49, US-B50); `None` when it was not taken.
-    fn replace_host_check(
+    /// Puts the profile in place of the one the server has (US-B49, US-B50, US-B56); `None` when it was not taken.
+    fn replace_server_profile(
         &self,
-        host: &str,
-        check: &HostCheck,
-    ) -> impl Future<Output = Option<()>>;
-
-    /// Puts the address in place of the one the server has for complaints, `None` for none (US-B56, US-B56b);
-    /// `None` when it was not taken.
-    fn replace_complaints_address(
-        &self,
-        server_id: &str,
-        address: Option<&str>,
+        server: &Server,
+        profile: &ServerProfile,
     ) -> impl Future<Output = Option<()>>;
 }

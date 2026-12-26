@@ -1,14 +1,16 @@
 //! The half of the glue to the database that is in this app: each function is one request to PostgREST, with
 //! the secret key, and gives what it answered in `servers_check`'s values. In a dry run a write is logged and
-//! not sent.
+//! not sent. A server's profile is in two tables, the host's and the server's own, so it is replaced by two.
 //!
 //! PostgREST gives a page by `Range`, and how many rows there are in all in `Content-Range` when asked for
 //! the exact count. A check is only ever inserted: no role may change or delete one.
 
+use std::fmt::Debug;
+
 use log::info;
 use postgrest::Postgrest;
 use serde::{Deserialize, Serialize};
-use servers_check_ports::{Availability, HostCheck, Page, PageOf, Protocol, Server};
+use servers_check_ports::{Availability, Page, PageOf, Protocol, Server, ServerProfile};
 
 #[derive(Deserialize, Debug)]
 struct HostRow {
@@ -35,13 +37,13 @@ struct ServerStatusRow<'a> {
 }
 
 #[derive(Serialize, Debug)]
-struct HostCheckRow<'a> {
+struct HostRowUpdate<'a> {
     country: &'a str,
     info_page_available: bool,
 }
 
 #[derive(Serialize, Debug)]
-struct ComplaintsAddressRow<'a> {
+struct ServerRowUpdate<'a> {
     complaints_address: Option<&'a str>,
 }
 
@@ -129,41 +131,33 @@ impl Database {
         response.status().is_success().then_some(())
     }
 
-    pub async fn replace_host_check(&self, host: &str, check: &HostCheck) -> Option<()> {
-        let row = HostCheckRow {
-            country: &check.country,
-            info_page_available: check.info_page_available,
+    pub async fn replace_server_profile(&self, server: &Server, profile: &ServerProfile) -> Option<()> {
+        let host = HostRowUpdate {
+            country: &profile.country,
+            info_page_available: profile.info_page_available,
         };
-        if self.dry {
-            info!("Dry run: would update the host {host} with {row:?}");
+        self.update("server_hosts", "host", &server.host, &host).await?;
+        let Some(complaints_address) = &profile.complaints_address else {
             return Some(());
-        }
-        info!("Updating the host {host} with {row:?}");
-        let response = self
-            .client
-            .from("server_hosts")
-            .eq("host", host)
-            .update(serde_json::to_string(&row).ok()?)
-            .execute()
-            .await
-            .ok()?;
-        response.status().is_success().then_some(())
+        };
+        let row = ServerRowUpdate {
+            complaints_address: complaints_address.as_deref(),
+        };
+        self.update("servers", "uuid", &server.id, &row).await
     }
 
-    pub async fn replace_complaints_address(&self, server_id: &str, address: Option<&str>) -> Option<()> {
-        let row = ComplaintsAddressRow {
-            complaints_address: address,
-        };
+    /// Updates the row of the table whose column has the value.
+    async fn update(&self, table: &str, column: &str, value: &str, row: &(impl Serialize + Debug)) -> Option<()> {
         if self.dry {
-            info!("Dry run: would update the server {server_id} with {row:?}");
+            info!("Dry run: would update {value} of {table} with {row:?}");
             return Some(());
         }
-        info!("Updating the server {server_id} with {row:?}");
+        info!("Updating {value} of {table} with {row:?}");
         let response = self
             .client
-            .from("servers")
-            .eq("uuid", server_id)
-            .update(serde_json::to_string(&row).ok()?)
+            .from(table)
+            .eq(column, value)
+            .update(serde_json::to_string(row).ok()?)
             .execute()
             .await
             .ok()?;
