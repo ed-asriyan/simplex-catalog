@@ -1,11 +1,10 @@
 <script lang="ts">
-    import UIkit from 'uikit/dist/js/uikit';
     import Analytics from './analytics.svelte';
     import Page from './components/index.svelte';
     import { settings } from './settings';
     import type { InboundPorts } from './ports';
     import { provideWebsite } from './store/website';
-    import './app.scss';
+    import './app.css';
 
     interface Props {
         ports: InboundPorts;
@@ -17,14 +16,12 @@
     // svelte-ignore state_referenced_locally
     provideWebsite(ports);
 
-    // bundlers don't expose UIkit as a browser global, but its components rely on it
-    window.UIkit = UIkit;
 </script>
 
 <Analytics/>
 
 {#if !settings.isProduction}
-    <span class="uk-position-fixed uk-text-warning" style:top="0" style:left="0" style:z-index="1000">
+    <span class="pointer-events-none fixed bottom-0 left-0 z-50 bg-card px-2 text-xs text-muted-foreground">
         Running in non-production environment: environment="{ settings.environment }", isProd={ settings.isProduction }
     </span>
 {/if}

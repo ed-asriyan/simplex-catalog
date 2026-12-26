@@ -2,7 +2,7 @@
 // website is served from and when. What the browser refuses (storage that is blocked or full, a clipboard it does
 // not let be written, a file it cannot read) is an error `Result`, never thrown.
 
-import type { Clipboard, Environment, Files, Labels, ListName, Result, VisitorStorage } from '../ports';
+import type { Clipboard, Environment, Files, Labels, ListName, Result, TableName, VisitorStorage } from '../ports';
 import { attempt, attemptNow, err, ok } from './result';
 
 /**
@@ -15,6 +15,11 @@ const FILTERS_KEY: Record<ListName, string> = {
     relays: 'relaysFilter',
 };
 const LABELS_KEY = 'labels_servers_uuid';
+const THEME_KEY = 'theme';
+const HIDDEN_COLUMNS_KEY: Record<TableName, string> = {
+    servers: 'serversHiddenColumns',
+    relays: 'relaysHiddenColumns',
+};
 
 export class LocalVisitorStorage implements VisitorStorage {
     loadFilters(list: ListName): Result<unknown | null> {
@@ -31,6 +36,22 @@ export class LocalVisitorStorage implements VisitorStorage {
 
     saveLabels(labels: Labels): Result<void> {
         return this.save(LABELS_KEY, labels);
+    }
+
+    loadTheme(): Result<unknown | null> {
+        return this.load(THEME_KEY);
+    }
+
+    saveTheme(theme: string): Result<void> {
+        return this.save(THEME_KEY, theme);
+    }
+
+    loadHiddenColumns(table: TableName): Result<unknown | null> {
+        return this.load(HIDDEN_COLUMNS_KEY[table]);
+    }
+
+    saveHiddenColumns(table: TableName, columns: string[]): Result<void> {
+        return this.save(HIDDEN_COLUMNS_KEY[table], columns);
     }
 
     private load(key: string): Result<unknown | null> {

@@ -53,7 +53,7 @@ function identity(of: 'smp' | 'xftp'): string {
 export const smpIdentity = () => identity('smp');
 
 export interface Address {
-  /** The whole address, as the website's *Add server anonymously* takes it. */
+  /** The whole address, as the website's **Add server** takes it. */
   uri: string;
   host: string;
   identity: string;
@@ -91,8 +91,8 @@ export function informingServer(service: InformingServer): Address {
 
 /** An SMP server of its own that is found, in the Netherlands, and does not answer: offline. */
 export const downServer = (): Address => address('smp', nextName('down'));
-/** An SMP server on a name nobody has: no country, so no check of it ever leaves a trace, and it stays unknown. */
-export const unknownServer = (): Address => address('smp', `unknown-${token()}.nowhere.test`);
+/** A server on a name nobody has, which starts with `name`: no country, so no check of it ever leaves a trace, and it stays unknown. */
+export const unknownServer = (name = 'unknown', protocol: 'smp' | 'xftp' = 'smp'): Address => address(protocol, `${name}-${token()}.nowhere.test`);
 /** An SMP server on Tor, I2P or Yggdrasil: offline, at the location of its network. */
 export const onionServer = (): Address => address('smp', `${token().padEnd(16, 'a').replace(/[^a-z2-7]/g, 'b')}.onion`);
 export const i2pServer = (): Address => address('smp', `${token()}.b32.i2p`);

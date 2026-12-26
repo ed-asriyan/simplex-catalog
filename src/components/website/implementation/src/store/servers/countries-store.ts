@@ -8,6 +8,9 @@ import { readAll } from '../result';
  */
 export class CountriesStore {
     private readonly store = writable<CountryCount[]>([]);
+    private readonly wasRead = writable(false);
+    /** Whether they are read: until then the counts are not known. */
+    readonly read: Readable<boolean> = { subscribe: this.wasRead.subscribe };
     readonly items: Readable<CountryCount[]> = { subscribe: this.store.subscribe };
     readonly allCountries: Readable<string[]> = derived(this.store, $items => $items.map(item => item.country));
 
@@ -15,7 +18,10 @@ export class CountriesStore {
 
     async load() {
         const counts = await readAll(page => this.servers.countries(page));
-        if (counts.ok) this.store.set(counts.value);
+        if (counts.ok) {
+            this.store.set(counts.value);
+            this.wasRead.set(true);
+        }
         else console.error('The counts of the servers per location could not be read:', counts.error);
     }
 }

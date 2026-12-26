@@ -31,12 +31,12 @@ const EMPTY = `
 export function fillVolume() {
   sql(`
     ${EMPTY}
-    insert into server_hosts (host) select 'volume-' || n || '.test' from generate_series(1, ${VOLUME.servers}) n;
+    insert into server_hosts (host, country) select 'volume-' || n || '.test', 'DE' from generate_series(1, ${VOLUME.servers}) n;
     insert into server_identities (identity) select 'volume-' || n from generate_series(1, ${VOLUME.servers}) n;
     insert into servers (protocol, host_uuid, identity_uuid)
       select 1, h.uuid, i.uuid from server_hosts h join server_identities i on h.host = i.identity || '.test' where h.host like 'volume-%';
-    insert into server_statuses (server_uuid, status, country, info_page_available, created_at)
-      select v.uuid, v.n % 5 < 2 and run % 10 > 0, 'DE', false, now()::timestamp - run * interval '27 hours'
+    insert into server_statuses (server_uuid, status, created_at)
+      select v.uuid, v.n % 5 < 2 and run % 10 > 0, now()::timestamp - run * interval '27 hours'
       from generate_series(410, 1, -1) run
         cross join (select s.uuid, row_number() over (order by h.host) as n from servers s join server_hosts h on h.uuid = s.host_uuid where h.host like 'volume-%') v;
     analyze server_hosts, server_identities, servers, server_statuses;

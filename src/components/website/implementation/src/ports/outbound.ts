@@ -3,14 +3,15 @@
 // a `Result`, and a list is a page of it (`types.ts`): an adapter catches what is thrown behind it.
 
 import type {
-    Bot, BotCheck, BotDetails, BotsFilter, BotsSortField, CountryCount, Labels, ListName, Page, PageOf, Relay,
-    RelayCheck, RelaysFilter, RelaysSortField, Result, Server, ServerCheck, ServerQuery, Sort, WorldTopology,
+    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, Labels, ListName, Page, PageOf, Relay, RelayCheck,
+    RelayCondition, RelaysSortField, Result, Server, ServerCheck, ServerCondition, ServersSortField, Sort, TableName,
+    WorldTopology,
 } from './types';
 
 /** The catalog's servers, as the backend has them. */
 export interface ServersRead {
-    /** The page of the servers the query lets through, in an order that stays the same from page to page, and how many it lets through in all (US-B5, US-B10…US-B29, US-B40). */
-    list(query: ServerQuery, page: Page): Promise<Result<PageOf<Server>>>;
+    /** The page of the servers the groups let through, sorted, and how many they let through in all (US-B5, US-B10…US-B29, US-B40). */
+    list(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>>;
 
     /** The page of the checks of the servers given, oldest first (US-B35, US-B40). */
     checks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>>;
@@ -24,8 +25,8 @@ export interface ServersRead {
 
 /** The catalog's bots, as the backend has them: approved bots only. */
 export interface BotsRead {
-    /** The page of the bots the filter lets through, sorted, and how many it lets through in all, also for a page after the last; bots equal in the sort field come by their names, `A` to `Z` (US-C1, US-C6…US-C11b). */
-    list(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>>;
+    /** The page of the bots the groups let through whose name or description contains the text, the latest checked first, and how many there are in all, also for a page after the last (US-C1, US-C6…US-C11b). */
+    list(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>>;
 
     /** The commands and first message of a bot; `null` when the backend knows no such bot (US-C12, US-C15, US-C23). */
     details(botUuid: string): Promise<Result<BotDetails | null>>;
@@ -36,8 +37,8 @@ export interface BotsRead {
 
 /** The catalog's relays, as the backend has them: those a check has reached. */
 export interface RelaysRead {
-    /** The page of the relays the filter lets through, sorted, and how many it lets through in all (US-D1, US-D6…US-D13). */
-    list(filter: RelaysFilter, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>>;
+    /** The page of the relays the groups let through, sorted, and how many they let through in all (US-D1, US-D6…US-D13). */
+    list(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>>;
 
     /** The page of the checks of the relays given, oldest first (US-D14, US-D24). */
     checks(relayUuids: string[], page: Page): Promise<Result<PageOf<RelayCheck>>>;
@@ -67,6 +68,16 @@ export interface VisitorStorage {
     loadLabels(): Result<Labels | null>;
     /** An error when the browser did not keep them. */
     saveLabels(labels: Labels): Result<void>;
+
+    /** The theme chosen last, as it was saved; `null` when there is none, an error when the browser does not let it be read (US-A17). */
+    loadTheme(): Result<unknown | null>;
+    /** An error when the browser did not keep it. */
+    saveTheme(theme: string): Result<void>;
+
+    /** The columns hidden in the table, as they were saved last; `null` when there are none, an error when the browser does not let them be read (US-B58, US-D26). */
+    loadHiddenColumns(table: TableName): Result<unknown | null>;
+    /** An error when the browser did not keep them. */
+    saveHiddenColumns(table: TableName, columns: string[]): Result<void>;
 }
 
 /** The visitor's clipboard (US-B6, US-C14, US-D2, US-D15). */

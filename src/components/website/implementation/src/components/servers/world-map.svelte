@@ -1,154 +1,66 @@
-<script lang="ts" module>
-    export interface Country {
-        code: string;
-        color: string;
-        text: string;
-    }
-</script>
-
 <script lang="ts">
-    import * as d3 from 'd3';
-    import * as topojson from 'topojson-client';
-    import * as i18IsoCountries from 'i18n-iso-countries';
-    import { onMount } from 'svelte';
-    import LineCountry from '@/components/servers/fields/line-country.svelte';
+    // The countries with servers online, the more of them the darker (US-B2…US-B4).
+    import { geoNaturalEarth1, geoPath, type GeoPermissibleObjects } from 'd3';
+    import { numericToAlpha2 } from 'i18n-iso-countries';
+    import { feature } from 'topojson-client';
+    import type { CountryCount } from '@/ports';
     import { useWebsite } from '@/store/website';
+    import { count, countryCodeToName, locationText } from '@/utils';
 
-    interface Props {
-        countries: Country[];
-        onCountryClick?: (country: string) => void;
-    }
-
-    let { countries, onCountryClick }: Props = $props();
+    let { countries, choose }: { countries: CountryCount[]; choose: (country: string) => void } = $props();
     const { ports } = useWebsite();
-    let svgElement: SVGSVGElement;
 
-    interface Tooltip {
-        country: string;
-        top: number;
-        left: number;
-        text: string;
-    }
-    let toolTip: Tooltip | null = $state(null);
-    let mapLoaded = $state(false);
+    const WIDTH = 620;
+    const HEIGHT = 300;
+    const ANTARCTICA = '010';
 
-    let countriesMap = $derived(countries.reduce((acc, curr) => {
-        acc[curr.code] = curr;
-        return acc;
-    }, {} as Record<string, Country>));
+    interface Shape { d: string; code: string }
+    let shapes = $state.raw<Shape[]>([]);
+    let failed = $state(false);
 
-    const width = 960;
-    const height = 600;
-
-    onMount(() => {
-        const svg = d3.select(svgElement);
-
-        const projection = d3.geoMercator()
-            .scale(150)
-            .translate([width / 2, height / 1.5]);
-
-        const path = d3.geoPath().projection(projection);
-
-        ports.world.countries().then(world => {
-            if (!world.ok) throw new Error(world.error);
-            const worldData = world.value;
-            const countries = topojson.feature(worldData, worldData.objects.countries);
-
-            svg.selectAll("path")
-                .data(countries.features)
-                .enter().append("path")
-                .attr("class", "country")
-                .attr("d", path);
-
-            mapLoaded = true;
-        }).catch(error => {
-            console.error("Error loading map data:", error);
-            svg.append("text")
-               .attr("x", width / 2)
-               .attr("y", height / 2)
-               .attr("text-anchor", "middle")
-               .text("Error loading map data.");
-        });
-    });
-
-    const getAlpha2Code = function (id: string): string | undefined {
-        return i18IsoCountries.numericToAlpha2(id);
+    const draw = async () => {
+        const world = await ports.world.countries();
+        if (!world.ok) throw new Error(world.error);
+        const { features } = feature(world.value as any, world.value.objects.countries as any) as unknown as { features: { id?: string }[] };
+        const drawn = features.filter(({ id }) => id !== ANTARCTICA);
+        const path = geoPath(geoNaturalEarth1().fitSize([WIDTH, HEIGHT], { type: 'FeatureCollection', features: drawn } as unknown as GeoPermissibleObjects));
+        shapes = drawn.map(shape => ({ d: path(shape as unknown as GeoPermissibleObjects) ?? '', code: (shape.id && numericToAlpha2(shape.id)) || '' }));
     };
-
-    $effect(() => {
-        if (!svgElement || !countriesMap || !mapLoaded) return;
-
-        d3.select(svgElement)
-            .selectAll(".country")
-            .attr("fill", d => {
-                return countriesMap[getAlpha2Code(d?.id)]?.color || "#FFFFFF07";
-            })
-            .attr("stroke", d => {
-                const alpha2Code = getAlpha2Code(d?.id);
-                return countriesMap[alpha2Code]?.color ? "#FFFFFF1D" : null;
-            })
-            .attr("class", d => {
-                const alpha2Code = getAlpha2Code(d?.id);
-                return "country" + (countriesMap[alpha2Code] ? " cursor" : "");
-            })
-            .on("mouseover", (event, d) => {
-                const alpha2Code = d?.id && i18IsoCountries.numericToAlpha2(d.id) || "";
-                const text = countriesMap[alpha2Code]?.text;
-                
-                if (text) {
-                    toolTip = {
-                        country: countriesMap[alpha2Code].code,
-                        top: (event.pageY - 28) as number,
-                        left: (event.pageX + 10) as number,
-                        text,
-                    };
-                }
-            })
-            .on("mousemove", (event) => {
-                toolTip = toolTip && {
-                    ...toolTip,
-                    top: (event.pageY - 28) as number,
-                    left: (event.pageX + 10) as number,
-                };
-            })
-            .on("click", (event, d) => {
-                const alpha2Code = d?.id && i18IsoCountries.numericToAlpha2(d.id);
-                const country = countriesMap[alpha2Code];
-                if (country) {
-                    onCountryClick && onCountryClick(country.code);
-                }
-            })
-            .on("mouseout", () => {
-                toolTip = null;
-            });
+    draw().catch((error: unknown) => {
+        console.error('Error loading map data:', error);
+        failed = true;
     });
+
+    let online = $derived(new Map(countries.filter(({ active }) => active > 0).map(({ country, active }) => [country.toUpperCase(), active])));
+    let most = $derived(Math.max(1, ...countries.filter(({ country }) => country.length === 2).map(({ active }) => active)));
+
+    let box = $state<HTMLDivElement>();
+    let hovered = $state<{ code: string; x: number; y: number } | null>(null);
+    const hover = (event: PointerEvent, code: string) => {
+        if (!box) return;
+        const { left, top, width } = box.getBoundingClientRect();
+        hovered = { code, x: Math.min(event.clientX - left, width - 150), y: event.clientY - top };
+    };
 </script>
 
-<svg bind:this={svgElement} viewBox={`0 0 ${width} ${height}`}></svg>
-{#if toolTip}
-    <div class="tooltips" style={`top: ${toolTip.top}px; left: ${toolTip.left}px;`}>
-        <b><LineCountry country={toolTip.country} /></b>
-        <div class="uk-text">{toolTip.text}</div>
-    </div>
-{/if}
-
-<style lang="scss">
-    svg {
-        width: 100%;
-        height: auto;
-    }
-
-    .tooltips {
-        position: absolute;
-        background-color: rgba(0, 0, 0, 0.8);
-        color: #fff;
-        padding: 8px 12px;
-        border-radius: 6px;
-        font-size: 14px;
-        pointer-events: none; /* Prevents tooltip from blocking mouse events */
-        transition: opacity 0.2s ease;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        white-space: nowrap;
-        z-index: 1000;
-    }
-</style>
+<div class="relative" bind:this={box}>
+    <svg viewBox="0 0 {WIDTH} {HEIGHT}" class="block w-full" role="group" aria-label="Servers online by country">
+        {#each shapes as { d, code }, i (i)}
+            {@const n = online.get(code)}
+            {#if n}
+                <path {d} role="button" tabindex="0" aria-label="{countryCodeToName(code)}, {count(n, 'server')}" class="cursor-pointer outline-none hover:opacity-80 focus-visible:stroke-foreground" stroke="var(--card)" stroke-width="0.6"
+                    fill="color-mix(in oklab, var(--map) {35 + (65 * n) / most}%, var(--land))"
+                    onpointermove={event => hover(event, code)} onpointerleave={() => hovered = null} onclick={() => choose(code)}
+                    onkeydown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(code); } }} />
+            {:else}
+                <path {d} fill="var(--land)" stroke="var(--card)" stroke-width="0.6" />
+            {/if}
+        {/each}
+        {#if failed}<text x={WIDTH / 2} y={HEIGHT / 2} text-anchor="middle" fill="var(--muted-foreground)" font-size="14">Error loading map data.</text>{/if}
+    </svg>
+    {#if hovered}
+        <div class="pointer-events-none absolute z-10 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background" role="tooltip" style="left: {hovered.x + 12}px; top: {hovered.y + 12}px">
+            {locationText(hovered.code)} · {count(online.get(hovered.code) ?? 0, 'server')}
+        </div>
+    {/if}
+</div>

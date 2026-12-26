@@ -10,7 +10,7 @@ use rand::seq::SliceRandom;
 use crate::address::simplex_address;
 use crate::host::parse_origin;
 use crate::ports::{
-    Availability, Inbound, Outbound, Page, Protocol, RunError, Server, ServerCheck, ServerTest,
+    Availability, Inbound, Outbound, Page, Protocol, RunError, Server, ServerProfile, ServerTest,
 };
 
 /// The servers asked for at once; PostgREST gives 1000 rows at most.
@@ -83,35 +83,34 @@ impl<O: Outbound> ServersCheck<O> {
         };
         let info_page_available = self.outbound.available(&host.info_page()).await;
         let Some(country) = country else {
-            error!("No location found for {}; the check is not written", server.host);
+            error!("No location found for {}; nothing is written", server.host);
             return Ok(());
         };
 
-        let check = ServerCheck {
-            availability,
-            country,
-            info_page_available,
-        };
         if self
             .outbound
-            .create_server_check(&server.id, &check)
+            .create_server_check(&server.id, availability)
             .await
             .is_none()
         {
             error!("Could not write the check of server {url}");
             return Err(RunError::NotWritten);
         }
-        if availability == Availability::Online {
-            let address = complaints_address.as_deref().and_then(simplex_address);
-            if self
-                .outbound
-                .replace_complaints_address(&server.id, address.as_deref())
-                .await
-                .is_none()
-            {
-                error!("Could not write the address for complaints of server {url}");
-                return Err(RunError::NotWritten);
-            }
+
+        let profile = ServerProfile {
+            country,
+            info_page_available,
+            complaints_address: (availability == Availability::Online)
+                .then(|| complaints_address.as_deref().and_then(simplex_address)),
+        };
+        if self
+            .outbound
+            .replace_server_profile(server, &profile)
+            .await
+            .is_none()
+        {
+            error!("Could not write the profile of server {url}");
+            return Err(RunError::NotWritten);
         }
         Ok(())
     }

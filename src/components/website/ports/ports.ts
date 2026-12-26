@@ -32,17 +32,45 @@ export interface PageOf<T> {
     total: number;
 }
 
-/** A filter of a list by values: only those with one of them (`inclusive`), or only those with none. */
-export interface FilterArray {
-    inclusive: boolean;
-    values: string[];
+// ---- What a list is narrowed by (epic E)
+
+/** The field is one of the values (`is`), or none of them (`not`): with no values, nothing is, and everything is not. */
+export interface OneOf<Field, Value> {
+    field: Field;
+    asked: 'is' | 'not';
+    values: Value[];
 }
+
+/** The field contains the text, or does not (`lacks`), in any case; every character of it stands for itself. */
+export interface Text<Field> {
+    field: Field;
+    asked: 'contains' | 'lacks';
+    text: string;
+}
+
+/** The uptime over the period, in whole percents as a list shows it, is at least the number (`min`), or below it; or there is none (`nodata`). */
+export type Uptime =
+    | { field: 'uptime7' | 'uptime30' | 'uptime90'; asked: 'min' | 'below'; percent: number }
+    | { field: 'uptime7' | 'uptime30' | 'uptime90'; asked: 'nodata' };
+
+/** The time is in the last days (`last`), or longer ago than them (`older`). */
+export interface Time {
+    field: 'last_check' | 'created_at';
+    asked: 'last' | 'older';
+    days: number;
+}
+
+/**
+ * What a list is narrowed to: what meets every condition of at least one group; with no group, everything. What has
+ * no value in a condition's field meets it only when it asks `not`, `lacks` or `nodata`.
+ */
+export type Groups<Condition> = Condition[][];
 
 // ---- Servers
 
 export type Protocol = 'smp' | 'xftp';
 
-/** A server as the table and its page show it: the server, its latest check folded in, and its uptime. */
+/** A server as the table and its page show it: the server, what the checks found of its host, its latest check folded in, and its uptime. */
 export interface Server {
     uuid: string;
     protocol: Protocol;
@@ -50,8 +78,9 @@ export interface Server {
     identity: string;
     /** At its latest check: online, offline, or `null` before its first check. */
     status: boolean | null;
-    /** The location of its latest check (`DE`, `TOR`, `I2P`, `YGGDRASIL`); empty before its first check. */
+    /** The location of its host (`DE`, `TOR`, `I2P`, `YGGDRASIL`); empty until a check has found it (US-B49). */
     country: string;
+    /** Whether the latest check of its host found an info page (US-B50). */
     infoPageAvailable: boolean;
     /** The share of the hours of the period the server was online, 0 to 1; `null` when it was not checked in the last 90 days (US-B51). */
     uptime7: number | null;
@@ -70,30 +99,31 @@ export interface ServerCheck {
     uuid: string;
     serverUuid: string;
     status: boolean;
-    country: string;
-    infoPageAvailable: boolean;
     createdAt: Date;
 }
 
-/** How many servers were found online and offline in a location at their latest check (US-B1, US-B2). */
+/** How many servers in a location were found online and offline at their latest check (US-B1, US-B2). */
 export interface CountryCount {
     country: string;
     active: number;
     inactive: number;
 }
 
-/** What the backend is asked to narrow the servers to; each part left out narrows nothing. */
-export interface ServerQuery {
-    uuid?: string;
-    /** Servers whose host contains it, in any case (US-B11). */
-    host?: string;
-    /** Servers whose identity contains it, in any case (US-B12). */
-    identity?: string;
-    /** Servers whose uptime over the period is at least it, 0 to 1 (US-B21). */
-    minUptime7?: number;
-    minUptime30?: number;
-    minUptime90?: number;
-}
+/** What can be asked of the servers (US-B10…US-B21): `unknown` is the status before the first check, and there is no info page until a check has found one. The visitor's labels are asked for as the servers that have them, by `uuid` (US-B20); a request has room for some 200 of them, and one with more is an error. */
+export type ServerCondition =
+    | OneOf<'uuid', string>
+    | OneOf<'status', 'online' | 'offline' | 'unknown'>
+    | OneOf<'protocol', Protocol>
+    /** The locations as `Server.country` has them. */
+    | OneOf<'country', string>
+    | OneOf<'info_page_available', boolean>
+    | Text<'host' | 'identity'>
+    | Uptime
+    | Time;
+
+/** What the servers are sorted by: each column of their table but the labels (US-B27). */
+export type ServersSortField =
+    | 'host' | 'protocol' | 'country' | 'status' | 'uptime7' | 'uptime30' | 'uptime90' | 'last_check' | 'created_at';
 
 // ---- Bots
 
@@ -108,10 +138,10 @@ export interface Bot {
     photo: string | null;
     /** At its latest check: online, offline, or `null` before its first check. */
     status: boolean | null;
-    /** The share of the checks of the period that found it online, 0 to 1; 0 for a period with none (US-C28). */
-    uptime7: number;
-    uptime30: number;
-    uptime90: number;
+    /** The share of the checks of the period that found it online, 0 to 1; `null` for a period with none (US-C28). */
+    uptime7: number | null;
+    uptime30: number | null;
+    uptime90: number | null;
     lastCheck: Date | null;
     createdAt: Date;
 }
@@ -137,19 +167,12 @@ export interface BotCheck {
     createdAt: Date;
 }
 
-/** The filters of the bots' cards (US-C6, US-C7), and what the backend is asked to narrow them to. */
-export interface BotsFilter {
-    /** Bots online, or offline, at their latest check; left out, all. */
-    status?: boolean;
-    /** Bots whose name or description contains it, in any case. */
-    text?: string;
-    uuids?: FilterArray;
-    uptime7?: number;
-    uptime30?: number;
-    uptime90?: number;
-}
-
-export type BotsSortField = 'is_online' | 'address' | 'uptime7' | 'uptime30' | 'uptime90' | 'lastCheck';
+/** What can be asked of the bots (US-C7…US-C7c). */
+export type BotCondition =
+    | OneOf<'uuid', string>
+    | OneOf<'status', 'online' | 'offline' | 'unknown'>
+    | Uptime
+    | Time;
 
 // ---- Relays
 
@@ -162,10 +185,10 @@ export interface Relay {
     photo: string | null;
     /** At its latest check: online or offline. */
     status: boolean | null;
-    /** The share of the checks of the period that found it online, 0 to 1; 0 for a period with none (US-D24). */
-    uptime7: number;
-    uptime30: number;
-    uptime90: number;
+    /** The share of the checks of the period that found it online, 0 to 1; `null` for a period with none (US-D24). */
+    uptime7: number | null;
+    uptime30: number | null;
+    uptime90: number | null;
     lastCheck: Date | null;
     createdAt: Date;
 }
@@ -178,21 +201,16 @@ export interface RelayCheck {
     createdAt: Date;
 }
 
-/** The filters of the relays' table (US-D6…US-D10), and what the backend is asked to narrow them to. */
-export interface RelaysFilter {
-    /** Relays online, or offline, at their latest check; left out, all. */
-    status?: boolean;
-    /** Relays whose address contains it, in any case. */
-    url?: string;
-    /** Relays whose name contains it, in any case. */
-    name?: string;
-    uuids?: FilterArray;
-    uptime7?: number;
-    uptime30?: number;
-    uptime90?: number;
-}
+/** What can be asked of the relays (US-D6…US-D9). */
+export type RelayCondition =
+    | OneOf<'uuid', string>
+    | OneOf<'status', 'online' | 'offline'>
+    | Text<'name' | 'url'>
+    | Uptime
+    | Time;
 
-export type RelaysSortField = 'is_online' | 'url' | 'name' | 'uptime7' | 'uptime30' | 'uptime90' | 'last_check' | 'created_at';
+/** What the relays are sorted by: each column of their table (US-D11). */
+export type RelaysSortField = 'name' | 'url' | 'is_online' | 'uptime7' | 'uptime30' | 'uptime90' | 'last_check' | 'created_at';
 
 // ---- The component
 
@@ -204,27 +222,32 @@ export interface Inbound {
 
 /**
  * The catalog as the database has it, and the functions that take what a visitor adds. Each gives a `Result`;
- * a list is a page of it.
+ * a list is a page of it. The database narrows, sorts and pages: no more of a list is given than the page asked for,
+ * and a page past the last has no items. What has no value in the field a list is sorted by is as less than any.
  */
 export interface Outbound {
-    /** The page of the servers the query lets through, in an order that stays the same from page to page, and how many it lets through in all (US-B5, US-B10…US-B29, US-B40). */
-    listServers(query: ServerQuery, page: Page): Promise<Result<PageOf<Server>>>;
+    /** The page of the servers the groups let through, sorted, those equal in the sort field in an order that stays the same from page to page, and how many they let through in all (US-B5, US-B10…US-B29, US-B40). */
+    listServers(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>>;
     /** The page of the checks of the servers given, oldest first (US-B35, US-B40). */
     serverChecks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>>;
     /** How many servers have this identity, the server `except` not counted (US-B40). */
     countWithIdentity(identity: string, except: string): Promise<Result<number>>;
-    /** The page of the servers online and offline at their latest check, per location; a location none was checked in is not in it (US-B1…US-B4, US-B16). */
+    /** The page of the servers online and offline at their latest check, per location; a location with none checked is not in it (US-B1…US-B4, US-B16). */
     countries(page: Page): Promise<Result<PageOf<CountryCount>>>;
 
-    /** The page of the approved bots the filter lets through, sorted, and how many it lets through in all, also for a page after the last; bots equal in the sort field come by their names, `A` to `Z` (US-C1, US-C6…US-C11b). */
-    listBots(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>>;
+    /**
+     * The page of the approved bots the groups let through whose name or description contains the text, in any case,
+     * every one with an empty text; the latest checked first, those checked at the same time by their names, `A` to `Z`;
+     * and how many there are in all (US-C1, US-C6…US-C11b, US-C31, US-C31b).
+     */
+    listBots(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>>;
     /** The commands and first message of a bot; `null` when the catalog lists no such bot (US-C12, US-C15, US-C23). */
     botDetails(botUuid: string): Promise<Result<BotDetails | null>>;
     /** The page of the checks of the bots given, oldest first (US-C12, US-C28). */
     botChecks(botUuids: string[], page: Page): Promise<Result<PageOf<BotCheck>>>;
 
-    /** The page of the relays a check has reached that the filter lets through, sorted, and how many it lets through in all (US-D1, US-D6…US-D13). */
-    listRelays(filter: RelaysFilter, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>>;
+    /** The page of the relays a check has reached that the groups let through, sorted, those equal in the sort field in an order that stays the same from page to page, and how many they let through in all (US-D1, US-D6…US-D13, US-D28, US-D28b). */
+    listRelays(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>>;
     /** The page of the checks of the relays given, oldest first (US-D14, US-D24). */
     relayChecks(relayUuids: string[], page: Page): Promise<Result<PageOf<RelayCheck>>>;
 

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use servers_check::ports::{
-    Availability, Inbound, Outbound, Page, PageOf, Protocol, RunError, Server, ServerCheck, ServerTest,
+    Availability, Inbound, Outbound, Page, PageOf, Protocol, RunError, Server, ServerProfile, ServerTest,
 };
 
 // ---- fakes ----------------------------------------------------------------------------------------------
@@ -13,8 +13,6 @@ use servers_check::ports::{
 #[derive(Debug, Clone, PartialEq)]
 struct Written {
     server_id: String,
-    country: String,
-    info_page_available: bool,
     availability: Availability,
 }
 
@@ -26,9 +24,9 @@ struct State {
     rejects_writes: bool,
     pages_asked: Vec<Page>,
     writes: Vec<Written>,
-    rejects_addresses: bool,
-    /// The addresses for complaints replaced, by server.
-    addresses: Vec<(String, Option<String>)>,
+    rejects_profiles: bool,
+    /// The profiles replaced, by server.
+    profiles: Vec<(String, ServerProfile)>,
     /// What each url answers, in order; the last answer repeats.
     script: HashMap<String, Vec<Option<ServerTest>>>,
     asked: Vec<String>,
@@ -86,26 +84,24 @@ impl Outbound for World {
         })
     }
 
-    async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
+    async fn create_server_check(&self, server_id: &str, availability: Availability) -> Option<()> {
         let mut state = self.0.borrow_mut();
         if state.rejects_writes {
             return None;
         }
         state.writes.push(Written {
             server_id: server_id.to_string(),
-            country: check.country.clone(),
-            info_page_available: check.info_page_available,
-            availability: check.availability,
+            availability,
         });
         Some(())
     }
 
-    async fn replace_complaints_address(&self, server_id: &str, address: Option<&str>) -> Option<()> {
+    async fn replace_server_profile(&self, server: &Server, profile: &ServerProfile) -> Option<()> {
         let mut state = self.0.borrow_mut();
-        if state.rejects_addresses {
+        if state.rejects_profiles {
             return None;
         }
-        state.addresses.push((server_id.to_string(), address.map(str::to_string)));
+        state.profiles.push((server.id.clone(), profile.clone()));
         Some(())
     }
 }
@@ -173,10 +169,26 @@ impl World {
         writes
     }
 
+    fn profiles(&self) -> Vec<(String, ServerProfile)> {
+        let mut profiles = self.0.borrow().profiles.clone();
+        profiles.sort_by(|a, b| a.0.cmp(&b.0));
+        profiles
+    }
+
+    fn countries(&self) -> Vec<String> {
+        self.profiles().into_iter().map(|(_, p)| p.country).collect()
+    }
+
+    fn info_pages(&self) -> Vec<bool> {
+        self.profiles().into_iter().map(|(_, p)| p.info_page_available).collect()
+    }
+
+    /// The addresses for complaints replaced, by server; `None` for none.
     fn addresses(&self) -> Vec<(String, Option<String>)> {
-        let mut addresses = self.0.borrow().addresses.clone();
-        addresses.sort();
-        addresses
+        self.profiles()
+            .into_iter()
+            .filter_map(|(id, p)| p.complaints_address.map(|address| (id, address)))
+            .collect()
     }
 }
 
@@ -266,10 +278,19 @@ async fn online_server_is_written_online_with_country_and_info_page() {
         world.writes(),
         vec![Written {
             server_id: "a".into(),
-            country: "DE".into(),
-            info_page_available: true,
             availability: Availability::Online,
         }]
+    );
+    assert_eq!(
+        world.profiles(),
+        vec![(
+            "a".to_string(),
+            ServerProfile {
+                country: "DE".into(),
+                info_page_available: true,
+                complaints_address: Some(None),
+            }
+        )]
     );
     assert_eq!(
         world.asked("smp://identity-a@a.example"),
@@ -376,9 +397,9 @@ async fn test_that_cannot_be_asked_once_is_asked_again() {
     assert_eq!(world.writes()[0].availability, Availability::Online);
 }
 
-// US-B49: a server whose host has no country has no check written.
+// US-B49: a server whose host has no country has nothing written.
 #[tokio::test]
-async fn server_with_no_country_has_no_check_written() {
+async fn server_with_no_country_has_nothing_written() {
     let world = World::new();
     world.server(false, "a", "a.example", &[ONLINE], None, true);
     world.server(false, "b", "b.example", &[ONLINE], Some("JP"), true);
@@ -388,6 +409,7 @@ async fn server_with_no_country_has_no_check_written() {
     let writes = world.writes();
     assert_eq!(writes.len(), 1);
     assert_eq!(writes[0].server_id, "b");
+    assert_eq!(world.countries(), vec!["JP"]);
 }
 
 // US-B49: a host on Tor, I2P or Yggdrasil has that network as its location, and no country is looked up.
@@ -401,8 +423,7 @@ async fn hidden_network_location_is_written_as_given() {
 
     world.run(1).await;
 
-    let countries: Vec<_> = world.writes().into_iter().map(|w| w.country).collect();
-    assert_eq!(countries, vec!["TOR", "I2P", "YGGDRASIL", "YGGDRASIL"]);
+    assert_eq!(world.countries(), vec!["TOR", "I2P", "YGGDRASIL", "YGGDRASIL"]);
     assert!(world.0.borrow().countries_asked.is_empty());
 }
 
@@ -417,8 +438,7 @@ async fn clearnet_country_is_looked_up_without_the_port() {
 
     world.run(1).await;
 
-    let countries: Vec<_> = world.writes().into_iter().map(|w| w.country).collect();
-    assert_eq!(countries, vec!["JP", "BR"]);
+    assert_eq!(world.countries(), vec!["JP", "BR"]);
 }
 
 // US-B50: the info page is asked by `https` on the clearnet and by `http` on an overlay network, with the
@@ -426,13 +446,14 @@ async fn clearnet_country_is_looked_up_without_the_port() {
 #[tokio::test]
 async fn info_page_is_asked_by_the_scheme_of_the_hosts_network() {
     let world = World::new();
-    world.server_with_page(false, "a", "a.example:8443", &[ONLINE], Some("DE"), Some("https://a.example:8443".into()));
+    world.server_with_page(false, "a", "a.example:8443", &[ONLINE], None, Some("https://a.example:8443".into()));
+    world.0.borrow_mut().countries.insert("a.example".into(), "DE".into());
     world.server_with_page(false, "b", "b.onion", &[ONLINE], None, Some("http://b.onion".into()));
     world.server_with_page(false, "c", "[200:abcd::1]:5223", &[ONLINE], None, Some("http://[200:abcd::1]:5223".into()));
 
     world.run(1).await;
 
-    assert!(world.writes().iter().all(|w| w.info_page_available));
+    assert_eq!(world.info_pages(), vec![true, true, true]);
 }
 
 // US-B50: the info page is written as available or not, per host, and does not keep the check from being written.
@@ -444,9 +465,8 @@ async fn info_page_is_written_per_server() {
 
     world.run(1).await;
 
-    let writes = world.writes();
-    assert!(writes[0].info_page_available);
-    assert!(!writes[1].info_page_available);
+    assert_eq!(world.writes().len(), 2);
+    assert_eq!(world.info_pages(), vec![true, false]);
 }
 
 // US-B50: an offline server's info page is still looked at.
@@ -457,9 +477,8 @@ async fn offline_server_still_has_its_info_page_checked() {
 
     world.run(1).await;
 
-    let writes = world.writes();
-    assert_eq!(writes[0].availability, Availability::Offline);
-    assert!(writes[0].info_page_available);
+    assert_eq!(world.writes()[0].availability, Availability::Offline);
+    assert_eq!(world.info_pages(), vec![true]);
 }
 
 // US-B48: a check the backend did not take does not stop the others from being checked.
@@ -562,16 +581,17 @@ async fn server_not_answering_keeps_its_address_for_complaints() {
 
     assert!(world.writes().iter().all(|w| w.availability == Availability::Offline));
     assert!(world.addresses().is_empty());
+    assert_eq!(world.countries(), vec!["DE", "DE"], "the rest of the profile is replaced");
 }
 
-// US-B56: an address the backend did not take fails the run; the check of the server is written all the same, and
+// US-B49, US-B50, US-B56: a profile the backend did not take fails the run; the check of the server is written all the same, and
 // the others are checked.
 #[tokio::test]
-async fn rejected_address_for_complaints_fails_the_run_and_keeps_the_checks() {
+async fn rejected_profile_fails_the_run_and_keeps_the_checks() {
     let world = World::new();
     world.server(false, "a", "a.example", &[online_giving(SHORT_LINK)], Some("DE"), false);
     world.server(false, "b", "b.example", &[online_giving(SHORT_LINK)], Some("DE"), false);
-    world.0.borrow_mut().rejects_addresses = true;
+    world.0.borrow_mut().rejects_profiles = true;
 
     let result = world.run_result(1).await;
 

@@ -1,331 +1,112 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import moment from "moment";
-  import type { Bot, BotsFilter as Filter, BotsSortField, PageOf, Sort as SortOf } from "@/ports";
-  import { useWebsite } from "@/store/website";
-  import { valueOf } from "@/store/result";
-  import { pageCount as pageCountOf, pageToOpen } from "@/logic/paging";
-  import { convertUTCDateToLocalDate, delay, setQueryParam } from "@/utils";
-  import Icon from "@/components/icon.svelte";
-  import { goto } from "@mateothegreat/svelte5-router";
-  import StatusBadge from "../status-badge.svelte";
+    import Search from '@lucide/svelte/icons/search';
+    import type { Bot } from '@/ports';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
+    import * as Item from '@/components/ui/item';
+    import { Skeleton } from '@/components/ui/skeleton';
+    import { valueOf } from '@/store/result';
+    import { useWebsite } from '@/store/website';
+    import { botFields, condition } from '../filters/conditions';
+    import Builder from '../filters/builder.svelte';
+    import Ago from '../shared/ago.svelte';
+    import { CountsState } from '../shared/counts-state.svelte';
+    import Face from '../shared/face.svelte';
+    import Failed from '../shared/failed.svelte';
+    import Hero from '../shared/hero.svelte';
+    import { ListState } from '../shared/list-state.svelte';
+    import Pages from '../shared/pages.svelte';
+    import { keepPlace } from '../shared/place.svelte';
+    import Refresh from '../shared/refresh.svelte';
+    import Status from '../shared/status.svelte';
+    import Tile from '../shared/tile.svelte';
 
-  interface Props {
-    route: any;
-  }
+    let { route } = $props();
+    const { ports } = useWebsite();
 
-  type Sort = SortOf<BotsSortField>;
+    const listed = new ListState<Bot>(() => route, 'bots', { sort: 'lastCheck', size: 12 }, ports.filters,
+        async ({ groups, text, page }) => valueOf(await ports.bots.list(groups, text, page)));
 
-  let { route }: Props = $props();
-  const { ports } = useWebsite();
+    let tile = $state<HTMLElement | null>(null);
+    keepPlace('bots', () => listed, () => tile ?? undefined);
 
-  let params = $derived(route.result.querystring.params);
+    const counted = new CountsState(() => listed.refreshed, () => ports.bots.counts());
+    let counts = $derived([
+        { n: counted.counts?.online ?? null, name: 'online', choose: () => listed.filter([[condition('status', 'is', 'online')]]) },
+        { n: counted.counts?.all ?? null, name: 'in all', choose: () => listed.filter([]) },
+    ]);
 
-  const generateFilter = function (params: any): Filter {
-    return {
-      status:
-        params?.filterStatus === "true"
-          ? true
-          : params?.filterStatus === "false"
-            ? false
-            : params?.filterStatus === "any"
-              ? undefined
-              : undefined,
-      text: params?.q || undefined,
+    // The search applies a moment after the visitor stops typing (US-C6).
+    let typed: string | null = $state(null);
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    const search = (text: string) => {
+        typed = text;
+        clearTimeout(waiting);
+        waiting = setTimeout(() => {
+            listed.filter(listed.groups, text.trim());
+            typed = null;
+        }, 500);
     };
-  };
-
-  const defaultFilter: Filter = { status: true };
-
-  // The address names a filter, or the one this browser used last (or the default) is written into it first.
-  let hasFilter = $derived(
-    params?.filterStatus !== undefined || !!params?.q,
-  );
-
-  onMount(() => {
-    if (!hasFilter) {
-      const stored = ports.filters.recall("bots") as Filter | null;
-      setFilter(stored ?? defaultFilter);
-    }
-  });
-
-  let filter: Filter = $derived({
-    ...defaultFilter,
-    ...generateFilter(params),
-  });
-
-  const setFilter = function (newFilter: Filter) {
-    ports.filters.remember("bots", newFilter);
-    setQueryParam(route, {
-      filterStatus:
-        newFilter.status === undefined
-          ? "any"
-          : newFilter.status
-            ? "true"
-            : "false",
-      q: newFilter.text || "",
-      pageNumber: "1",
-    });
-  };
-
-  let sort: Sort = {
-    field: "lastCheck",
-    order: "desc",
-  };
-
-  let pageNumber: number = $derived(+params.pageNumber || 1);
-  let pageSize: number = $derived(+params.pageSize || 12);
-
-  const changePage = function (newPage: number, pageCount: number) {
-    if (newPage < 1 || newPage > pageCount) return;
-    setQueryParam(route, {
-      pageNumber: String(newPage),
-    });
-  };
-
-  // The list is read once the address holds its filter, and the total and the page buttons are those of what is read.
-  let currentPage: Promise<PageOf<Bot>> = $derived(
-    hasFilter
-      ? ports.bots
-          .list(filter, sort, { size: pageSize, number: pageNumber })
-          .then(valueOf)
-      : new Promise<PageOf<Bot>>(() => {}),
-  );
-
-  // A page past the last one the filter finds opens the last.
-  $effect(() => {
-    const read = currentPage;
-    read
-      .then((page) => {
-        if (read !== currentPage) return;
-        const opened = pageToOpen(pageNumber, page.total, pageSize);
-        if (opened !== pageNumber) changePage(opened, opened);
-      })
-      .catch(() => {});
-  });
-
-  let _searchText = $derived(filter.text || "");
-
-  const onSearch = function (text: string) {
-    setFilter({ ...filter, text });
-  };
-
-  const refresh = function () {
-    filter = { ...filter };
-  };
-
-  const addBotClick = async function () {
-    const input = prompt("Enter invite link:")?.trim();
-    if (!input) return;
-
-    const added = await ports.adding.addBot(input.trim());
-    if (added.ok) {
-      alert(
-        "The bot was submitted and will appear after it has been moderated and approved.",
-      );
-    } else {
-      alert(added.error);
-    }
-  };
+    const clear = () => {
+        clearTimeout(waiting);
+        typed = null;
+        listed.filter([], '');
+    };
+    const open = (event: MouseEvent, bot: Bot) => {
+        if (!(event.target as Element).closest('a, button')) location.hash = `/bots/${encodeURIComponent(bot.uuid)}`;
+    };
 </script>
 
-<div class="uk-section uk-section-default uk-section-small uk-text-center">
-  <div class="uk-container">
-    <h2 class="uk-heading-medium">🤖 Bots</h2>
-    <div>
-      Discover and share community-run SimpleX bots.
-      <br />
-      Here anyone can anonymously add bots to the public list. The availability of
-      each bot is checked periodically.
+<Hero title="Bots" kind="bot" how="How to create your own bot?" {counts} add={address => ports.adding.addBot(address)} onadded={() => {}}>
+    {#snippet text()}Community-run SimpleX bots. Anyone can add one anonymously, and each is checked every 12 hours.{/snippet}
+</Hero>
+
+<Tile bind:ref={tile}>
+    <div class="relative mb-3 max-w-md">
+        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input type="search" class="pl-8 max-md:h-11" placeholder="Search" aria-label="Search" value={typed ?? listed.text} oninput={event => search(event.currentTarget.value)} />
     </div>
-  </div>
+    <Builder fields={botFields} groups={listed.groups} change={groups => listed.filter(groups)} />
 
-  <div class="uk-container uk-margin-top uk-margin-bottom">
-    <button
-      class="uk-button uk-button-default uk-margin-remove-right"
-      onclick={addBotClick}>Add bot anonymously</button
-    >
-  </div>
-
-  <div class="uk-text-small">
-    <a href="/#/faq" class="uk-link-muted">How to create your own bot?</a>
-  </div>
-</div>
-
-<hr class="uk-margin-remove" />
-
-<div class="uk-section uk-section-muted uk-section-small">
-  <div class="uk-container uk-container-small uk-container-default">
-    <div uk-grid>
-      <div class="uk-width-auto">
-        {#await currentPage}
-          <span class="uk-margin-small-right" uk-spinner="ratio: 1.2"></span>
-        {:then _}
-          <span
-            class="uk-margin-small-right cursor"
-            onclick={refresh}
-            title="Refresh"
-          >
-            <Icon icon="🔄" />
-          </span>
-        {/await}
-      </div>
-      <form
-        class="uk-width-expand uk-search uk-search-default uk-search-navbar"
-      >
-        <span>
-          <span uk-search-icon></span>
-          <input
-            class="uk-search-input"
-            type="search"
-            placeholder="Search"
-            aria-label="Search"
-            value={_searchText}
-            onkeyup={delay((e) => onSearch(e.target.value), 1500)}
-          />
-        </span>
-      </form>
-      <select
-        class="uk-width-auto@m uk-width-1-1@s uk-select uk-form-width-small uk-margin-left"
-        value={filter.status === undefined ? "any" : filter.status.toString()}
-        onchange={(e) =>
-          setFilter({
-            ...filter,
-            status:
-              e.target.value === "any" ? undefined : e.target.value === "true",
-          })}
-      >
-        <option value="any">All</option>
-        <option value="true">Online</option>
-        <option value="false">Offline</option>
-      </select>
+    <div class="mt-6 flex min-h-8 items-center pb-2">
+        {#if listed.read}<span class="text-sm" role="status"><b class="font-medium tabular-nums">{listed.total}</b> bot{listed.total === 1 ? '' : 's'}</span>{/if}
+        <div class="-mr-2 ml-auto"><Refresh loading={listed.loading} refresh={() => listed.refresh()} /></div>
     </div>
-  </div>
-</div>
-<div class="uk-section uk-section-muted uk-section-small uk-padding-remove-top">
-  <div class="uk-container uk-container-default">
-    {#await currentPage}
-      <span class="uk-margin-small-right" uk-spinner="ratio: 1.2"></span>
-    {:then page}
-      {@const currentPageBots = page.items}
-      {@const totalCount = page.total}
-      {@const pageCount = pageCountOf(page.total, pageSize)}
-      <div uk-grid class="uk-grid-medium uk-grid-match">
-        {#each currentPageBots as bot}
-          <div class="uk-width-1-3@m">
-            <div
-              class="uk-card uk-card-default uk-card-hover cursor uk-flex uk-flex-column"
-              onclick={() => goto(`/#/bots/${bot.uuid}`)}
-            >
-              <div class="uk-card-header">
-                <div class="uk-grid-small uk-flex-middle" uk-grid>
-                  <div class="uk-width-auto">
-                    {#if bot.photo}
-                      <img
-                        class="uk-border-circle"
-                        width="40"
-                        height="40"
-                        src={bot.photo}
-                        alt="Avatar"
-                      />
-                    {:else}
-                      <div
-                        class="uk-border-circle uk-background-muted uk-flex uk-flex-center uk-flex-middle"
-                        style="width: 40px; height: 40px; font-size: 30px;"
-                      >
-                        🤖
-                      </div>
-                    {/if}
-                  </div>
-                  <div class="uk-width-expand">
-                    <h3
-                      class="uk-card-title uk-margin-remove-bottom uk-text-bold"
-                    >
-                      {bot.name}
-                    </h3>
-                    {#if !bot.status}
-                      <StatusBadge status={bot.status} />
-                    {/if}
-                    {#if bot.lastCheck}
-                      <p class="uk-text-meta uk-margin-remove-top">
-                        Last check: <time
-                          >{moment(
-                            convertUTCDateToLocalDate(bot.lastCheck),
-                          ).fromNow()}</time
-                        >
-                      </p>
-                    {/if}
-                  </div>
-                </div>
-              </div>
-              <div class="uk-card-body uk-flex-1">
-                <p>{bot.description || "No description"}</p>
-              </div>
-              <div class="uk-card-footer">
-                <a
-                  href={bot.address}
-                  onclick={(e) => e.stopPropagation()}
-                  target="_blank"
-                  class="uk-button uk-button-text">Visit</a
-                >
-              </div>
-            </div>
-          </div>
-        {/each}
-      </div>
-      <div
-        class="uk-flex uk-flex-middle uk-flex-center uk-flex-column uk-text-center pages"
-        class:uk-margin-large-top={currentPageBots.length > 0}
-      >
-        <div class:uk-margin-bottom={totalCount > 0}>
-          Total bots matching filters: {totalCount}
+
+    {#if listed.error !== null}<Failed what="The bots" error={listed.error} still={listed.read} again={() => listed.refresh()} />{/if}
+    {#if !listed.read && listed.error !== null}<!-- nothing was read yet -->
+    {:else if !listed.read}
+        <div role="status" aria-label="Loading" class="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">{#each { length: 6 } as _, i (i)}<Skeleton class="h-34 w-full" />{/each}</div>
+    {:else if listed.items.length === 0}
+        <div class="px-4 py-16 text-center">
+            <p class="font-medium">No bots match</p>
+            <Button class="mt-4 max-md:h-11" variant="outline" onclick={clear}>Clear search and filters</Button>
         </div>
-        {#if totalCount > 0}
-          <div>
-            <div class="uk-margin-bottom">
-              {#each Array.from({ length: pageCount }, (_, i) => i + 1) as number}
-                <button
-                  class="uk-button uk-button-default uk-button-small uk-margin-small-right"
-                  class:uk-button-secondary={number === pageNumber}
-                  onclick={() => changePage(number, pageCount)}
-                >
-                  {number}
-                </button>
-              {/each}
-            </div>
-            {#if pageNumber > 1}
-              <button
-                class="uk-button uk-button-default uk-margin-small-right"
-                onclick={() => changePage(pageNumber - 1, pageCount)}
-              >
-                ← Previous page
-              </button>
-            {/if}
-            {#if pageNumber < pageCount}
-              <button
-                class="uk-button uk-button-default"
-                onclick={() => changePage(pageNumber + 1, pageCount)}
-              >
-                Next page →
-              </button>
-            {/if}
-          </div>
-        {/if}
-      </div>
-    {:catch error}
-      <p class="uk-text-center uk-text-danger">
-        Error loading bots: {error.message}
-      </p>
-    {/await}
-  </div>
-</div>
-
-<style lang="scss">
-  .uk-card-body {
-    white-space: pre-line;
-  }
-  .pages {
-    width: 100%;
-    max-width: 100vw;
-  }
-</style>
+    {:else}
+        <ul class="grid gap-3 transition-opacity sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 {listed.loading ? 'opacity-60' : ''}" aria-busy={listed.loading}>
+            {#each listed.items as bot (bot.uuid)}
+                <!-- The name in it is the link a keyboard opens it with. -->
+                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+                <Item.Root variant="outline" class="cursor-pointer content-between gap-3 p-4 hover:bg-row-active" onclick={event => open(event, bot)}>
+                    {#snippet child({ props })}
+                        <li {...props}>
+                            <Item.Media><Face kind="bot" photo={bot.photo} size={40} /></Item.Media>
+                            <Item.Content class="min-w-0 self-start">
+                                <div class="flex items-baseline justify-between gap-3">
+                                    <a class="truncate rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/bots/{encodeURIComponent(bot.uuid)}">{bot.name}</a>
+                                    {#if bot.status === false}<Status status={bot.status} />{/if}
+                                </div>
+                                <Item.Description class={bot.description ? 'text-foreground' : ''}>{bot.description || 'No description'}</Item.Description>
+                            </Item.Content>
+                            <Item.Footer>
+                                <span class="text-muted-foreground">{#if bot.lastCheck}Checked <Ago date={bot.lastCheck} />{/if}</span>
+                                <Button size="sm" class="max-md:h-11 max-md:px-4" variant="outline" href={bot.address} target="_blank" rel="noopener noreferrer">Visit</Button>
+                            </Item.Footer>
+                        </li>
+                    {/snippet}
+                </Item.Root>
+            {/each}
+        </ul>
+        <div class="mt-6 flex"><Pages page={listed.page} pages={listed.pages} turn={page => listed.turn(page)} /></div>
+    {/if}
+</Tile>

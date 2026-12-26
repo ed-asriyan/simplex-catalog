@@ -2,27 +2,33 @@
 // and what a list is asked for and the visitor keeps.
 
 export type * from '../../../ports/ports';
-import type { FilterArray, Protocol } from '../../../ports/ports';
 
-/** The filters of the servers' table (US-B10…US-B26), as the page's address and the visitor's browser keep them. */
-export interface ServersFilter {
-    labels?: FilterArray;
-    /** `'unknown'`, for the servers not checked yet, is read back from the page's address as no filter (US-B14b). */
-    status?: boolean | 'unknown';
-    countries?: FilterArray;
-    identity?: string;
-    uuid?: string;
-    infoPageAvailable?: boolean;
-    host?: string;
-    protocol?: Protocol;
-    uptime7?: number;
-    uptime30?: number;
-    uptime90?: number;
+// ---- What a list is asked for
+
+/**
+ * A condition as the visitor builds it, the page's address says it and the browser keeps it (epic E): the field's
+ * and the question's names in the address, and the values as they are chosen or typed.
+ */
+export interface VisitorCondition {
+    field: string;
+    asked: string;
+    values: string[];
 }
 
-export type ServersSortField =
-    | 'status' | 'host' | 'identity' | 'country' | 'protocol'
-    | 'uptime7' | 'uptime30' | 'uptime90' | 'last_check' | 'info_page_available' | 'created_at';
+/** Finds what meets every condition of at least one group; with no group, everything. */
+export type VisitorGroups = VisitorCondition[][];
+
+/** What a list was narrowed by: its conditions, and what was typed in its search, empty for nothing. */
+export interface Filters {
+    groups: VisitorGroups;
+    text: string;
+}
+
+/** How many a list has online, and in all (US-C1, US-D1). */
+export interface ListCounts {
+    online: number;
+    all: number;
+}
 
 // ---- The visitor's
 
@@ -31,6 +37,11 @@ export type ListName = 'servers' | 'bots' | 'relays';
 
 /** The labels a visitor gives servers, `added` (✅) and `ignored` (🚫): for each, the ids of the servers that have it (US-B30). */
 export type Labels = Record<string, string[]>;
+
+export type Theme = 'light' | 'dark';
+
+/** The lists whose columns can be hidden. */
+export type TableName = 'servers' | 'relays';
 
 // ---- The world map
 

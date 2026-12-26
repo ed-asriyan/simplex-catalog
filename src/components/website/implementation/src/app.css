@@ -1,0 +1,212 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "shadcn-svelte/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@source ".";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The website's colours, each under its name in design/DESIGN.md, and under those shadcn-svelte's components read. */
+:root {
+	color-scheme: light;
+	--radius: 0.625rem;
+	--background: #f5f5f5;
+	--foreground: #0a0a0a;
+	--card: #ffffff;
+	--card-foreground: var(--foreground);
+	--popover: #ffffff;
+	--popover-foreground: var(--foreground);
+	--primary: #171717;
+	--primary-foreground: #fafafa;
+	--secondary: #f5f5f5;
+	--secondary-foreground: #171717;
+	--muted: #f5f5f5;
+	--muted-foreground: #6b6b6b;
+	--accent: #f5f5f5;
+	--accent-foreground: #171717;
+	--border: #e5e5e5;
+	--input: #e5e5e5;
+	--ring: #858585;
+	--destructive: #d4000a;
+	--success: #00874c;
+	--map: #156cdd;
+	--land: #e8e8e8;
+	--row-line: #eeeeee;
+	--row-active: #f7f7f7;
+	--mark-ground: 0.94 0.035;
+	--mark-ink: 0.62 0.1;
+}
+
+.dark {
+	color-scheme: dark;
+	--background: #0a0a0a;
+	--foreground: #fafafa;
+	--card: #141414;
+	--popover: #171717;
+	--primary: #e5e5e5;
+	--primary-foreground: #171717;
+	--secondary: #262626;
+	--secondary-foreground: #fafafa;
+	--muted: #262626;
+	--muted-foreground: #a1a1a1;
+	--accent: #262626;
+	--accent-foreground: #fafafa;
+	--border: #2a2a2a;
+	--input: #2f2f2f;
+	--ring: #8a8a8a;
+	--destructive: #ff6467;
+	--success: #3ec87d;
+	--map: #4c99f8;
+	--land: #262626;
+	--row-line: #242424;
+	--row-active: #1f1f1f;
+	--mark-ground: 0.27 0.04;
+	--mark-ink: 0.74 0.1;
+}
+
+/* A computer is 1200px wide, a wide one 1600px (stories/README.md, *Conventions*). */
+@theme {
+	--breakpoint-lg: 75rem;
+	--breakpoint-2xl: 100rem;
+}
+
+@theme inline {
+	--font-sans: 'Geist Variable', sans-serif;
+	--color-success: var(--success);
+	--color-map: var(--map);
+	--color-land: var(--land);
+	--color-row-line: var(--row-line);
+	--color-row-active: var(--row-active);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+	html {
+		@apply font-sans;
+	}
+}
+
+/* Outside the layers, so it wins over the components' own classes. */
+
+/* What is on a tile, or over the page, has that behind it and not the page's ground. */
+[data-slot='card'],
+[data-slot='dialog-content'],
+[data-slot='popover-content'],
+[data-slot='sheet-content'] {
+	--background: var(--card);
+}
+
+/* What is pressed has the hand; the components leave it the arrow. */
+:is(a[href], button, label[for], [role='button'], [role='checkbox'], [role='radio'], [role^='menuitem'], [role='option']):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+	cursor: pointer;
+}
+
+[data-slot='checkbox'] {
+	border-color: var(--ring);
+}
+
+/* A row's tint reaches a little past its text, which stays on the line the page's contents start on. */
+.catalog tbody tr {
+	height: 44px;
+	border-color: var(--row-line);
+}
+.catalog tbody tr:hover,
+.catalog tbody tr[data-state='selected'] {
+	background: var(--row-active);
+	box-shadow: -12px 0 var(--row-active), 12px 0 var(--row-active);
+}
+.catalog thead th {
+	background: var(--card);
+	box-shadow: inset 0 -1px var(--border);
+	font-weight: 400;
+}
+
+/* What acts on a row shows on the one the pointer or the focus is on, and always on a card and on a touch screen. */
+@media (hover: hover) {
+	tr .on-row {
+		opacity: 0;
+	}
+	tr:hover .on-row,
+	tr:focus-within .on-row {
+		opacity: 1;
+	}
+	.pick:not(.any) [data-slot='checkbox'] {
+		opacity: 0;
+	}
+	tr:hover .pick [data-slot='checkbox'],
+	tr:focus-within .pick [data-slot='checkbox'] {
+		opacity: 1;
+	}
+	tr:hover .pick .mark,
+	tr:focus-within .pick .mark {
+		opacity: 0;
+	}
+}
+@media (hover: none) {
+	.pick .mark {
+		opacity: 0;
+	}
+}
+.pick.any .mark {
+	opacity: 0;
+}
+
+/* The table fits, so nothing between its head and the page scrolls, and the head stays in sight. */
+@media (width >= 48rem) {
+	[data-slot='table-container'] {
+		overflow: visible;
+	}
+	.catalog thead th {
+		position: sticky;
+		top: 56px;
+		z-index: 5;
+	}
+}
+
+/* iOS zooms the page into a smaller field. */
+@media (width < 48rem) {
+	input {
+		font-size: 16px !important;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}

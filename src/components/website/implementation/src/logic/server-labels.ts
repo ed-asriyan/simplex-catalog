@@ -8,10 +8,10 @@ const FILE_TYPE = 'application/json';
 const isServerList = (value: unknown): value is string[] =>
     Array.isArray(value) && value.every(uuid => typeof uuid === 'string');
 
-/** What a labels file holds, when it holds labels: an object whose every value is a list of servers' ids. */
+/** What a labels file holds, when it holds labels: an object with one of them at least, its every value a list of servers' ids (US-B32b). */
 const asLabels = (value: unknown): Labels | null => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-    return Object.values(value).every(isServerList) ? value as Labels : null;
+    return KNOWN.some(label => label in value) && Object.values(value).every(isServerList) ? value as Labels : null;
 };
 
 /**
