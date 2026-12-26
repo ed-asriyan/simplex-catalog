@@ -145,6 +145,7 @@ Geist alone, in five sizes and three weights: 400 to read, 500 for a control and
 - **A list page has two**: the first says what the list is, its title, a sentence, the counts, the main button, and a picture beside them if there is one; the second is the list, from top to bottom the filters, how many were found with the list's actions on the right, the rows, and its pages.
 - **The page of one thing** has a first tile, with the way back to its list, its name and status, its actions, its uptime, its facts and its QR code, and a tile for each other part of it, the last its availability history.
 - **A history is of the status alone**, the same for a server, a bot and a relay: when it was online and when offline. Anything else a check finds, a location, an info page, a description, is a fact of the first tile, as the latest check found it.
+- **The FAQ** has a tile for its title and one for each question, its answer open in it.
 - **No tile is in a tile.** What a tile holds is parted by space and thin lines: a bot in the list has no frame.
 
 ## Elevation & Depth
