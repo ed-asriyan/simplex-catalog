@@ -189,8 +189,8 @@ describe('a server, its checks, its identity and the counts', () => {
     it('gives the page of the checks of the servers asked for', async () => {
         const at = new Date('2026-11-25T10:00:00Z');
         read.serverChecks = [
-            { uuid: 'c1', serverUuid: 'a', status: true, country: 'DE', infoPageAvailable: false, createdAt: at },
-            { uuid: 'c2', serverUuid: 'b', status: false, country: 'DE', infoPageAvailable: false, createdAt: at },
+            { uuid: 'c1', serverUuid: 'a', status: true, createdAt: at },
+            { uuid: 'c2', serverUuid: 'b', status: false, createdAt: at },
         ];
         const page = unwrap(await catalog.checks(['a'], { size: 10, number: 1 }));
         expect(page.items.map(c => c.uuid)).toEqual(['c1']);

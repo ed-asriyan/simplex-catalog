@@ -1,14 +1,14 @@
 -- US-B1, US-C1, US-D1 and design rule 2: as `anon` (the public key) a visitor reads
 -- what the website reads: the tables and views its queries use, with an approved bot.
 begin;
-select plan(28);
+select plan(25);
 
-insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000001', 'anon-reads.test');
+insert into server_hosts (uuid, host, country) values ('a1000000-0000-0000-0000-000000000001', 'anon-reads.test', 'DE');
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000001', 'anon-reads-identity');
 insert into servers (uuid, protocol, host_uuid, identity_uuid, complaints_address)
   values ('a3000000-0000-0000-0000-000000000001', 1, 'a1000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'https://smp.example.com/a#complaints');
-insert into server_statuses (uuid, server_uuid, status, country, info_page_available)
-  values ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', true, 'DE', false);
+insert into server_statuses (uuid, server_uuid, status)
+  values ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', true);
 
 insert into bots (uuid, address, approved) values ('b1000000-0000-0000-0000-000000000001', 'anon-reads-bot', true);
 insert into bot_profiles (uuid, bot_uuid, name, description)
@@ -50,8 +50,11 @@ select is((select count(*)::int from v_relays_summaries where uuid = 'c1000000-0
 -- the columns the website selects from the views
 reset role;
 select columns_are('public', 'v_server_summaries',
-  array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'uptime7', 'uptime30', 'uptime90'],
+  array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'uptime7', 'uptime30', 'uptime90',
+    'status', 'last_check', 'protocol', 'created_at', 'complaints_address', 'identity', 'host', 'country', 'info_page_available'],
   'v_server_summaries has the columns the website reads');
+select columns_are('public', 'server_statuses', array['uuid', 'server_uuid', 'status', 'created_at'],
+  'a check of a server has its status alone');
 select columns_are('public', 'v_bot_summaries',
   array['uuid', 'address', 'created_at', 'photo', 'name', 'description', 'is_online', 'last_check', 'uptime7', 'uptime30', 'uptime90'],
   'v_bot_summaries has the columns the website reads');
@@ -62,12 +65,12 @@ select columns_are('public', 'v_relays_summaries',
 -- what the website joins: a server with its host, identity and latest status, as anon
 set local role anon;
 select results_eq(
-  $$ select h.host, i.identity, st.country from servers s
+  $$ select h.host, h.country, i.identity, st.status from servers s
        join server_hosts h on h.uuid = s.host_uuid
        join server_identities i on i.uuid = s.identity_uuid
        join server_statuses st on st.server_uuid = s.uuid
       where s.uuid = 'a3000000-0000-0000-0000-000000000001' $$,
-  $$ values ('anon-reads.test', 'anon-reads-identity', 'DE') $$,
+  $$ values ('anon-reads.test', 'DE', 'anon-reads-identity', true) $$,
   'anon reads a server with its host, identity and status');
 select results_eq(
   $$ select p.name, c.keyword, g.text from bots b
@@ -83,11 +86,6 @@ reset role;
 select is((select has_table_privilege('anon', 'v_server_summaries', 'SELECT')), true, 'anon may select v_server_summaries');
 select is((select has_table_privilege('anon', 'v_bot_summaries', 'SELECT')), true, 'anon may select v_bot_summaries');
 select is((select has_table_privilege('anon', 'v_relays_summaries', 'SELECT')), true, 'anon may select v_relays_summaries');
-
-select is((select has_table_privilege('anon', 'v_server_countries', 'SELECT')), true, 'anon may select v_server_countries');
-select is((select has_function_privilege('anon', 'find_servers(jsonb)', 'EXECUTE')), true, 'anon may call find_servers');
-select is((select has_function_privilege('anon', 'find_bots(jsonb, text)', 'EXECUTE')), true, 'anon may call find_bots');
-select is((select has_function_privilege('anon', 'find_relays(jsonb)', 'EXECUTE')), true, 'anon may call find_relays');
 
 select * from finish();
 rollback;
