@@ -59,21 +59,26 @@ const containing = (text: string): string => `imatch.${quoted(text.replace(/[\\^
 /** What a column of `true`, `false` and null is for each of the values that can be asked of it. */
 const FLAGS: Record<string, string> = { online: 'true', offline: 'false', unknown: 'null', true: 'true', false: 'false' };
 
-/** The fields that are such a column: the servers' status is `status`, the bots' and the relays' `is_online`. */
+/** The columns a view has under another name than the field asked for. */
+type Columns = Record<string, string>;
+const SERVERS: Columns = { uuid: 'server_uuid' };
+const BOTS_AND_RELAYS: Columns = { status: 'is_online' };
+
+/** The fields that are such a column. */
 const isFlag = (field: string): boolean => field === 'status' || field === 'info_page_available';
 
 /**
  * One condition as a term of PostgREST's logic tree. A comparison with null is neither true nor false, so what has no
  * value is let through by name where a condition is one it meets: `not`, `lacks` and `nodata`.
  */
-function term(condition: Condition, statusColumn: string): string {
-    const column = condition.field === 'status' ? statusColumn : condition.field;
+function term(condition: Condition, columns: Columns): string {
+    const column = columns[condition.field] ?? condition.field;
     switch (condition.asked) {
         case 'is':
         case 'not': {
             const { field, asked, values } = condition;
-            // `uuid` is never null, which makes these nothing and everything
-            if (values.length === 0) return asked === 'is' ? 'uuid.is.null' : 'uuid.not.is.null';
+            // both can be true of no row, or of any: nothing, and everything
+            if (values.length === 0) return `${asked === 'is' ? 'and' : 'or'}(${column}.is.null,${column}.not.is.null)`;
             if (isFlag(field)) {
                 return asked === 'is'
                     ? `or(${values.map(value => `${column}.is.${FLAGS[String(value)]}`)})`
@@ -102,9 +107,9 @@ function term(condition: Condition, statusColumn: string): string {
 }
 
 /** What meets every condition of at least one group; everything, with no group or with one that asks nothing. */
-function meeting(query: Query, groups: Groups<Condition>, statusColumn: string): Query {
+function meeting(query: Query, groups: Groups<Condition>, columns: Columns): Query {
     if (groups.length === 0 || groups.some(group => group.length === 0)) return query;
-    return query.or(groups.map(group => `and(${group.map(condition => term(condition, statusColumn))})`).join(','));
+    return query.or(groups.map(group => `and(${group.map(condition => term(condition, columns))})`).join(','));
 }
 
 // ---- Servers
@@ -127,7 +132,7 @@ const parseServerCheck = (row: Row): ServerCheck => {
 };
 
 const parseServer = (row: Row): Server => ({
-    uuid: row.uuid as string,
+    uuid: row.server_uuid as string,
     protocol: row.protocol as Protocol,
     host: row.host as string,
     identity: row.identity as string,
@@ -147,8 +152,8 @@ export class Servers {
 
     list(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>> {
         return attempt(() => readPage(
-            () => this.client.from('v_servers').select('*', { count: 'exact' }),
-            q => sorted(meeting(q, groups, 'status'), sort).order('uuid'),
+            () => this.client.from('v_server_summaries').select('*', { count: 'exact' }),
+            q => sorted(meeting(q, groups, SERVERS), sort).order('server_uuid'),
             page,
             parseServer,
         ));
@@ -187,12 +192,24 @@ export class Servers {
     }
 
     countries(page: Page): Promise<Result<PageOf<CountryCount>>> {
-        return attempt(() => readPage(
-            () => this.client.from('v_server_countries').select('country, active, inactive', { count: 'exact' }),
-            q => q.order('country'),
-            page,
-            row => ({ country: row.country as string, active: row.active as number, inactive: row.inactive as number }),
-        ));
+        return attempt(async () => {
+            // one row for the servers online in a location and one for those offline: fewer than an answer's limit
+            const { data, error } = await this.client
+                .from('v_server_summaries')
+                .select('country, status, servers:server_uuid.count()')
+                .not('country', 'is', null)
+                .not('status', 'is', null)
+                .order('country');
+            if (error) return err(error.message);
+
+            const all = new Map<string, CountryCount>();
+            for (const { country, status, servers } of data as unknown as { country: string; status: boolean; servers: number }[]) {
+                const count = all.get(country) ?? { country, active: 0, inactive: 0 };
+                all.set(country, { ...count, [status ? 'active' : 'inactive']: servers });
+            }
+            const [from, to] = rangeOf(page);
+            return ok({ items: [...all.values()].slice(from, to + 1), total: all.size });
+        });
     }
 }
 
@@ -218,7 +235,7 @@ export class Bots {
     list(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>> {
         return attempt(() => readPage(
             () => this.client.from('v_bot_summaries').select('*', { count: 'exact' }),
-            q => sorted(meeting(text ? q.or(`name.${containing(text)},description.${containing(text)}`) : q, groups, 'is_online'), { field: 'last_check', order: 'desc' }).order('name').order('uuid'),
+            q => sorted(meeting(text ? q.or(`name.${containing(text)},description.${containing(text)}`) : q, groups, BOTS_AND_RELAYS), { field: 'last_check', order: 'desc' }).order('name').order('uuid'),
             page,
             parseBot,
         ));
@@ -293,7 +310,7 @@ export class Relays {
     list(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
         return attempt(() => readPage(
             () => this.client.from('v_relays_summaries').select('*', { count: 'exact' }),
-            q => sorted(meeting(q, groups, 'is_online'), sort).order('uuid'),
+            q => sorted(meeting(q, groups, BOTS_AND_RELAYS), sort).order('uuid'),
             page,
             parseRelay,
         ));

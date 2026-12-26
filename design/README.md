@@ -167,16 +167,15 @@ flowchart LR
 **Stateful:** No.
 
 ### database
-**Responsible for:** the schema; the policies and grants on it, which say what each role (`anon`, the public key; `service_role`, the secret key) may read and write; what the website shows of an item, the latest check and the uptime among it, computed from the checks, a row for each item with a column for each field it can be filtered or sorted by; narrowing, sorting and paging those rows, and counting them, within the time a statement of `anon` has on as many servers and checks as production holds; the servers online and offline per location. Every table has row level security, with a policy for reading and none for anything else, so the public key can change nothing. A check is appended: no role deletes a status, and the history and the uptime are computed from the statuses. A bot that is not approved is in no table and no view `anon` can read.
+**Responsible for:** the schema; the policies and grants on it, which say what each role (`anon`, the public key; `service_role`, the secret key) may read and write; what the website shows of an item, the latest check and the uptime among it, computed from the checks, a row for each item with a column for each field it can be filtered or sorted by; narrowing, sorting and paging those rows, and counting them, by location among others, within the time a statement of `anon` has on as many servers and checks as production holds. Every table has row level security, with a policy for reading and none for anything else, so the public key can change nothing. A check is appended: no role deletes a status, and the history and the uptime are computed from the statuses. A bot that is not approved is in no table and no view `anon` can read.
 
 **Not responsible for:** checking an item (the validators); deciding what is a valid address (`submissions`); approving a bot and removing what has been inactive for 90 days (the maintainer, in the Supabase project); what is shown (`website`).
 
 **Inbound:** PostgREST's API of its tables and views:
 - as `anon`: reading the tables and the views the policies let it. The lists are views, which run with the caller's rights, so the policies hold in them, and which PostgREST's own filters narrow, joined by `and` and `or`; an uptime over a period with no check is null in them:
-  - `v_servers`: `uuid`, `protocol` (`smp`, `xftp`), `host`, `identity`, `country`, `info_page_available`, `status`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`, `complaints_address`
+  - `v_server_summaries`: `server_uuid`, `protocol` (`smp`, `xftp`), `host`, `identity`, `country`, `info_page_available`, `status`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`, `complaints_address`
   - `v_bot_summaries`: `uuid`, `address`, `name`, `description`, `photo`, `is_online`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`
   - `v_relays_summaries`: `uuid`, `url`, `name`, `photo`, `is_online`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`
-  - `v_server_countries`: `country`, `active`, `inactive`, of the servers checked
 - as `service_role`: reading and writing the tables
 
 **Outbound:** none.
