@@ -1,8 +1,8 @@
 // The website's `Outbound`: each function one call of the database's or the functions' network half.
 
 import type {
-    Bot, BotCheck, BotDetails, BotsFilter, BotsSortField, CountryCount, Outbound, Page, PageOf, Relay, RelayCheck,
-    RelaysFilter, RelaysSortField, Result, Server, ServerCheck, ServerQuery, Sort,
+    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, Outbound, Page, PageOf, Relay, RelayCheck,
+    RelayCondition, RelaysSortField, Result, Server, ServerCheck, ServerCondition, ServersSortField, Sort,
 } from '../../../components/website/ports/ports';
 import type { Bots, Relays, Servers } from './database';
 import type { Functions } from './functions';
@@ -15,8 +15,8 @@ export class Website implements Outbound {
         private readonly functions: Functions,
     ) {}
 
-    listServers(query: ServerQuery, page: Page): Promise<Result<PageOf<Server>>> {
-        return this.servers.list(query, page);
+    listServers(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>> {
+        return this.servers.list(groups, sort, page);
     }
 
     serverChecks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>> {
@@ -31,8 +31,8 @@ export class Website implements Outbound {
         return this.servers.countries(page);
     }
 
-    listBots(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>> {
-        return this.bots.list(filter, sort, page);
+    listBots(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>> {
+        return this.bots.list(groups, text, page);
     }
 
     botDetails(botUuid: string): Promise<Result<BotDetails | null>> {
@@ -43,8 +43,8 @@ export class Website implements Outbound {
         return this.bots.checks(botUuids, page);
     }
 
-    listRelays(filter: RelaysFilter, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
-        return this.relays.list(filter, sort, page);
+    listRelays(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
+        return this.relays.list(groups, sort, page);
     }
 
     relayChecks(relayUuids: string[], page: Page): Promise<Result<PageOf<RelayCheck>>> {

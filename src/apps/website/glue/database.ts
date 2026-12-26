@@ -1,12 +1,14 @@
 // The network half of the website's glue to the database: the catalog as the database has it, read through
-// supabase-js with the public key, from the views and tables the policies let `anon` read. Every list is read a page at a time, with `range` and an exact
-// count, so the backend's limit on the rows of one answer never cuts a list short where nobody sees it
-// ; a page past the last one is no error, but no rows and the count.
+// supabase-js with the public key, from the functions, views and tables the policies let `anon` use. Every list is
+// read a page at a time, with `range` and an exact count, so the backend's limit on the rows of one answer never cuts
+// a list short where nobody sees it; a page past the last one is no error, but no rows and the count. What the lists
+// of servers, bots and relays are narrowed by is the body of a POST: an address has no room for the ids of the servers
+// a visitor labelled.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
-    Bot, BotCheck, BotDetails, BotsFilter, BotsSortField, CountryCount, FilterArray, Page, PageOf, Relay,
-    RelayCheck, RelaysFilter, RelaysSortField, Result, Server, ServerCheck, ServerQuery, Sort,
+    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, Page, PageOf, Protocol, Relay, RelayCheck,
+    RelayCondition, RelaysSortField, Result, Server, ServerCheck, ServerCondition, ServersSortField, Sort,
 } from '../../../components/website/ports/ports';
 import { attempt, err, ok, rangeOf } from './result';
 
@@ -18,15 +20,15 @@ type Row = Record<string, unknown>;
 
 /**
  * The page of the rows `select` lets through, `narrow` applied to it, and how many it lets through in all.
- * `narrow` is applied again for the count alone when the page is past the last.
+ * When the page is past the last, the first row is asked for, for its count.
  */
 async function readPage<T>(
-    select: (head: boolean) => Query, narrow: (query: Query) => Query, page: Page, parse: (row: Row) => T,
+    select: () => Query, narrow: (query: Query) => Query, page: Page, parse: (row: Row) => T,
 ): Promise<Result<PageOf<T>>> {
     const [from, to] = rangeOf(page);
-    const { data, count, error } = await narrow(select(false)).range(from, to);
+    const { data, count, error } = await narrow(select()).range(from, to);
     if (error?.code === RANGE_NOT_SATISFIABLE) {
-        const { count: total, error: countError } = await narrow(select(true));
+        const { count: total, error: countError } = await narrow(select()).range(0, 0);
         if (countError) return err(countError.message);
         return ok({ items: [], total: total ?? 0 });
     }
@@ -36,52 +38,11 @@ async function readPage<T>(
 
 const date = (value: unknown): Date | null => value ? new Date(value as string) : null;
 
-const byUuids = (query: Query, uuids: FilterArray | undefined): Query => {
-    if (!uuids) return query;
-    if (uuids.inclusive) return query.in('uuid', uuids.values);
-    for (const uuid of uuids.values) query = query.neq('uuid', uuid);
-    return query;
-};
-
-const atLeast = (query: Query, filter: { uptime7?: number; uptime30?: number; uptime90?: number }): Query => {
-    if (filter.uptime7) query = query.gte('uptime7', filter.uptime7);
-    if (filter.uptime30) query = query.gte('uptime30', filter.uptime30);
-    if (filter.uptime90) query = query.gte('uptime90', filter.uptime90);
-    return query;
-};
-
-/** PostgREST takes a list of ids in the address, which Supabase's gateway refuses past 8KB: 150 ids, of 39 characters each, are well below. */
-const ID_CHUNK = 150;
-const chunks = <T>(all: T[]): T[][] =>
-    Array.from({ length: Math.ceil(all.length / ID_CHUNK) }, (_, i) => all.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK));
+/** Sorted by the field, what has no value in it as less than any. */
+const sorted = <Field extends string>(query: Query, { field, order }: Sort<Field>): Query =>
+    query.order(field, { ascending: order === 'asc', nullsFirst: order === 'asc' });
 
 // ---- Servers
-
-/**
- * A server's summary, with its host and identity spread onto it; `servers` rides up with the host and holds the
- * servers on that host, the server among them. Its latest check is read apart, by `last_server_status_uuid`:
- * that column is no foreign key, so it cannot be embedded.
- */
-const SERVER_SUMMARY = `
-    server_uuid,
-    uptime7,
-    uptime30,
-    uptime90,
-    last_server_status_uuid,
-    ...server_hosts!inner(host, servers(uuid, protocol, created_at, complaints_address)),
-    ...server_identities!inner(identity)
-`;
-
-interface SummaryRow {
-    server_uuid: string;
-    uptime7: number | null;
-    uptime30: number | null;
-    uptime90: number | null;
-    last_server_status_uuid: string | null;
-    host: string;
-    identity: string;
-    servers: { uuid: string; protocol: number; created_at: string; complaints_address: string | null }[] | null;
-}
 
 interface StatusRow {
     uuid: string;
@@ -104,70 +65,39 @@ const parseServerCheck = (row: Row): ServerCheck => {
     };
 };
 
+const parseServer = (row: Row): Server => ({
+    uuid: row.uuid as string,
+    protocol: row.protocol as Protocol,
+    host: row.host as string,
+    identity: row.identity as string,
+    status: row.status as boolean | null,
+    country: (row.country as string | null) ?? '',
+    infoPageAvailable: (row.info_page_available as boolean | null) ?? false,
+    uptime7: row.uptime7 as number | null,
+    uptime30: row.uptime30 as number | null,
+    uptime90: row.uptime90 as number | null,
+    lastCheck: date(row.last_check),
+    createdAt: new Date(row.created_at as string),
+    complaintsAddress: row.complaints_address as string | null,
+});
+
 export class Servers {
     constructor(private readonly client: SupabaseClient) {}
 
-    list(query: ServerQuery, page: Page): Promise<Result<PageOf<Server>>> {
-        return attempt(async () => {
-            const summaries = await readPage(
-                head => this.client.from('v_server_summaries').select(SERVER_SUMMARY, { count: 'exact', head }),
-                q => {
-                    if (query.uuid) q = q.eq('server_uuid', query.uuid);
-                    if (query.host) q = q.ilike('server_hosts.host', `%${query.host}%`);
-                    if (query.identity) q = q.ilike('server_identities.identity', `%${query.identity}%`);
-                    if (query.minUptime7 !== undefined) q = q.gte('uptime7', query.minUptime7);
-                    if (query.minUptime30 !== undefined) q = q.gte('uptime30', query.minUptime30);
-                    if (query.minUptime90 !== undefined) q = q.gte('uptime90', query.minUptime90);
-                    return q.order('server_uuid');
-                },
-                page,
-                row => row as unknown as SummaryRow,
-            );
-            if (!summaries.ok) return summaries;
-
-            const rows = summaries.value.items;
-            const statusUuids = [...new Set(rows.map(row => row.last_server_status_uuid).filter((uuid): uuid is string => !!uuid))];
-            const answers = await Promise.all(chunks(statusUuids).map(chunk => this.client
-                .from('server_statuses')
-                .select('uuid, server_uuid, status, country, info_page_available, created_at')
-                .in('uuid', chunk)
-                .range(0, chunk.length - 1)));
-            const latest = new Map<string, StatusRow>();
-            for (const { data, error } of answers) {
-                if (error) return err(error.message);
-                for (const status of data as StatusRow[]) latest.set(status.uuid, status);
-            }
-
-            return ok({
-                total: summaries.value.total,
-                items: rows.map(row => {
-                    const status = row.last_server_status_uuid ? latest.get(row.last_server_status_uuid) : undefined;
-                    const self = row.servers?.find(s => s.uuid === row.server_uuid);
-                    return {
-                        uuid: row.server_uuid,
-                        protocol: self?.protocol === 2 ? 'xftp' : 'smp',
-                        host: row.host,
-                        identity: row.identity,
-                        status: status ? status.status : null,
-                        country: status?.country ?? '',
-                        infoPageAvailable: status?.info_page_available ?? false,
-                        uptime7: row.uptime7,
-                        uptime30: row.uptime30,
-                        uptime90: row.uptime90,
-                        lastCheck: date(status?.created_at),
-                        createdAt: self?.created_at ? new Date(self.created_at) : new Date(0),
-                        complaintsAddress: self?.complaints_address ?? null,
-                    };
-                }),
-            });
-        });
+    list(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>> {
+        return attempt(() => readPage(
+            () => this.client.rpc('find_servers', { groups }, { count: 'exact' }),
+            q => sorted(q, sort).order('uuid'),
+            page,
+            parseServer,
+        ));
     }
 
     checks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>> {
         return attempt(async () => {
             if (serverUuids.length === 0) return ok({ items: [], total: 0 });
             return readPage(
-                head => this.client.from('server_statuses').select('*', { count: 'exact', head }),
+                () => this.client.from('server_statuses').select('*', { count: 'exact' }),
                 q => q.in('server_uuid', serverUuids).order('created_at', { ascending: true }).order('uuid'),
                 page,
                 parseServerCheck,
@@ -195,38 +125,13 @@ export class Servers {
         });
     }
 
-    /**
-     * Counted here from every server's latest check, read a page of servers at a time: the latest check is the
-     * one embedded by `created_at` descending, limited to one, a single request for a page.
-     */
     countries(page: Page): Promise<Result<PageOf<CountryCount>>> {
-        return attempt(async () => {
-            const byCountry = new Map<string, CountryCount>();
-            const read = { size: 1000, number: 1 };
-            for (;;) {
-                const servers = await readPage(
-                    head => this.client.from('servers').select('uuid, server_statuses(status, country)', { count: 'exact', head }),
-                    q => q
-                        .order('created_at', { referencedTable: 'server_statuses', ascending: false })
-                        .limit(1, { referencedTable: 'server_statuses' })
-                        .order('uuid'),
-                    read,
-                    row => (row.server_statuses as { status: unknown; country: unknown }[] | null)?.[0],
-                );
-                if (!servers.ok) return servers;
-                for (const latest of servers.value.items) {
-                    if (!latest || typeof latest.status !== 'boolean' || typeof latest.country !== 'string') continue;
-                    const count = byCountry.get(latest.country) ?? { country: latest.country, active: 0, inactive: 0 };
-                    count[latest.status ? 'active' : 'inactive'] += 1;
-                    byCountry.set(latest.country, count);
-                }
-                if (read.size * read.number >= servers.value.total) break;
-                read.number += 1;
-            }
-            const all = [...byCountry.values()].sort((a, b) => a.country < b.country ? -1 : a.country > b.country ? 1 : 0);
-            const [from, to] = rangeOf(page);
-            return ok({ items: all.slice(from, to + 1), total: all.length });
-        });
+        return attempt(() => readPage(
+            () => this.client.from('v_server_countries').select('country, active, inactive', { count: 'exact' }),
+            q => q.order('country'),
+            page,
+            row => ({ country: row.country as string, active: row.active as number, inactive: row.inactive as number }),
+        ));
     }
 }
 
@@ -238,36 +143,21 @@ const parseBot = (row: Row): Bot => ({
     name: row.name as string,
     description: (row.description as string | null) ?? null,
     photo: (row.photo as string | null) ?? null,
-    status: (row.is_online as boolean | null) ?? null,
-    uptime7: row.uptime7 as number,
-    uptime30: row.uptime30 as number,
-    uptime90: row.uptime90 as number,
+    status: row.is_online as boolean | null,
+    uptime7: row.uptime7 as number | null,
+    uptime30: row.uptime30 as number | null,
+    uptime90: row.uptime90 as number | null,
     lastCheck: date(row.last_check),
     createdAt: new Date(row.created_at as string),
 });
 
-const BOTS_SORT_COLUMN: Record<BotsSortField, string> = {
-    is_online: 'is_online',
-    address: 'address',
-    uptime7: 'uptime7',
-    uptime30: 'uptime30',
-    uptime90: 'uptime90',
-    lastCheck: 'last_check',
-};
-
 export class Bots {
     constructor(private readonly client: SupabaseClient) {}
 
-    list(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>> {
+    list(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>> {
         return attempt(() => readPage(
-            head => this.client.from('v_bot_summaries').select('*', { count: 'exact', head }),
-            q => {
-                if (filter.status !== undefined) q = q.eq('is_online', filter.status);
-                q = byUuids(q, filter.uuids);
-                if (filter.text) q = q.or(`name.ilike.%${filter.text}%,description.ilike.%${filter.text}%`);
-                q = atLeast(q, filter);
-                return q.order(BOTS_SORT_COLUMN[sort.field], { ascending: sort.order === 'asc' }).order('name').order('uuid');
-            },
+            () => this.client.rpc('find_bots', { groups, text }, { count: 'exact' }),
+            q => sorted(q, { field: 'last_check', order: 'desc' }).order('name').order('uuid'),
             page,
             parseBot,
         ));
@@ -307,7 +197,7 @@ export class Bots {
         return attempt(async () => {
             if (botUuids.length === 0) return ok({ items: [], total: 0 });
             return readPage(
-                head => this.client.from('bot_statuses').select('*', { count: 'exact', head }),
+                () => this.client.from('bot_statuses').select('*', { count: 'exact' }),
                 q => q.in('bot_uuid', botUuids).order('created_at', { ascending: true }).order('uuid'),
                 page,
                 row => ({
@@ -328,10 +218,10 @@ const parseRelay = (row: Row): Relay => ({
     url: row.url as string,
     name: row.name as string,
     photo: (row.photo as string | null) ?? null,
-    status: (row.is_online as boolean | null) ?? null,
-    uptime7: row.uptime7 as number,
-    uptime30: row.uptime30 as number,
-    uptime90: row.uptime90 as number,
+    status: row.is_online as boolean | null,
+    uptime7: row.uptime7 as number | null,
+    uptime30: row.uptime30 as number | null,
+    uptime90: row.uptime90 as number | null,
     lastCheck: date(row.last_check),
     createdAt: new Date(row.created_at as string),
 });
@@ -339,17 +229,10 @@ const parseRelay = (row: Row): Relay => ({
 export class Relays {
     constructor(private readonly client: SupabaseClient) {}
 
-    list(filter: RelaysFilter, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
+    list(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
         return attempt(() => readPage(
-            head => this.client.from('v_relays_summaries').select('*', { count: 'exact', head }),
-            q => {
-                if (filter.status !== undefined) q = q.eq('is_online', filter.status);
-                q = byUuids(q, filter.uuids);
-                if (filter.url) q = q.ilike('url', `%${filter.url}%`);
-                if (filter.name) q = q.ilike('name', `%${filter.name}%`);
-                q = atLeast(q, filter);
-                return q.order(sort.field, { ascending: sort.order === 'asc' }).order('uuid');
-            },
+            () => this.client.rpc('find_relays', { groups }, { count: 'exact' }),
+            q => sorted(q, sort).order('uuid'),
             page,
             parseRelay,
         ));
@@ -359,7 +242,7 @@ export class Relays {
         return attempt(async () => {
             if (relayUuids.length === 0) return ok({ items: [], total: 0 });
             return readPage(
-                head => this.client.from('relay_statuses').select('*', { count: 'exact', head }),
+                () => this.client.from('relay_statuses').select('*', { count: 'exact' }),
                 q => q.in('relay_uuid', relayUuids).order('created_at', { ascending: true }).order('uuid'),
                 page,
                 row => ({
