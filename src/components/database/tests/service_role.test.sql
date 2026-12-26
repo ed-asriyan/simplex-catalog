@@ -2,7 +2,7 @@
 -- read the lists, insert statuses, replace profiles, commands and greetings, insert servers,
 -- identities, hosts, bots and relays; it reads bots whether approved or not.
 begin;
-select plan(30);
+select plan(32);
 
 -- fixtures: a server, an unapproved bot with a profile, a relay with a profile
 insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000005', 'service-role.test');
@@ -36,11 +36,13 @@ select is((select approved from bots where uuid = 'b1000000-0000-0000-0000-00000
 select lives_ok($$ insert into relays (uuid, url) values ('c1000000-0000-0000-0000-000000000006', 'new-relay') $$, 'service_role inserts a relay');
 
 -- inserts: statuses
-select lives_ok($$ insert into server_statuses (server_uuid, status, country, info_page_available) values ('a3000000-0000-0000-0000-000000000005', true, 'DE', true) $$, 'service_role inserts a server status');
+select lives_ok($$ insert into server_statuses (server_uuid, status) values ('a3000000-0000-0000-0000-000000000005', true) $$, 'service_role inserts a server status');
 select lives_ok($$ insert into bot_statuses (bot_uuid, is_online) values ('b1000000-0000-0000-0000-000000000007', false) $$, 'service_role inserts a bot status');
 select lives_ok($$ insert into relay_statuses (relay_uuid, is_online) values ('c1000000-0000-0000-0000-000000000005', true) $$, 'service_role inserts a relay status');
 
--- replaces: a server's address for complaints
+-- replaces: what a check found of a host; a server's address for complaints
+select lives_ok($$ update server_hosts set country = 'DE', info_page_available = true where host = 'service-role.test' $$, 'service_role replaces the location and the info page of a host');
+select results_eq($$ select country, info_page_available from server_hosts where host = 'service-role.test' $$, $$ values ('DE', true) $$, 'they are the new ones (US-B49, US-B50)');
 select lives_ok($$ update servers set complaints_address = 'https://smp.example.com/a#new' where uuid = 'a3000000-0000-0000-0000-000000000005' $$, 'service_role replaces a server''s address for complaints');
 select is((select complaints_address from servers where uuid = 'a3000000-0000-0000-0000-000000000005'), 'https://smp.example.com/a#new', 'the address is the new one (US-B56)');
 

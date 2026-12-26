@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Router, type RouteConfig } from "@mateothegreat/svelte5-router";
     import List from './list.svelte';
-    import ServerPage from './server-page/index.svelte';
+    import ServerPage from './server-page.svelte';
 
     const routes: RouteConfig[] = [
         {

@@ -1,0 +1,44 @@
+<script lang="ts">
+    // A server's complaints address (US-B40, US-B56), a SimpleX address the catalog's check read: a link that
+    // opens in a new tab (US-B55), but only for the schemes `https` and `simplex`, so that what the database
+    // holds can never make the page run a `javascript:` URL; anything else is shown as text.
+
+    interface Props {
+        address: string | null;
+    }
+
+    let { address }: Props = $props();
+
+    const LINK_SCHEMES = ['https:', 'simplex:'];
+
+    type Shown =
+        | { kind: 'none' }
+        | { kind: 'url'; href: string; text: string }
+        | { kind: 'text'; text: string };
+
+    const show = function (address: string | null): Shown {
+        const text = address ?? '';
+        if (text.trim() === '') {
+            return { kind: 'none' };
+        }
+        try {
+            const url = new URL(text);
+            if (LINK_SCHEMES.includes(url.protocol)) {
+                return { kind: 'url', href: text, text };
+            }
+        } catch {
+            // not a URL: shown as text
+        }
+        return { kind: 'text', text };
+    };
+
+    let shown = $derived(show(address));
+</script>
+
+{#if shown.kind === 'none'}
+    <span class="text-muted-foreground">Not specified</span>
+{:else if shown.kind === 'url'}
+    <a class="block truncate underline underline-offset-4" href={shown.href} target="_blank" rel="noopener noreferrer" title={shown.text}>{shown.text}</a>
+{:else}
+    <span class="block truncate" title={shown.text}>{shown.text}</span>
+{/if}

@@ -18,8 +18,8 @@ insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000002', 'anon-writes-identity');
 insert into servers (uuid, protocol, host_uuid, identity_uuid)
   values ('a3000000-0000-0000-0000-000000000002', 1, 'a1000000-0000-0000-0000-000000000002', 'a2000000-0000-0000-0000-000000000002');
-insert into server_statuses (uuid, server_uuid, status, country, info_page_available)
-  values ('a4000000-0000-0000-0000-000000000002', 'a3000000-0000-0000-0000-000000000002', true, 'DE', false);
+insert into server_statuses (uuid, server_uuid, status)
+  values ('a4000000-0000-0000-0000-000000000002', 'a3000000-0000-0000-0000-000000000002', true);
 insert into bots (uuid, address, approved) values ('b1000000-0000-0000-0000-000000000002', 'anon-writes-bot', true);
 insert into bot_profiles (uuid, bot_uuid, name) values ('b2000000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000002', 'Writes bot');
 insert into bot_commands (uuid, bot_profile_uuid, keyword, label) values ('b3000000-0000-0000-0000-000000000002', 'b2000000-0000-0000-0000-000000000002', '/x', 'X');
@@ -40,7 +40,7 @@ set local role anon;
 select is(public.rows_changed_by($$ insert into server_hosts (host) values ('x.test') $$), 0, 'anon inserts no server_hosts');
 select is(public.rows_changed_by($$ insert into server_identities (identity) values ('x') $$), 0, 'anon inserts no server_identities');
 select is(public.rows_changed_by($$ insert into servers (protocol, host_uuid, identity_uuid) values (1, 'a1000000-0000-0000-0000-000000000002', 'a2000000-0000-0000-0000-000000000002') $$), 0, 'anon inserts no servers');
-select is(public.rows_changed_by($$ insert into server_statuses (server_uuid, status, country, info_page_available) values ('a3000000-0000-0000-0000-000000000002', true, 'DE', false) $$), 0, 'anon inserts no server_statuses');
+select is(public.rows_changed_by($$ insert into server_statuses (server_uuid, status) values ('a3000000-0000-0000-0000-000000000002', true) $$), 0, 'anon inserts no server_statuses');
 select is(public.rows_changed_by($$ insert into bots (address, approved) values ('x', true) $$), 0, 'anon inserts no bots');
 select is(public.rows_changed_by($$ insert into bot_profiles (bot_uuid, name) values ('b1000000-0000-0000-0000-000000000002', 'x') $$), 0, 'anon inserts no bot_profiles');
 select is(public.rows_changed_by($$ insert into bot_commands (bot_profile_uuid, keyword, label) values ('b2000000-0000-0000-0000-000000000002', '/y', 'Y') $$), 0, 'anon inserts no bot_commands');

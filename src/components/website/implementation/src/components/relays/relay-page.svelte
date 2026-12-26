@@ -1,116 +1,60 @@
 <script lang="ts">
+    import Copy from '@lucide/svelte/icons/copy';
     import type { Relay, RelayCheck } from '@/ports';
-    import { useWebsite } from '@/store/website';
+    import { Button } from '@/components/ui/button';
     import { readAll, valueOf } from '@/store/result';
-    import { convertUTCDateToLocalDate } from '@/utils';
-    import moment from 'moment';
-    import CopyLink from '@/components/copy-link.svelte';
-    import TimelinePlot, { type Color, type Item } from '@/components/timeline-plot.svelte';
-    import QRCode from '@castlenine/svelte-qrcode';
-    import StatusBadge from '@/components/status-badge.svelte';
+    import { useWebsite } from '@/store/website';
+    import { idInAddress } from '@/utils';
+    import Ago from '../shared/ago.svelte';
+    import { copyAddress } from '../shared/copy';
+    import Detail, { FACT } from '../shared/detail.svelte';
+    import Face from '../shared/face.svelte';
+    import Failed from '../shared/failed.svelte';
+    import History from '../shared/history.svelte';
+    import Loading from '../shared/loading.svelte';
+    import Missing from '../shared/missing.svelte';
+    import Status from '../shared/status.svelte';
+    import Tile from '../shared/tile.svelte';
 
-    interface Props {
-        route: any;
-    }
-
-    let { route }: Props = $props();
-    let { uuid } = $derived(route.result.path.params || {});
+    let { route } = $props();
     const { ports } = useWebsite();
+    let uuid = $derived.by(() => {
+        void route;
+        return idInAddress();
+    });
 
-    let relay: Relay | null = $state(null);
-    let relayStatuses: RelayCheck[] = $state([]);
-
-    let loadingPromise: Promise<any> = $derived(
-        uuid ? Promise.all([
+    let times = $state(0);
+    const read = async (uuid: string): Promise<{ relay: Relay; checks: RelayCheck[] } | null> => {
+        const [relay, checks] = await Promise.all([
             ports.relays.relay(uuid).then(valueOf),
             readAll(page => ports.relays.checks([uuid], page)).then(valueOf),
-        ]).then(([found, checks]) => {
-            relay = found;
-            relayStatuses = checks;
-        }) : Promise.resolve()
-    );
-
-    let timelineItems: Item[] = $derived(
-        relayStatuses.map(status => ({
-            timestamp: status.createdAt,
-            series: {
-                "Is Online": {
-                    color: (status.status ? 'green' : 'red') as Color,
-                    context: status.status ? "Online" : "Offline",
-                },
-            }
-        }) as Item)
-    );
+        ]);
+        return relay && { relay, checks };
+    };
+    let reading = $derived.by(() => {
+        void times;
+        return uuid === null ? Promise.resolve(null) : read(uuid);
+    });
 </script>
 
-<div class="uk-section uk-section-muted">
-    <div class="uk-container">
-        {#await loadingPromise}
-            <div class="uk-text-center uk-margin-large-top">
-                <span data-uk-spinner="ratio: 3"></span>
-            </div>
-        {:then _}
-            {#if relay}
-                <div class="uk-card uk-card-default uk-card-body">
-                    <div class="uk-grid-small uk-flex-middle" data-uk-grid>
-                        <div class="uk-width-auto">
-                            {#if relay.photo}
-                                <img class="uk-border-circle" width="80" height="80" src={relay.photo} alt={relay.name}>
-                            {:else}
-                                <div class="uk-border-circle uk-background-muted uk-flex uk-flex-center uk-flex-middle" style="width: 80px; height: 80px; font-size: 40px;">
-                                    📡
-                                </div>
-                            {/if}
-                        </div>
-                        <div class="uk-width-expand">
-                            <h3 class="uk-card-title uk-margin-remove-bottom uk-text-bold">
-                                {relay.name}
-                                &nbsp;
-                                <StatusBadge status={relay.status} />
-                            </h3>
-                            <div class="uk-text-meta uk-margin-remove-top">
-                                {#if relay.lastCheck}
-                                    <div uk-tooltip={convertUTCDateToLocalDate(relay.lastCheck).toLocaleString()}>
-                                        Last check: {moment(convertUTCDateToLocalDate(relay.lastCheck)).fromNow()}
-                                    </div>
-                                {/if}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="uk-margin-top" data-uk-grid>
-                        <div class="uk-width-1-3@l uk-text-center">
-                            {#if relay.url}
-                                <QRCode data={relay.url} />
-                            {/if}
-                            <div class="uk-margin-small-top">
-                                <CopyLink url={relay.url} maxLength={28} truncateDirection="end" />
-                            </div>
-                        </div>
-                        <div class="uk-width-2-3@l">
-                            <h4>Availability History</h4>
-                            {#if timelineItems && timelineItems.length > 0}
-                                <TimelinePlot items={timelineItems} />
-                            {:else}
-                                <p class="uk-text-muted uk-text-small">No availability data yet.</p>
-                            {/if}
-                        </div>
-                    </div>
-                    <p class="uk-text-small uk-text-muted">
-                        <span uk-tooltip={convertUTCDateToLocalDate(relay.createdAt).toLocaleString()}>
-                            Added to the catalog {moment(convertUTCDateToLocalDate(relay.createdAt)).fromNow()}
-                        </span>
-                    </p>
-                </div>
-            {:else}
-                <div class="uk-alert-warning" data-uk-alert>
-                    <p>Relay not found.</p>
-                </div>
-            {/if}
-        {:catch error}
-            <div class="uk-alert-danger" data-uk-alert>
-                <p>{error}</p>
-            </div>
-        {/await}
-    </div>
-</div>
+{#await reading}
+    <Loading />
+{:then found}
+    {#if !found}
+        <Missing kind="relay" />
+    {:else}
+        {@const { relay, checks } = found}
+        <Detail list="Relays" of={relay} title={relay.name || '—'} address={relay.url ?? ''}>
+            {#snippet face()}<Face kind="relay" photo={relay.photo} size={56} />{/snippet}
+            {#snippet line()}<Status status={relay.status} />{#if relay.lastCheck}<span class="text-muted-foreground">Checked <Ago date={relay.lastCheck} /></span>{/if}{/snippet}
+            {#snippet actions()}<Button size="lg" class="max-md:h-11" onclick={() => copyAddress(ports.copying, relay.url ?? '')}><Copy />Copy address</Button>{/snippet}
+            {#snippet facts()}
+                <div class={FACT}><dt>Address</dt><dd class="wrap-anywhere">{relay.url}</dd></div>
+                <div class={FACT}><dt>Added</dt><dd><Ago date={relay.createdAt} /></dd></div>
+            {/snippet}
+        </Detail>
+        <History {checks} />
+    {/if}
+{:catch error}
+    <Tile><Failed what="The relay" error={error.message} again={() => times++} /></Tile>
+{/await}

@@ -2,20 +2,26 @@
 // page, adding a server, and what the catalog's check of them shows.
 //
 // The tests share one catalog set up once (beforeAll): servers added on the
-// website, then checked by the servers validator, and one added after it, which
-// stays unchecked. What a test changes — labels, filters — is its own browser's.
+// website, then checked by the servers validator, and some added after it, which
+// stay unchecked. What a test changes — labels, filters — is its own browser's.
+//
+// What a run makes red, grey or green is on the approved screenshots.
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   informingServer, downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
 } from '../harness/hosts';
 import { serverAdded } from '../harness/maintainer';
-import { add, allowClipboard, answering, clipboard, DATE_TIME, looks, open, opensTab, qrText, stubMap, stubOtherWebsites, typeInto, WEBSITE, type Masked } from '../harness/site';
+import {
+  add, addDialog, allowClipboard, bars, cell, changes, chooseField, clipboard, condition, DATE_TIME, expectConditions, fact, filterBy, filterInAddress, filters,
+  found, heldTo, lightness, lookAlike, looks, messages, open, opensTab, picker, qrText, rows, seen, stubMap, values as valuesOf, WEBSITE, type Condition, type Masked,
+} from '../harness/site';
 import { COMPLAINTS, serverGoesOffline } from '../harness/stack';
 import { once } from '../harness/fixture';
 import { validate } from '../harness/validators';
 
-const ADD = 'Add server anonymously';
+const ADDED = 'The server is added to the database. If the server is available, it will soon appear in the table for everyone.';
 
 /** A certificate fingerprint: 32 bytes in base64url. */
 const fingerprint = () => randomBytes(32).toString('base64url');
@@ -33,8 +39,17 @@ interface Catalog {
   i2p: Address;
   ygg: Address;
   unchecked: Address; // on a name nobody has: never checked
+  long: Address; // the same, on a name of more than 30 characters
 }
 let catalog: Catalog;
+
+/**
+ * A server the database starts with, whose latest check found its info page: the stack has no HTTPS server whose
+ * certificate the validator trusts, so every server the tests add is checked to have none.
+ */
+const INFORMING = { host: 'smp1.asriyan.me', identity: '64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E' };
+/** One it starts with, online from 30 days ago until 4 days ago, and offline since. */
+const LAPSED = 'xftp.example.com';
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(900_000);
@@ -44,15 +59,14 @@ test.beforeAll(async ({ browser }) => {
       const page = await browser.newPage();
       const c: Catalog = {
         online: smpServer('DE'), sibling: smpServer('DE'), xftp: xftpServer('DE'), xftpJp: xftpServer('JP'), stranger: strangerServer('JP'), jp: smpServer('JP'), br: smpServer('BR'),
-        down: downServer(), tor: onionServer(), i2p: i2pServer(), ygg: yggServer(), unchecked: unknownServer(),
+        down: downServer(), tor: onionServer(), i2p: i2pServer(), ygg: yggServer(), unchecked: unknownServer(), long: unknownServer('a-server-with-quite-a-long-name'),
       };
-      await open(page, '/#/servers?filterStatus=');
+      await open(page, '/#/servers?filter=none');
       for (const a of [c.online, c.sibling, c.xftp, c.xftpJp, c.stranger, c.jp, c.br, c.down, c.tor, c.i2p, c.ygg]) {
-        const { told } = await add(page, ADD, a.uri);
-        expect(told).toContain('The server is added to the database.');
+        expect(await add(page, 'server', a.uri)).toBe(ADDED);
       }
       await validate('servers');
-      await add(page, ADD, c.unchecked.uri);
+      for (const a of [c.unchecked, c.long]) expect(await add(page, 'server', a.uri)).toBe(ADDED);
       await page.close();
       return { value: c, save: c };
     },
@@ -62,250 +76,275 @@ test.beforeAll(async ({ browser }) => {
 
 // ---- helpers: the page as a person reads it
 
-/** The servers page with filters in its address, so it shows what the test is about. */
-async function servers(page: Page, query = '') {
+/** The servers of the stack, whatever their status. */
+const OURS = 'filter=host:contains:e2e.test';
+
+/** The servers page with filters in its address, so it shows what the test is about; with no condition, all of them. */
+async function servers(page: Page, query = 'filter=none') {
   await open(page, `/#/servers?${query}`);
-  await expect(page.getByRole('heading', { name: '🌐 Servers Catalog' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Servers', exact: true })).toBeVisible();
+  await expect(found(page)).toBeVisible();
 }
 
-// The row with the host as the whole text of an element (with its port, if it has one, and an IPv6 address in brackets), not a part of another name:
-// `complaints01.e2e.test` is not `no-complaints01.e2e.test`.
-const row = (page: Page, host: string) =>
-  page.getByRole('row').filter({ has: page.getByText(new RegExp(`^…?\\[?${host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?(:\\d+)?$`)) });
-const cell = (r: Locator, column: Column) => r.getByRole('cell').nth(COLUMNS.indexOf(column));
-const COLUMNS = ['', 'Labels', 'Type', 'URI', 'Location', 'Info page', 'Status', 'Uptime', 'Last Check', 'Added at', 'Details'] as const;
-type Column = (typeof COLUMNS)[number];
-
-/** The filter select with the option `has`. */
-const select = (page: Page, has: string) => page.locator('select').filter({ hasText: has });
+/** How a list shows a host: its last 30 characters when it is longer, with its port, if it has one, and an IPv6 address in brackets. */
+const shown = (host: string) =>
+  new RegExp(`^${host.length > 30 ? '…' : ''}\\[?${host.slice(-30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]?(:\\d+)?$`);
+const row = (page: Page, host: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name: shown(host) }) });
+/** The card of a server, where the table is a list of them. */
+const card = (page: Page, host: string) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link', { name: shown(host) }) });
 
 /** The hosts of the rows of the table, in the order shown. */
 async function hosts(page: Page): Promise<string[]> {
-  const rows = page.getByRole('row').filter({ has: page.getByRole('cell') });
-  await expect(rows.first()).toBeVisible();
-  const cells = await rows.evaluateAll((els) =>
-    els.filter((e) => e.querySelectorAll('td').length === 11).map((e) => (e.querySelectorAll('td')[3] as HTMLElement).innerText),
-  );
-  return cells.map((t) => t.trim().replace(/^…/, '').replace(/\s*Copied to clipboard$/, ''));
+  await expect(rows(page).first()).toBeVisible();
+  // The other link of a row, to the info page, is an icon.
+  return (await rows(page).getByRole('link').allInnerTexts()).map((text) => text.trim()).filter(Boolean);
 }
-
-/** The types of the rows of the table, in the order shown. */
-async function types(page: Page): Promise<string[]> {
-  const rows = page.getByRole('row').filter({ has: page.getByRole('cell') });
-  await expect(rows.first()).toBeVisible();
-  return rows.evaluateAll((els) => els.filter((e) => e.querySelectorAll('td').length === 11).map((e) => (e.querySelectorAll('td')[2] as HTMLElement).innerText.trim()));
-}
+/** What the rows of the table show in the column `column`, in the order shown. */
+const values = (page: Page, column: string) => valuesOf(rows(page), column);
 
 /** What the table shows once nothing is loading and `host` is (or is not) in it. */
 const shows = (page: Page, host: string) => expect(row(page, host)).toHaveCount(1);
 const hides = (page: Page, host: string) => expect(row(page, host)).toHaveCount(0);
 
+/** Ticks the check boxes of the rows of these servers, or unticks them. */
+async function tick(page: Page, servers: Address[], on = true) {
+  for (const { host } of servers) await row(page, host).getByRole('checkbox', { name: `Select ${host}` }).setChecked(on);
+}
+
+/** Sets a label on the row of a server, or clears it. */
+async function label(page: Page, { host }: Address, name: 'Mark as added' | 'Mark as ignored' | 'Added' | 'Ignored') {
+  await row(page, host).hover();
+  await row(page, host).getByRole('button', { name, exact: true }).click();
+}
+const labelled = (page: Page, { host }: Address, name: string) => expect(row(page, host).getByRole('button', { name, exact: true })).toHaveCount(1);
+
 /**
  * The servers page as its screenshots take it: the stack's servers alone, by host, whatever else the address asks
  * for. By the time of the latest check the order is that in which the validator checked them, which no run repeats,
- * and the seed's uptimes move with the hour.
+ * and the other servers' uptimes move with the hour.
  */
-async function screenshotted(page: Page, query = '') {
-  await servers(page, `filterHost=e2e.test&sortField=host&sortOrder=asc${query ? `&${query}` : ''}`);
-  await expect(page.getByRole('columnheader', { name: /^URI ▲$/ })).toBeVisible();
+async function screenshotted(page: Page, filter = 'host:contains:e2e.test') {
+  await servers(page, `filter=${filter}&sortField=host&sortOrder=asc`);
+  await expect(rows(page).first()).toBeVisible();
 }
 
 /**
- * What a run makes anew in the servers' table, which a screenshot masks: the times, and the stack's identities where
- * the table shows them.
+ * What a run makes anew on the servers page, which a screenshot masks, under a dialog too: the counts, and in the
+ * table the times, and the marks, made from the stack's identities.
  */
-async function tableMasked(page: Page): Promise<Masked[]> {
-  const table = page.locator('table');
-  await expect(table.getByText(/ ago$/).first()).toBeVisible();
-  return [[table.locator('code'), '0'], [table.getByText(/ ago$/), '10em']];
-}
+const tableMasked = (page: Page): Masked[] => {
+  const beneath = { includeHidden: true };
+  return [
+    [page.getByRole('button', { name: /^\d+ (online|on Tor|countries)$/, ...beneath }), '6em'],
+    [page.getByRole('cell', beneath).filter({ has: page.getByRole('checkbox', beneath) }).locator('svg'), '0'],
+    [page.getByRole('main', beneath).getByRole('time', beneath), '10em'],
+  ];
+};
+/** The servers page with an empty table, for the screenshot of a layer that would be over what a run makes anew. */
+const NOTHING = 'filter=host:contains:nothing-has-this';
 
-/** The row of the server's page that holds its address for complaints. */
-const complaintsRow = (page: Page) => page.getByRole('row', { name: /^Complaints address/ });
-
-async function openServerPage(page: Page, a: Address) {
-  await servers(page, `filterHost=${encodeURIComponent(a.host)}`);
-  await row(page, a.host).getByRole('button', { name: 'Details' }).click();
-  await expect(page).toHaveURL(new RegExp(`${WEBSITE}/#/servers/[0-9a-f-]{36}`));
+async function openServerPage(page: Page, { host }: { host: string }) {
+  await servers(page, `filter=host:contains:${host}`);
+  await row(page, host).getByRole('link', { name: shown(host) }).click();
+  await expect(page).toHaveURL(new RegExp(`^${WEBSITE}/#/servers/[0-9a-f-]{36}$`));
+  await expect(page.getByRole('heading', { level: 1, name: shown(host) })).toBeVisible();
 }
+const main = (page: Page) => page.getByRole('main');
+const qr = (page: Page) => page.getByRole('img', { name: 'QR code of the address' });
 
 // ---- The page
 
 // US-B1
-test('the servers page: the text, the counts, the add button, the filters and the table', async ({ page }) => {
+test('the servers page: the text, the counts, the add button, the filters and the table', async ({ page, context }) => {
+  await stubMap(context);
   await servers(page);
-  await expect(page.getByText('Discover and share community-run')).toContainText('SMP and XFTP servers.');
+  await expect(main(page)).toContainText('Community-run SMP and XFTP servers. Anyone can add one anonymously, and each is checked every 12 hours.');
   await expect(page.getByRole('link', { name: 'SMP', exact: true })).toHaveAttribute('href', 'https://simplex.chat/docs/server.html#overview');
   await expect(page.getByRole('link', { name: 'XFTP', exact: true })).toHaveAttribute('href', 'https://simplex.chat/docs/xftp-server.html#overview');
-  await expect(page.getByText('Here anyone can anonymously add servers to the public list. The availability of each server is checked periodically.')).toBeVisible();
-  const countsLine = page.getByText(/^Active servers: \d+\s*·\s*TOR servers: \d+\s*·\s*Total countries: \d+$/);
-  await expect(countsLine).toBeVisible();
-  // Online at their latest check, in a country: the five of the catalog, in three countries, and the seed's.
-  const counts = (await countsLine.innerText()).match(/\d+/g)!.map(Number);
-  expect(counts[0]).toBeGreaterThanOrEqual(5);
-  expect(counts[1]).toBe(0);
-  expect(counts[2]).toBeGreaterThanOrEqual(3);
-  await expect(page.getByRole('button', { name: ADD })).toBeVisible();
+  // Online at their latest check, in a country: the seven of the catalog, in three countries, and those the database starts with.
+  const count = async (name: RegExp) => parseInt(await page.getByRole('button', { name }).innerText(), 10);
+  await expect(page.getByRole('button', { name: /^\d+ online$/ })).toBeVisible();
+  expect(await count(/^\d+ online$/)).toBeGreaterThanOrEqual(7);
+  // The stack has no Tor network: a server on it is found there, and offline.
+  expect(await count(/^\d+ on Tor$/)).toBe(0);
+  expect(await count(/^\d+ countries$/)).toBeGreaterThanOrEqual(3);
+  await expect(page.getByRole('button', { name: 'Add server', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'How to deploy your own server?' })).toHaveAttribute('href', '/#/faq');
-  await expect(page.locator('svg[viewBox="0 0 960 600"]')).toBeVisible();
-  for (const placeholder of ['Filter by host', 'Filter by identity']) await expect(page.getByPlaceholder(placeholder)).toBeVisible();
-  for (const [placeholder, name] of [['e.g. 90', 'Min uptime 7d (%)'], ['e.g. 80', 'Min uptime 30d (%)'], ['e.g. 70', 'Min uptime 90d (%)']]) {
-    await expect(page.getByPlaceholder(placeholder)).toBeVisible();
-    await expect(page.getByText(name, { exact: true })).toBeVisible();
-  }
-  await expect(page.getByTitle('Refresh')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Import labels' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export labels' })).toBeVisible();
-  await expect(select(page, 'Page size: 50')).toHaveValue('50');
-  await expect(page.getByRole('button', { name: 'Bulk mode (0)' })).toBeDisabled();
-  for (const name of ['Labels', 'Type', 'URI', 'Location', 'Info page', 'Status', 'Last Check', 'Added at', 'Details']) {
-    await expect(page.getByRole('columnheader', { name: new RegExp(`^${name}`) })).toBeVisible();
-  }
-  await expect(page.getByRole('columnheader', { name: /^Last Check ▼$/ })).toBeVisible();
-  await expect(page.getByText(/^Total servers matching filters: \d+$/)).toBeVisible();
+  await expect(map(page)).toBeVisible();
+  await expect(filters(page)).toBeVisible();
+  await expect(found(page)).toHaveText(/^\d+ servers$/);
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Columns' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Checked', exact: true })).toHaveAttribute('aria-sort', 'descending');
+  await expect(pageSize(page)).toHaveText('50 per page');
+  await expect(page.getByText(/^Page 1 of \d+$/)).toBeVisible();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Import labels', 'Export labels']);
   await screenshotted(page);
-  await looks(page, 'servers', await tableMasked(page));
+  await looks(page, 'servers', tableMasked(page));
 });
 
-// The world map: the stack's own, with Germany, Japan and Brazil (the website loads it from a CDN).
-const COUNTRY = { DE: 0, JP: 1, BR: 2 };
-const country = (page: Page, code: keyof typeof COUNTRY) => page.locator('svg[viewBox="0 0 960 600"] path.country').nth(COUNTRY[code]);
-/** The darkness of a country on the map: the opacity its colour has. */
-const opacity = async (c: Locator) => parseInt(((await c.getAttribute('fill')) ?? '').slice(7, 9) || '00', 16);
+const map = (page: Page) => page.getByRole('group', { name: 'Servers online by country' });
+const country = (page: Page, name: string) => map(page).getByRole('button', { name: new RegExp(`^${name}, \\d+ servers?$`) });
+const pageSize = (page: Page) => page.getByRole('combobox', { name: 'Page size' });
 
+// The world map: the stack's own, with Germany, Japan, Brazil and the Netherlands (the website loads it from a CDN).
 test.describe('the world map', () => {
   test.beforeEach(async ({ context }) => {
     await stubMap(context);
   });
 
   // US-B2
-  test('the countries with servers online are coloured, the more servers the darker', async ({ page }) => {
+  test('the countries with servers online are coloured, the more servers the darker, and the others are not', async ({ page }) => {
     await servers(page);
-    await expect(country(page, 'DE')).toHaveClass(/cursor/);
-    await expect(country(page, 'JP')).toHaveClass(/cursor/);
-    await expect(country(page, 'BR')).toHaveClass(/cursor/);
-    // Germany has more of the catalog's servers online (three, and the seed's) than Japan (one).
-    expect(await opacity(country(page, 'DE'))).toBeGreaterThan(await opacity(country(page, 'JP')));
-    expect(await opacity(country(page, 'JP'))).toBeGreaterThan(0);
+    for (const name of ['Germany', 'Japan', 'Brazil']) await expect(country(page, name)).toBeVisible();
+    // Germany has more of the catalog's servers online (three) than Japan (two), and Japan than Brazil (one).
+    const [de, jp, br] = [await lightness(country(page, 'Germany')), await lightness(country(page, 'Japan')), await lightness(country(page, 'Brazil'))];
+    expect(de).toBeLessThan(jp);
+    expect(jp).toBeLessThan(br);
+    // The Netherlands have a server, offline.
+    await expect(map(page).getByRole('button', { name: /^Netherlands/ })).toHaveCount(0);
   });
 
   // US-B3
   test('hovering a coloured country shows its flag, its name and the number of its servers online', async ({ page }) => {
     await servers(page);
-    await country(page, 'JP').hover();
-    const tip = page.locator('.tooltips');
-    await expect(tip).toContainText('🇯🇵');
-    await expect(tip).toContainText('Japan');
+    await country(page, 'Japan').hover();
     // Both an SMP and an XFTP server of the catalog are online in Japan.
-    await expect(tip).toContainText('2 servers');
-    await country(page, 'BR').hover();
-    await expect(tip).toContainText('Brazil');
-    await expect(tip).toContainText('1 servers');
+    await expect(page.getByRole('tooltip')).toHaveText(/^🇯🇵 Japan\s*·\s*2 servers$/);
+    await country(page, 'Brazil').hover();
+    await expect(page.getByRole('tooltip')).toHaveText(/^🇧🇷 Brazil\s*·\s*1 server$/);
   });
 
   // US-B4
-  test('clicking a coloured country shows the servers online there: Location holds it, Status is Active', async ({ page }) => {
-    await servers(page, `filterStatus=false&filterHost=.test`);
-    await country(page, 'JP').click();
-    await expect(select(page, 'Inactive')).toHaveValue('true');
-    await expect(page).toHaveURL(/filterCountriesList=JP/);
-    await expect(page).toHaveURL(/filterCountriesInclusive=true/);
-    await expect(locationFilter(page).getByRole('button').first()).toHaveText('1 selected');
-    await expect(page.getByPlaceholder('Filter by host')).toHaveValue('.test');
+  test('clicking a coloured country asks every group for the servers online there, its other conditions kept', async ({ page }) => {
+    await servers(page, 'filter=status:is:offline;host:contains:e2e.test;location:not:tor|type:is:xftp');
+    await country(page, 'Japan').click();
+    await expectConditions(page, ['Host contains e2e.test', 'Status is Online', 'Location is 🇯🇵 Japan', 'Type is XFTP', 'Status is Online', 'Location is 🇯🇵 Japan']);
+    await expect(found(page)).toHaveText('2 servers');
     await shows(page, catalog.jp.host);
-    await hides(page, catalog.online.host);
-    await hides(page, catalog.br.host);
+    await shows(page, catalog.xftpJp.host);
   });
 });
 
+const COLUMNS = ['Type', 'Location', 'Status', 'Uptime 7d', '30d', '90d', 'Checked', 'Added', 'Labels'];
+
+/** Fails unless the row of `host` shows these, by column. */
+async function expectRow(page: Page, host: string, expected: Record<string, string | RegExp>) {
+  await shows(page, host);
+  for (const [column, text] of Object.entries(expected)) await expect(await cell(row(page, host), column), `${host}: ${column}`).toHaveText(text);
+}
+
+const AGO = /^(a few seconds|a minute|\d+ minutes?|an hour|\d+ hours?) ago$/;
+
 // US-B5
 test('the servers table: a row of a server online, one offline and one not checked yet', async ({ page }) => {
-  await servers(page, 'filterHost=.test');
-  const online = row(page, catalog.online.host);
-  await expect(cell(online, 'Type')).toHaveText('SMP');
-  await expect(cell(online, 'URI')).toContainText(catalog.online.host);
-  await expect(cell(online, 'Location')).toHaveText(/Germany/);
-  await expect(cell(online, 'Location')).toContainText('🇩🇪');
-  await expect(cell(online, 'Status')).toHaveText('Online');
-  await expect(cell(online, 'Uptime')).toHaveText(/^100%\s*100%\s*100%$/);
-  await expect(cell(online, 'Last Check')).toHaveText(/ago$/);
-  await expect(cell(online, 'Added at')).toHaveText(/ago$/);
-  await expect(cell(online, 'Details').getByRole('button', { name: 'Details' })).toBeVisible();
-  await expect(online).not.toHaveClass(/uk-text-danger/);
-
-  const down = row(page, catalog.down.host.slice(-30));
-  await expect(cell(down, 'Location')).toContainText('Netherlands');
-  await expect(cell(down, 'Status')).toHaveText('Offline');
-  await expect(cell(down, 'Uptime')).toHaveText(/^0%\s*0%\s*0%$/);
-  await expect(down).toHaveClass(/uk-text-danger/);
-
-  const unchecked = row(page, catalog.unchecked.host.slice(-30));
-  await expect(cell(unchecked, 'Status')).toHaveText('Unknown');
-  await expect(cell(unchecked, 'Uptime')).toHaveText(/^N\/A\s*N\/A\s*N\/A$/);
-  await expect(cell(unchecked, 'Last Check')).toHaveText('');
-  await expect(cell(unchecked, 'Location')).toHaveText('');
-  await expect(unchecked).toHaveClass(/uk-text-danger/);
-
-  const xftp = row(page, catalog.xftp.host);
-  await expect(cell(xftp, 'Type')).toHaveText('XFTP');
-  await expect(page.getByText(/^Total servers matching filters: \d+$/)).toBeVisible();
+  await servers(page, 'filter=host:contains:.test');
+  for (const name of ['Server', ...COLUMNS]) await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
+  await expectRow(page, catalog.online.host, {
+    Type: 'SMP', Location: '🇩🇪 Germany', Status: 'Online', 'Uptime 7d': '100%', '30d': '100%', '90d': '100%', Checked: AGO, Added: AGO,
+  });
+  await expectRow(page, catalog.xftp.host, { Type: 'XFTP', Status: 'Online' });
+  await expectRow(page, catalog.down.host, { Location: '🇳🇱 Netherlands', Status: 'Offline', 'Uptime 7d': '0%', '30d': '0%', '90d': '0%' });
+  await expectRow(page, catalog.unchecked.host, { Location: '', Status: 'Unknown', 'Uptime 7d': 'N/A', '30d': 'N/A', '90d': 'N/A', Checked: '', Added: AGO });
+  // A host of more than 30 characters shows its last 30, whole on hover.
+  expect(catalog.long.host.length).toBeGreaterThan(30);
+  await expect(row(page, catalog.long.host).getByRole('link')).toHaveText(`…${catalog.long.host.slice(-30)}`);
+  await expect(row(page, catalog.online.host).getByRole('link')).toHaveText(catalog.online.host);
+  // No info page was found on it.
+  await expect(row(page, catalog.online.host).getByRole('link', { name: 'Open info page' })).toHaveCount(0);
 });
 
-// US-B5 (the location of a server on one of the networks the validator tells apart)
-test('the location column shows TOR, I2P and Yggdrasil for the servers on them', async ({ page }) => {
-  await servers(page, 'filterHost=.');
-  await expect(cell(row(page, catalog.tor.host.slice(-30)), 'Location')).toContainText('TOR');
-  await expect(cell(row(page, catalog.i2p.host.slice(-30)), 'Location')).toContainText('I2P');
-  await expect(cell(row(page, catalog.ygg.host.slice(-30)), 'Location')).toContainText('Yggdrasil');
+// US-B5
+test('the mark of a server is the same for the servers of one identity, and another for another', async ({ page }) => {
+  await servers(page, OURS);
+  // The mark is a picture with nothing to say: it is compared as it is seen, no row hovered.
+  const mark = ({ host }: Address) => row(page, host).getByRole('cell').first();
+  expect(await lookAlike(mark(catalog.online), mark(catalog.sibling))).toBe(true);
+  expect(await lookAlike(mark(catalog.online), mark(catalog.stranger))).toBe(false);
+});
+
+// US-B5, US-B30
+test('Copy address, the check box and the labels show on the row hovered or focused; one ticked shows every box', async ({ page }) => {
+  await servers(page, OURS);
+  const [one, other] = [row(page, catalog.online.host), row(page, catalog.sibling.host)];
+  const hidden = (r: Locator, host: string) => [
+    r.getByRole('button', { name: 'Copy address' }), r.getByRole('button', { name: 'Mark as added' }), r.getByRole('button', { name: 'Mark as ignored' }), r.getByRole('checkbox', { name: `Select ${host}` }),
+  ];
+  await page.getByRole('heading', { level: 1 }).hover();
+  for (const control of hidden(one, catalog.online.host)) await expect.poll(() => seen(control)).toBe(false);
+  await one.hover();
+  for (const control of hidden(one, catalog.online.host)) await expect.poll(() => seen(control)).toBe(true);
+  for (const control of hidden(other, catalog.sibling.host)) await expect.poll(() => seen(control)).toBe(false);
+  await page.getByRole('heading', { level: 1 }).hover();
+  await other.getByRole('link').focus();
+  for (const control of hidden(other, catalog.sibling.host)) await expect.poll(() => seen(control)).toBe(true);
+  await tick(page, [catalog.online]);
+  await page.getByRole('heading', { level: 1 }).hover();
+  for (const { host } of [catalog.online, catalog.sibling, catalog.xftp]) await expect.poll(() => seen(row(page, host).getByRole('checkbox'))).toBe(true);
+});
+
+// US-B5
+test('the head of the table stays in sight as the rows scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await servers(page);
+  await rows(page).last().scrollIntoViewIfNeeded();
+  await expect(rows(page).first()).not.toBeInViewport();
+  await expect(page.getByRole('columnheader', { name: 'Status', exact: true })).toBeInViewport();
+  await expect(page.getByRole('checkbox', { name: 'Select every server on the page' })).toBeInViewport();
+});
+
+// US-B5, US-B49
+test('the location column shows Tor, I2P and Yggdrasil for the servers on them', async ({ page }) => {
+  await servers(page);
+  await expectRow(page, catalog.tor.host, { Location: '🧅 Tor' });
+  await expectRow(page, catalog.i2p.host, { Location: '🧄 I2P' });
+  await expectRow(page, catalog.ygg.host, { Location: '🌿 Yggdrasil' });
 });
 
 // US-B6
-test('clicking a server\'s host copies its whole address', async ({ page, context }) => {
+test('Copy address copies the server\'s whole address, and says so', async ({ page, context }) => {
   await allowClipboard(context);
-  await servers(page, `filterHost=${catalog.online.host}`);
-  const uri = cell(row(page, catalog.online.host), 'URI');
-  await expect(uri.locator('span[uk-tooltip]').first()).toHaveAttribute('uk-tooltip', 'Click to copy full URI');
-  await uri.getByText(catalog.online.host).click();
+  await servers(page, OURS);
+  await row(page, catalog.online.host).hover();
+  await row(page, catalog.online.host).getByRole('button', { name: 'Copy address' }).click();
+  await expect(messages(page)).toHaveText('Address copied');
   expect(await clipboard(page)).toBe(catalog.online.uri);
-  // The table shows nothing of it; a server's page shows *Copied to clipboard* in the host's place for 4 seconds.
-  await expect(uri).not.toContainText('Copied to clipboard');
 });
 
-test('on a server\'s page the host copied says so for 4 seconds', async ({ page, context }) => {
-  await allowClipboard(context);
-  await openServerPage(page, catalog.online);
-  // The first of the two copyable hosts of the page: the one under the QR code.
-  const copy = page.locator('span.pointer').first();
-  await copy.click();
-  expect(await clipboard(page)).toBe(catalog.online.uri);
-  await expect(copy).toHaveText('Copied to clipboard');
-  await expect(copy).toContainText(catalog.online.host, { timeout: 8_000 });
-});
+/** The one server of INFORMING: the database starts with another of its host, of another identity. */
+const INFORMING_ONE = `filter=host:contains:${INFORMING.host};identity:contains:${INFORMING.identity}`;
 
-// US-B7, US-B15 (Yes), US-B50: a server's info page is found by asking its host over HTTPS for a
-// page that mentions SimpleX, through the stack's gateway; the stack has no HTTPS server whose
-// certificate the validator trusts, so every server of it is checked to have none.
+// US-B7. A server reached over Tor, I2P or Yggdrasil has no info page here: none of those networks is in the stack.
+test('Open info page opens the server\'s info page in a new tab', async ({ page }) => {
+  await servers(page, INFORMING_ONE);
+  await expect(found(page)).toHaveText('1 server');
+  expect(await opensTab(page, row(page, INFORMING.host).getByRole('link', { name: 'Open info page' }))).toBe(`https://${INFORMING.host}/`);
+});
 
 // US-B8
-test('Details, or anywhere in the row but its controls, opens the server\'s page', async ({ page }) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await row(page, catalog.online.host).getByRole('button', { name: 'Details' }).click();
+test('a server\'s row, anywhere but its controls, opens the server\'s page', async ({ page }) => {
+  await openServerPage(page, catalog.online);
+  await servers(page, OURS);
+  await (await cell(row(page, catalog.online.host), 'Type')).click();
   await expect(page).toHaveURL(new RegExp(`${WEBSITE}/#/servers/[0-9a-f-]{36}$`));
-  await expect(page.getByRole('heading', { name: new RegExp(`^SMP ${catalog.online.host}`) })).toBeVisible();
-
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await cell(row(page, catalog.online.host), 'Type').click();
-  await expect(page).toHaveURL(new RegExp(`${WEBSITE}/#/servers/[0-9a-f-]{36}$`));
+  await expect(page.getByRole('heading', { level: 1, name: catalog.online.host })).toBeVisible();
 });
 
-test('the row\'s check box, labels and host do not open the server\'s page', async ({ page }) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  const r = row(page, catalog.online.host);
+// US-B8
+test('the row\'s check box, labels and icons do not open the server\'s page', async ({ page, context }) => {
+  await allowClipboard(context);
+  await servers(page, INFORMING_ONE);
   const url = page.url();
-  await cell(r, '').getByRole('checkbox').check();
-  await cell(r, 'Labels').locator('.uk-label').first().click();
-  await cell(r, 'URI').getByText(catalog.online.host).click();
+  const r = row(page, INFORMING.host);
+  await r.hover();
+  await r.getByRole('checkbox').check();
+  await r.getByRole('button', { name: 'Mark as added' }).click();
+  await r.getByRole('button', { name: 'Mark as ignored' }).click();
+  await r.getByRole('button', { name: 'Copy address' }).click();
+  await opensTab(page, r.getByRole('link', { name: 'Open info page' }));
   expect(page.url()).toBe(url);
+  await expect(r).toBeVisible();
 });
 
 // US-B9
@@ -313,608 +352,837 @@ test('How to deploy your own server? leads to the FAQ', async ({ page }) => {
   await servers(page);
   await page.getByRole('link', { name: 'How to deploy your own server?' }).click();
   await expect(page).toHaveURL(`${WEBSITE}/#/faq`);
+  await expect(page.getByRole('heading', { level: 1, name: 'FAQ' })).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  // US-B59, US-B30, US-B57
+  test('each server is a card, its controls in sight, and there is no Columns', async ({ page, context }) => {
+    await stubMap(context);
+    await servers(page, `${OURS}&sortField=host&sortOrder=asc`);
+    await expect(page.getByRole('table')).toHaveCount(0);
+    const online = card(page, catalog.online.host);
+    await expect(online).toContainText(/30d\s*100%/);
+    for (const text of ['Online', 'SMP', '🇩🇪 Germany']) await expect(online.getByText(text, { exact: true })).toBeVisible();
+    await expect(online).toContainText(/checked (a few seconds|a minute|\d+ minutes|an hour|\d+ hours) ago/);
+    for (const control of [
+      online.getByRole('checkbox', { name: `Select ${catalog.online.host}` }), online.getByRole('button', { name: 'Mark as added' }), online.getByRole('button', { name: 'Mark as ignored' }),
+    ]) expect(await seen(control)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Columns' })).toHaveCount(0);
+    await looks(page, 'servers-phone', [
+      [main(page).getByRole('listitem').locator('svg:left-of(a)'), '0'],
+      [main(page).getByRole('time'), '10em'],
+      [page.getByRole('button', { name: /^\d+ (online|on Tor|countries)$/ }), '6em'],
+    ]);
+    await online.getByRole('link', { name: catalog.online.host }).tap();
+    await expect(page.getByRole('heading', { level: 1, name: catalog.online.host })).toBeVisible();
+  });
 });
 
 // ---- Filters
 
 // US-B10
-test('the filters above the table', async ({ page }) => {
+test('what a condition on the servers can be on', async ({ page }) => {
   await servers(page);
-  for (const label of ['URI', 'Identity', 'Type', 'Status', 'Info page', 'Location', 'Labels', 'Min uptime 7d (%)', 'Min uptime 30d (%)', 'Min uptime 90d (%)']) {
-    await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+  await filters(page).getByRole('button', { name: 'Add filter' }).click();
+  await expect(picker(page).getByRole('option')).toHaveText([
+    'Status', 'Type', 'Location', 'Host', 'Identity', 'Info page', 'Label', 'Uptime 7d', 'Uptime 30d', 'Uptime 90d', 'Last check', 'Added',
+  ]);
+  for (const [field, choices] of [['Status', ['Online', 'Offline', 'Unknown']], ['Type', ['SMP', 'XFTP']], ['Info page', ['Yes', 'No']], ['Label', ['Added', 'Ignored', 'None']]] as const) {
+    await chooseField(page, field);
+    const boxes = picker(page).getByRole('group', { name: field, exact: true }).getByRole('checkbox');
+    await expect(boxes).toHaveCount(choices.length);
+    for (const [i, choice] of choices.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(choice);
+    await picker(page).getByRole('button', { name: 'Back to fields' }).click();
   }
-  await typeInto(page.getByPlaceholder('Filter by host'), 'de01');
-  await expect(page).toHaveURL(/filterHost=de01/, { timeout: 5_000 });
 });
 
+/** Opens the stack's servers and those never checked, asks them for `asked`, and checks which are found of those named. */
+async function finds(page: Page, asked: Condition, named: string, yes: Address[], no: Address[]) {
+  await servers(page, 'filter=host:contains:.test');
+  await filterBy(page, 'And', asked);
+  await expect(condition(page, named)).toBeVisible();
+  for (const { host } of yes) await shows(page, host);
+  for (const { host } of no) await hides(page, host);
+}
+
 // US-B11
-test('URI filters the servers by their host, in any case', async ({ page }) => {
-  await servers(page, 'filterHost=');
-  await typeInto(page.getByPlaceholder('Filter by host'), catalog.online.host.toUpperCase());
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.sibling.host);
-  await hides(page, catalog.xftp.host);
+test('Host contains finds the servers by their host, in any case', async ({ page }) => {
+  const { host } = catalog.online;
+  await finds(page, { field: 'Host', typed: host.toUpperCase() }, `Host contains ${host.toUpperCase()}`, [catalog.online], [catalog.sibling, catalog.xftp]);
 });
 
 // US-B12
-test('Identity filters the servers by their identity, in any case', async ({ page }) => {
-  await servers(page, 'filterHost=.test');
-  await typeInto(page.getByPlaceholder('Filter by identity'), smpIdentity().slice(2, 12).toUpperCase());
-  await shows(page, catalog.online.host);
-  await shows(page, catalog.sibling.host);
-  await hides(page, catalog.xftp.host);
+test('Identity contains finds the servers by their identity, in any case', async ({ page }) => {
+  const part = smpIdentity().slice(2, 12).toUpperCase();
+  await finds(page, { field: 'Identity', typed: part }, `Identity contains ${part}`, [catalog.online, catalog.sibling], [catalog.xftp, catalog.stranger]);
 });
 
 // US-B13
-test('Type shows the SMP servers, the XFTP servers or both', async ({ page }) => {
-  await servers(page, 'filterHost=.test');
-  await select(page, 'XFTP').selectOption({ label: 'XFTP' });
-  await shows(page, catalog.xftp.host);
-  await hides(page, catalog.online.host);
-  await select(page, 'XFTP').selectOption({ label: 'SMP' });
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.xftp.host);
-  await select(page, 'XFTP').selectOption({ label: 'All' });
-  await shows(page, catalog.online.host);
-  await shows(page, catalog.xftp.host);
+test('Type is finds the SMP servers, or the XFTP servers', async ({ page }) => {
+  await finds(page, { field: 'Type', ticked: ['SMP'] }, 'Type is SMP', [catalog.online, catalog.down], [catalog.xftp]);
+  await finds(page, { field: 'Type', ticked: ['XFTP'] }, 'Type is XFTP', [catalog.xftp], [catalog.online, catalog.down]);
 });
 
 // US-B14, US-B14b
-test('Status shows the servers online, offline, not checked yet, or all', async ({ page }) => {
-  await servers(page, 'filterHost=.test');
-  const status = select(page, 'Inactive');
-  const down = catalog.down.host.slice(-30);
-  const unchecked = catalog.unchecked.host.slice(-30);
-  await status.selectOption({ label: 'Active' });
-  await shows(page, catalog.online.host);
-  await hides(page, down);
-  await hides(page, unchecked);
-  await status.selectOption({ label: 'Inactive' });
-  await shows(page, down);
-  await hides(page, catalog.online.host);
-  await hides(page, unchecked);
-  // Unknown is put in the address, which reads back as no filter: all the servers, and Any chosen.
-  await status.selectOption({ label: 'Unknown' });
-  await expect(page).toHaveURL(/filterStatus=unknown/);
-  await shows(page, unchecked);
-  await shows(page, down);
-  await shows(page, catalog.online.host);
-  await expect(status).toHaveValue('any');
-  await status.selectOption({ label: 'Any' });
-  await shows(page, down);
-  await shows(page, unchecked);
-  await shows(page, catalog.online.host);
+test('Status is finds the servers online, offline, or not checked yet', async ({ page }) => {
+  await finds(page, { field: 'Status', ticked: ['Online'] }, 'Status is Online', [catalog.online], [catalog.down, catalog.unchecked]);
+  await finds(page, { field: 'Status', ticked: ['Offline'] }, 'Status is Offline', [catalog.down, catalog.stranger], [catalog.online, catalog.unchecked]);
+  await finds(page, { field: 'Status', ticked: ['Unknown'] }, 'Status is Unknown', [catalog.unchecked, catalog.long], [catalog.online, catalog.down]);
 });
 
 // US-B15
-test('Info page shows the servers with an info page, or without one, or all', async ({ page }) => {
-  await servers(page, 'filterHost=.test');
-  const info = select(page, 'Yes');
-  await info.selectOption({ label: 'No' });
-  await shows(page, catalog.online.host);
-  await info.selectOption({ label: 'Yes' });
+test('Info page is finds the servers with an info page, or without one', async ({ page }) => {
+  await servers(page);
+  await filterBy(page, 'Add filter', { field: 'Info page', ticked: ['Yes'] });
+  await expect(row(page, INFORMING.host).first()).toBeVisible();
   await hides(page, catalog.online.host);
-  await info.selectOption({ label: 'Any' });
+  await servers(page);
+  await filterBy(page, 'Add filter', { field: 'Info page', ticked: ['No'] });
   await shows(page, catalog.online.host);
+  await hides(page, INFORMING.host);
 });
 
-/** The button of the Location filter, and the list it opens. */
-const locationFilter = (page: Page) => page.locator('div').filter({ hasText: /^Location\s*(Any|\d+ selected)/ }).last();
-const locations = async (page: Page) => {
-  const f = locationFilter(page);
-  await f.getByRole('button').first().click();
-  return f.locator('[uk-dropdown]');
-};
-
-// US-B16
-test('Location opens the list of the locations of the servers, TOR, Yggdrasil and I2P first, each as Not …', async ({ page }) => {
-  await servers(page, 'filterHost=.');
-  await expect(locationFilter(page).getByRole('button').first()).toHaveText('Any');
-  const list = await locations(page);
-  await expect(list.getByText('Exclusive', { exact: true })).toBeVisible();
-  const texts = (await list.locator('div.uk-margin-small').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
-  expect(texts.slice(0, 3)).toEqual(['Not TOR', 'Not Yggdrasil', 'Not 🧄 I2P']);
-  expect(texts.some((t) => /^Not .*Germany$/.test(t))).toBe(true);
+// US-B16, US-B10
+test('Location lists the locations of the servers, Tor, Yggdrasil and I2P first, then the countries by name, with a search', async ({ page }) => {
   await screenshotted(page);
-  await locations(page);
-  await looks(page, 'location-list', await tableMasked(page));
+  await filters(page).getByRole('button', { name: 'And', exact: true }).click();
+  await chooseField(page, 'Location');
+  const boxes = picker(page).getByRole('group', { name: 'Location' }).getByRole('checkbox');
+  await expect(boxes.nth(3)).toBeVisible();
+  const names = (await boxes.allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
+  expect(names.slice(0, 3)).toEqual(['🧅 Tor', '🌿 Yggdrasil', '🧄 I2P']);
+  const countries = names.slice(3).map((name) => name.slice(name.indexOf(' ') + 1));
+  expect(countries).toEqual([...countries].sort((a, b) => a.localeCompare(b, 'en')));
+  expect(countries).toEqual(expect.arrayContaining(['Brazil', 'Germany', 'Japan', 'Netherlands']));
+  await looks(page, 'location-condition', tableMasked(page), true);
+  await picker(page).getByPlaceholder('Search…').fill('germ');
+  await expect(boxes).toHaveCount(1);
+  await expect(boxes).toHaveAccessibleName('Germany');
 });
-
-const location = (list: Locator, name: string) => list.locator('div.uk-margin-small').filter({ hasText: name });
 
 // US-B17
-test('ticking a location hides the servers there; ticking another hides its servers too', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  const list = await locations(page);
-  await location(list, 'Germany').getByRole('checkbox').check();
-  await expect(locationFilter(page).getByRole('button').first()).toHaveText('1 selected');
-  await hides(page, catalog.online.host);
-  await hides(page, catalog.sibling.host);
-  await hides(page, catalog.xftp.host);
-  await shows(page, catalog.jp.host);
-  await shows(page, catalog.br.host);
-  await location(list, 'Japan').getByRole('checkbox').check();
-  await expect(locationFilter(page).getByRole('button').first()).toHaveText('2 selected');
-  await hides(page, catalog.jp.host);
-  await shows(page, catalog.br.host);
+test('Location is not hides the servers there', async ({ page }) => {
+  await finds(page, { field: 'Location', asked: 'is not', ticked: ['Germany'] }, 'Location is not 🇩🇪 Germany', [catalog.jp, catalog.br, catalog.down], [catalog.online, catalog.xftp]);
 });
 
 // US-B18
-test('Exclusive turns to Inclusive: the servers in the locations ticked, and no Not before them', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  const list = await locations(page);
-  await location(list, 'Germany').getByRole('checkbox').check();
-  await list.getByText('Exclusive', { exact: true }).click();
-  await expect(list.getByText('Inclusive', { exact: true })).toBeVisible();
-  await expect(location(list, 'Germany')).not.toContainText('Not');
-  await shows(page, catalog.online.host);
-  await shows(page, catalog.sibling.host);
-  await hides(page, catalog.jp.host);
-  await hides(page, catalog.down.host);
-  await list.getByText('Inclusive', { exact: true }).click();
-  await expect(list.getByText('Exclusive', { exact: true })).toBeVisible();
-  await hides(page, catalog.online.host);
-  await shows(page, catalog.jp.host);
+test('Location is any of finds the servers in either', async ({ page }) => {
+  await finds(
+    page, { field: 'Location', ticked: ['Germany', 'Japan'] }, 'Location is any of 🇩🇪 Germany, 🇯🇵 Japan', [catalog.online, catalog.xftp, catalog.jp], [catalog.br, catalog.down, catalog.unchecked],
+  );
 });
-
-// US-B19
-test('Clear unticks every location', async ({ page }) => {
-  await servers(page, 'filterHost=.');
-  const list = await locations(page);
-  await expect(list.getByText('Clear', { exact: true })).toBeHidden();
-  await location(list, 'TOR').getByRole('checkbox').check();
-  await list.getByText('Clear', { exact: true }).click();
-  await expect(locationFilter(page).getByRole('button').first()).toHaveText('Any');
-  await expect(list.getByRole('checkbox', { checked: true })).toHaveCount(0);
-});
-
-const labelsFilter = (page: Page) => page.locator('div').filter({ hasText: /^Labels\s*(Any|\d+ selected)/ }).last();
 
 // US-B20
-test('Labels filters by my labels as Location does: Not added hides the servers labelled, Inclusive shows them only', async ({ page }) => {
-  await servers(page, 'filterHost=de0&sortField=host&sortOrder=asc');
-  await cell(row(page, catalog.online.host), 'Labels').locator('.uk-label').first().click();
-  await expect(cell(row(page, catalog.online.host), 'Labels').locator('.uk-label').first()).not.toHaveClass(/uk-label-muted/);
-  const f = labelsFilter(page);
-  const list = f.locator('[uk-dropdown]');
-  // The table is fetched again once a label is set, which can close the list as it opens: then it is clicked again.
-  await expect(async () => {
-    if (!(await list.isVisible())) await f.getByRole('button').first().click();
-    await expect(list.getByText('Exclusive', { exact: true })).toBeVisible({ timeout: 2000 });
-  }).toPass();
-  await expect(list.locator('div.uk-margin-small').first()).toContainText('Not');
-  await looks(page, 'labels-list', await tableMasked(page));
-  await list.locator('div.uk-margin-small').filter({ hasText: 'added' }).getByRole('checkbox').check();
-  await expect(f.getByRole('button').first()).toHaveText('1 selected');
-  await hides(page, catalog.online.host);
-  await shows(page, catalog.sibling.host);
-  await list.getByText('Exclusive', { exact: true }).click();
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.sibling.host);
+test('Label is finds the servers I labelled so, and None those I did not', async ({ page }) => {
+  await servers(page, OURS);
+  await label(page, catalog.online, 'Mark as added');
+  await label(page, catalog.xftp, 'Mark as ignored');
+  await finds(page, { field: 'Label', ticked: ['Added'] }, 'Label is Added', [catalog.online], [catalog.xftp, catalog.sibling]);
+  await finds(page, { field: 'Label', ticked: ['None'] }, 'Label is None', [catalog.sibling], [catalog.online, catalog.xftp]);
 });
 
 // US-B21
-test('Min uptime shows the servers whose uptime over the period is at least the number', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  await typeInto(page.getByPlaceholder('e.g. 90'), '100');
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.down.host.slice(-30));
-  await typeInto(page.getByPlaceholder('e.g. 90'), '');
-  await typeInto(page.getByPlaceholder('e.g. 80'), '100');
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.down.host.slice(-30));
-  await typeInto(page.getByPlaceholder('e.g. 80'), '');
-  await typeInto(page.getByPlaceholder('e.g. 70'), '100');
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.down.host.slice(-30));
+test('Uptime at least finds the servers whose uptime over the period is at least the number', async ({ page }) => {
+  for (const field of ['Uptime 7d', 'Uptime 30d', 'Uptime 90d']) {
+    await finds(page, { field, typed: '90' }, `${field} at least 90%`, [catalog.online], [catalog.down, catalog.unchecked]);
+  }
+  // Its uptime over 30 days is about 87%, 26 of them, and over 7 about 43%, three.
+  await servers(page, `filter=host:contains:${LAPSED}`);
+  await filterBy(page, 'And', { field: 'Uptime 30d', typed: '80' });
+  await expect(found(page)).toHaveText('1 server');
+  await filterBy(page, 'And', { field: 'Uptime 7d', typed: '80' });
+  await expect(found(page)).toHaveText('0 servers');
 });
 
 // US-B22
 test('a link with filters in its address opens the table with them set', async ({ page }) => {
-  await servers(page, `filterProtocol=xftp&filterHost=.test&filterStatus=true`);
+  await servers(page, 'filter=type:is:xftp;status:is:online;location:not:jp,tor|host:contains:smp1.asriyan');
+  await expectConditions(page, ['Type is XFTP', 'Status is Online', 'Location is not any of 🇯🇵 Japan, 🧅 Tor', 'Host contains smp1.asriyan']);
   await shows(page, catalog.xftp.host);
+  await hides(page, catalog.xftpJp.host);
   await hides(page, catalog.online.host);
-  await expect(select(page, 'XFTP')).toHaveValue('xftp');
-  await expect(select(page, 'Inactive')).toHaveValue('true');
-  await expect(page.getByPlaceholder('Filter by host')).toHaveValue('.test');
+  await expect(row(page, INFORMING.host).first()).toBeVisible();
+});
+
+// US-B22c
+test('a link with filters in the older form opens the table with the conditions they say, and its address becomes the present one', async ({ page }) => {
+  await servers(page, 'filterProtocol=smp&filterStatus=true&filterCountriesList=DE&filterCountriesInclusive=true');
+  await expectConditions(page, ['Type is SMP', 'Status is Online', 'Location is 🇩🇪 Germany']);
+  await shows(page, catalog.online.host);
+  await hides(page, catalog.xftp.host);
+  await hides(page, catalog.jp.host);
+  await expect.poll(() => (filterInAddress(page) as string[][])?.map((group) => group.map((c) => c.toLowerCase()))).toEqual([['location:is:de', 'status:is:online', 'type:is:smp']]);
+  expect(page.url()).not.toContain('filterProtocol');
 });
 
 // US-B23
-test('with no filter in the address: on a first visit Status Active, later the filters last used', async ({ page }) => {
+test('with no filter in the address: on a first visit Status is Online, later the filters last used', async ({ page, browser }) => {
   await open(page, '/#/servers');
-  await expect(page).toHaveURL(/filterStatus=true/);
-  await expect(select(page, 'Inactive')).toHaveValue('true');
-  await shows(page, catalog.online.host);
-  await hides(page, catalog.down.host.slice(-30));
-
-  await select(page, 'Inactive').selectOption({ label: 'Inactive' });
-  await expect(select(page, 'Inactive')).toHaveValue('false');
+  await expectConditions(page, ['Status is Online']);
+  await expect(row(page, INFORMING.host).first()).toBeVisible();
+  await hides(page, catalog.down.host);
+  await filterBy(page, 'And', { field: 'Host', typed: 'e2e.test' });
+  await filterBy(page, 'Or', { field: 'Status', ticked: ['Offline'] });
+  await shows(page, catalog.down.host);
   await open(page, '/#/servers');
-  await expect(select(page, 'Inactive')).toHaveValue('false');
-  await expect(page).toHaveURL(/filterStatus=false/);
+  await expectConditions(page, ['Status is Online', 'Host contains e2e.test', 'Status is Offline']);
+  await shows(page, catalog.down.host);
+  // Another person's browser has its own.
+  const other = await browser.newPage();
+  await open(other, '/#/servers');
+  await expectConditions(other, ['Status is Online']);
+  await other.close();
 });
 
+const GROUPS = 'filter=status:is:offline;location:is:de;host:contains:.test|type:is:xftp';
+const count = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^\\d+ ${name}$`) });
+
 // US-B24
-test('Active servers sets Status to Active', async ({ page }) => {
-  await servers(page, 'filterStatus=false&filterHost=.test');
-  await page.getByText(/^Active servers:/).click();
-  await expect(select(page, 'Inactive')).toHaveValue('true');
-  await expect(page.getByPlaceholder('Filter by host')).toHaveValue('.test');
+test('online in the counts asks every group for Status is Online, its other conditions kept', async ({ page }) => {
+  await servers(page, GROUPS);
+  await count(page, 'online').click();
+  await expectConditions(page, ['Status is Online', 'Location is 🇩🇪 Germany', 'Host contains .test', 'Type is XFTP', 'Status is Online']);
+  await shows(page, catalog.online.host);
+  await hides(page, catalog.down.host);
 });
 
 // US-B25
-test('TOR servers sets Location to TOR alone, inclusive, and Status to Active', async ({ page }) => {
-  await servers(page, 'filterStatus=false&filterHost=.');
-  await page.getByText(/TOR servers:/).click();
-  await expect(select(page, 'Inactive')).toHaveValue('true');
-  await expect(page).toHaveURL(/filterCountriesList=TOR/);
-  await expect(page).toHaveURL(/filterCountriesInclusive=true/);
-  await expect(locationFilter(page).getByRole('button').first()).toHaveText('1 selected');
-  await expect(page.getByPlaceholder('Filter by host')).toHaveValue('.');
+test('on Tor in the counts asks every group for the servers online on Tor, its other conditions kept', async ({ page }) => {
+  await servers(page, GROUPS);
+  await count(page, 'on Tor').click();
+  await expectConditions(page, ['Status is Online', 'Location is 🧅 Tor', 'Host contains .test', 'Type is XFTP', 'Status is Online', 'Location is 🧅 Tor']);
+  await expect(found(page)).toHaveText('0 servers');
 });
 
 // US-B26
-test('Total countries sets Location to Not TOR, Not Yggdrasil and Not I2P, exclusive, and Status to Active', async ({ page }) => {
-  await servers(page, 'filterStatus=false&filterHost=.');
-  await page.getByRole('button', { name: /^Total countries: \d+$/ }).click();
-  await expect(select(page, 'Inactive')).toHaveValue('true');
-  await expect(page.getByPlaceholder('Filter by host')).toHaveValue('.');
-  await expect(locationFilter(page).getByRole('button').first()).toHaveText('3 selected');
-  await expect(page).toHaveURL(/filterCountriesList=TOR%2CYGGDRASIL%2CI2P/);
-  await expect(page).toHaveURL(/filterCountriesInclusive=false/);
-  const list = await locations(page);
-  await expect(list.getByText('Exclusive', { exact: true })).toBeVisible();
-  for (const network of ['TOR', 'Yggdrasil', 'I2P']) {
-    await expect(location(list, network).getByRole('checkbox')).toBeChecked();
-    await expect(location(list, network)).toContainText('Not');
-  }
+test('countries in the counts asks every group for the servers online on no network, its other conditions kept', async ({ page }) => {
+  await servers(page, GROUPS);
+  await count(page, 'countries').click();
+  const nowhere = 'Location is not any of 🧅 Tor +2';
+  await expectConditions(page, ['Status is Online', nowhere, 'Host contains .test', 'Type is XFTP', 'Status is Online', nowhere]);
+  await condition(page, nowhere).first().click();
+  for (const name of ['Tor', 'Yggdrasil', 'I2P']) await expect(picker(page).getByRole('checkbox', { name, exact: true })).toBeChecked();
+  await expect(picker(page).getByRole('checkbox', { checked: true })).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await shows(page, catalog.jp.host);
+  await hides(page, catalog.down.host);
 });
 
 // ---- Sorting and pages
 
-// US-B27, US-B22b
-test('a column\'s title sorts the table by it, descending, then ascending', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  const type = page.getByRole('columnheader', { name: /^Type/ });
-  await type.click();
-  await expect(type).toHaveText('Type ▼');
-  await expect(page).toHaveURL(/sortField=protocol/);
-  await expect(page).toHaveURL(/sortOrder=desc/);
-  await expect.poll(async () => (await types(page))[0]).toBe('XFTP');
-  await type.click();
-  await expect(type).toHaveText('Type ▲');
-  await expect(page).toHaveURL(/sortOrder=asc/);
-  await expect.poll(async () => (await types(page))[0]).toBe('SMP');
+const title = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true });
+const sortBy = (page: Page, name: string) => title(page, name).getByRole('button').click();
+/** What the page's address says of `name`. */
+const inAddress = (page: Page, name: string) => new URLSearchParams(page.url().split('?')[1]).get(name);
 
-  await servers(page, 'filterHost=.test&filterStatus=&sortField=host&sortOrder=asc');
+// US-B27
+test('a column\'s title sorts the table by it from its first page, descending, then ascending', async ({ page }) => {
+  await servers(page, 'filter=none&pageSize=5');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByText(/^Page 2 of \d+$/)).toBeVisible();
+  await sortBy(page, 'Type');
+  await expect(title(page, 'Type')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.getByText(/^Page 1 of \d+$/)).toBeVisible();
+  await expect.poll(async () => (await values(page, 'Type'))[0]).toBe('XFTP');
+  await sortBy(page, 'Type');
+  await expect(title(page, 'Type')).toHaveAttribute('aria-sort', 'ascending');
+  await expect.poll(async () => (await values(page, 'Type'))[0]).toBe('SMP');
+  expect(inAddress(page, 'sortOrder')).toBe('asc');
+
+  await servers(page, OURS);
+  for (const [name, order] of [
+    ['Server', (a: string, b: string) => (a < b ? 1 : -1)],
+    ['Location', null], // by the country's code, which the table does not show: US-B27 says no more of it
+    ['Status', (a: string, b: string) => (a > b ? -1 : 1)],
+    ['Uptime 7d', (a: string, b: string) => parseInt(b) - parseInt(a)],
+    ['30d', (a: string, b: string) => parseInt(b) - parseInt(a)],
+    ['90d', (a: string, b: string) => parseInt(b) - parseInt(a)],
+    ['Checked', null], // `a minute ago` does not tell the times of one check apart
+    ['Added', null],
+  ] as const) {
+    await sortBy(page, name);
+    // *Checked* is what the table is sorted by before any title is clicked, but not here, after others.
+    await expect(title(page, name)).toHaveAttribute('aria-sort', 'descending');
+    await expect(page.getByRole('columnheader').and(page.locator('[aria-sort=ascending], [aria-sort=descending]'))).toHaveCount(1);
+    const shown = async () => (name === 'Server' ? hosts(page) : (await values(page, name)).filter((v) => v !== 'N/A'));
+    if (order) {
+      await expect.poll(async () => { const v = await shown(); return JSON.stringify(v) === JSON.stringify([...v].sort(order as any)); }).toBe(true);
+    }
+    await sortBy(page, name);
+    await expect(title(page, name)).toHaveAttribute('aria-sort', 'ascending');
+    if (order) {
+      await expect.poll(async () => { const v = await shown(); return JSON.stringify(v) === JSON.stringify([...v].sort(order as any).reverse()); }).toBe(true);
+    }
+  }
+});
+
+// US-B22b
+test('a link with a sort in its address opens the table sorted so', async ({ page }) => {
+  await servers(page, 'filter=host:contains:e2e.test&sortField=host&sortOrder=asc');
+  await expect(title(page, 'Server')).toHaveAttribute('aria-sort', 'ascending');
   const listed = await hosts(page);
+  expect(listed.length).toBeGreaterThan(5);
   expect(listed).toEqual([...listed].sort());
-  await expect(page.getByRole('columnheader', { name: /^URI/ })).toHaveText('URI ▲');
 });
 
 // US-B28
-test('Page size shows that many servers a page, and puts it in the address', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  const size = select(page, 'Page size: 50');
-  await size.selectOption({ label: 'Page size: 5' });
-  await expect(page).toHaveURL(/pageSize=5/);
-  await expect.poll(async () => (await hosts(page)).length).toBe(5);
+test('the page size: that many servers a page, in the address, and 50 without one', async ({ page }) => {
+  await servers(page, 'filter=host:contains:.test');
+  await pageSize(page).click();
+  await expect(page.getByRole('option')).toHaveText(['5', '10', '20', '50', '100']);
+  await page.getByRole('option', { name: '5', exact: true }).click();
+  await expect(pageSize(page)).toHaveText('5 per page');
+  await expect(rows(page)).toHaveCount(5);
+  expect(inAddress(page, 'pageSize')).toBe('5');
   await page.reload();
-  await expect(size).toHaveValue('5');
-  await expect.poll(async () => (await hosts(page)).length).toBe(5);
-  await servers(page, 'filterHost=.test&filterStatus=&pageSize=10');
-  await expect(size).toHaveValue('10');
-  await expect.poll(async () => (await hosts(page)).length).toBeGreaterThanOrEqual(9);
-  expect((await hosts(page)).length).toBeLessThanOrEqual(10);
-  await servers(page, 'filterHost=.test&filterStatus=');
-  await expect(size).toHaveValue('50');
+  await expect(pageSize(page)).toHaveText('5 per page');
+  await expect(rows(page)).toHaveCount(5);
+  await servers(page, 'filter=host:contains:.test&pageSize=10');
+  await expect(pageSize(page)).toHaveText('10 per page');
+  await expect(rows(page)).toHaveCount(10);
+  await servers(page, 'filter=host:contains:.test');
+  await expect(pageSize(page)).toHaveText('50 per page');
 });
 
-// US-B29, US-B52
-test('the page buttons, Previous page and Next page show the page, and 🔄 fetches the table again', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=&pageSize=5');
+// US-B29
+test('Next page and Previous page show the page from its start, each disabled when there is none that way', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await servers(page, 'filter=none&pageSize=10&sortField=host&sortOrder=asc');
+  const [previous, next] = [page.getByRole('button', { name: 'Previous page' }), page.getByRole('button', { name: 'Next page' })];
+  const pages = parseInt((await page.getByText(/^Page 1 of \d+$/).innerText()).split(' ').pop()!, 10);
+  expect(pages).toBeGreaterThan(1);
   const first = await hosts(page);
-  expect(first).toHaveLength(5);
-  await expect(page.getByRole('button', { name: '← Previous page' })).toBeHidden();
-  await page.getByRole('button', { name: 'Next page →' }).click();
-  await expect(page).toHaveURL(/pageNumber=2/);
-  await expect.poll(async () => (await hosts(page)).some((h) => !first.includes(h))).toBe(true);
-  await expect(page.getByRole('button', { name: '2', exact: true })).toHaveClass(/uk-button-secondary/);
-  await page.getByRole('button', { name: '← Previous page' }).click();
-  await expect(page).toHaveURL(/pageNumber=1/);
-  await page.getByRole('button', { name: '2', exact: true }).click();
-  await expect(page).toHaveURL(/pageNumber=2/);
-  await page.getByTitle('Refresh').click();
-  await expect(page.getByRole('row').filter({ has: page.getByRole('cell') }).first()).toBeVisible();
+  expect(first).toHaveLength(10);
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(page.getByText(`Page 2 of ${pages}`, { exact: true })).toBeVisible();
+  expect(inAddress(page, 'pageNumber')).toBe('2');
+  await expect.poll(async () => (await hosts(page)).some((host) => first.includes(host))).toBe(false);
+  await expect(rows(page).first()).toBeInViewport();
+  await expect(previous).toBeEnabled();
+  await previous.click();
+  await expect.poll(() => hosts(page)).toEqual(first);
+  await servers(page, `filter=none&pageSize=10&pageNumber=${pages}`);
+  await expect(page.getByText(`Page ${pages} of ${pages}`, { exact: true })).toBeVisible();
+  await expect(next).toBeDisabled();
+});
+
+// US-B52. The icon turns for as long as the list loads, too short to be caught as a person sees it.
+test('Refresh fetches the table again', async ({ page, browser }) => {
+  const a = unknownServer('refreshed');
+  await servers(page, `filter=host:contains:${a.host}`);
+  await expect(found(page)).toHaveText('0 servers');
+  const other = await browser.newPage();
+  await servers(other);
+  expect(await add(other, 'server', a.uri)).toBe(ADDED);
+  await other.close();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await shows(page, a.host);
+});
+
+const columns = async (page: Page) => {
+  await page.getByRole('button', { name: 'Columns' }).click();
+  return page.getByRole('menu').getByRole('menuitemcheckbox');
+};
+
+// US-B57
+test('Columns lists the columns of the table but Server, each ticked when shown', async ({ page }) => {
+  await servers(page, NOTHING);
+  const items = await columns(page);
+  await expect(items).toHaveText(['Type', 'Location', 'Status', 'Uptime 7d', 'Uptime 30d', 'Uptime 90d', 'Checked', 'Added', 'Labels']);
+  for (const item of await items.all()) await expect(item).toBeChecked();
+  await looks(page, 'columns', tableMasked(page), true);
+});
+
+// US-B58
+test('a column unticked in Columns is not in the table, and is in its place once ticked again', async ({ page }) => {
+  await servers(page, OURS);
+  const items = await columns(page);
+  const titles = () => page.getByRole('columnheader', { includeHidden: true }).allInnerTexts().then((all) => all.map((t) => t.trim()).filter(Boolean));
+  const all = await titles();
+  await items.filter({ hasText: 'Location' }).click();
+  await items.filter({ hasText: 'Uptime 30d' }).click();
+  await expect(items.first()).toBeVisible();
+  await expect.poll(titles).toEqual(all.filter((name) => !['Location', '30d'].includes(name)));
+  await items.filter({ hasText: 'Location' }).click();
+  await expect.poll(titles).toEqual(all.filter((name) => name !== '30d'));
+});
+
+// US-B58
+test('the columns hidden stay hidden when the person comes back, and only for them', async ({ page, browser }) => {
+  await servers(page, OURS);
+  await (await columns(page)).filter({ hasText: 'Location' }).click();
+  await page.keyboard.press('Escape');
+  await expect(title(page, 'Location')).toHaveCount(0);
+  const other = await browser.newPage();
+  await servers(other, OURS);
+  await expect(title(other, 'Location')).toBeVisible();
+  await other.close();
+  await servers(page, OURS);
+  await expect(title(page, 'Type')).toBeVisible();
+  await expect(title(page, 'Location')).toHaveCount(0);
 });
 
 // ---- Labels
 
-const labelOf = (r: Locator, which: '✅' | '🚫') => cell(r, 'Labels').locator('.uk-label').filter({ hasText: which });
-
 // US-B30
-test('the labels of a server: set by a click, cleared by another, kept in my browser', async ({ page }) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  const added = labelOf(row(page, catalog.online.host), '✅');
-  await expect(added).toHaveClass(/uk-label-muted/);
-  await added.click();
-  await expect(added).not.toHaveClass(/uk-label-muted/);
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await expect(labelOf(row(page, catalog.online.host), '✅')).not.toHaveClass(/uk-label-muted/);
-  await expect(labelOf(row(page, catalog.online.host), '🚫')).toHaveClass(/uk-label-muted/);
-  await labelOf(row(page, catalog.online.host), '✅').click();
-  await expect(labelOf(row(page, catalog.online.host), '✅')).toHaveClass(/uk-label-muted/);
+test('the labels of a server: set by a click, cleared by another, always shown while set, kept in my browser', async ({ page, browser }) => {
+  await servers(page, OURS);
+  await label(page, catalog.online, 'Mark as added');
+  await labelled(page, catalog.online, 'Added');
+  // Neither the pointer nor the focus is on the row any more.
+  await page.getByRole('heading', { level: 1 }).click();
+  const added = row(page, catalog.online.host).getByRole('button', { name: 'Added', exact: true });
+  await expect(added).toHaveAttribute('title', 'Added');
+  await expect.poll(() => seen(row(page, catalog.online.host).getByRole('button', { name: 'Mark as ignored' }))).toBe(false);
+  expect(await seen(added)).toBe(true);
+  await label(page, catalog.sibling, 'Mark as ignored');
+  await expect(row(page, catalog.sibling.host).getByRole('button', { name: 'Ignored', exact: true })).toHaveAttribute('title', 'Ignored');
   // Another person's browser has its own.
+  const other = await browser.newPage();
+  await servers(other, OURS);
+  await labelled(other, catalog.online, 'Mark as added');
+  await other.close();
+  await servers(page, OURS);
+  await labelled(page, catalog.online, 'Added');
+  await labelled(page, catalog.online, 'Mark as ignored');
+  await labelled(page, catalog.sibling, 'Ignored');
+  await label(page, catalog.online, 'Added');
+  await labelled(page, catalog.online, 'Mark as added');
 });
 
-// US-B31
-test('Export labels saves my labels as a file', async ({ page }, testInfo) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await labelOf(row(page, catalog.online.host), '✅').click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export labels' }).click()]);
-  // The browser saves the colons of the time as underscores.
-  expect(download.suggestedFilename()).toMatch(/^127\.0\.0\.1_labels_\d{4}-\d{2}-\d{2}T\d{2}[:_]\d{2}[:_]\d{2}\.\d{3}Z\.json$/);
-  const file = testInfo.outputPath('labels.json');
+const menuItem = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  return page.getByRole('menuitem', { name });
+};
+/** Chooses a file for **Import labels**. */
+async function importLabels(page: Page, file: string) {
+  const item = await menuItem(page, 'Import labels');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), item.click()]);
+  await chooser.setFiles({ name: 'labels.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+}
+/** What **Export labels** saves: the file's name and what is in it. */
+async function exportLabels(page: Page): Promise<[string, string]> {
+  const item = await menuItem(page, 'Export labels');
+  const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
+  const file = test.info().outputPath(`labels-${Date.now()}.json`);
   await download.saveAs(file);
-  const saved = JSON.parse(await (await import('node:fs/promises')).readFile(file, 'utf8'));
-  expect(saved.added).toHaveLength(1);
-  expect(saved.ignored).toEqual([]);
+  return [download.suggestedFilename(), await readFile(file, 'utf8')];
+}
+const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import labels' });
+
+// US-B31, US-B32, US-B60
+test('labels exported from one browser and imported in another are its labels, once it has confirmed', async ({ page, browser }) => {
+  await servers(page, OURS);
+  for (const a of [catalog.online, catalog.xftp, catalog.jp]) await label(page, a, 'Mark as added');
+  await label(page, catalog.down, 'Mark as ignored');
+  const [name, file] = await exportLabels(page);
+  // The website is on another host here; the browser saves the colons of the time as underscores.
+  expect(name).toMatch(/^127\.0\.0\.1_labels_\d{4}-\d{2}-\d{2}T\d{2}[:_]\d{2}[:_]\d{2}\.\d{3}Z\.json$/);
+
+  const other = await browser.newPage();
+  await servers(other, `${OURS}&sortField=host&sortOrder=asc`);
+  await label(other, catalog.sibling, 'Mark as added');
+  await servers(other, NOTHING);
+  await importLabels(other, file);
+  const dialog = importDialog(other);
+  await expect(dialog).toContainText('The current labels in this browser will be replaced by the import:');
+  await expect(dialog.getByRole('listitem')).toHaveText(['Label "added": 3 servers', 'Label "ignored": 1 server']);
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await looks(other, 'import-labels', tableMasked(other), true);
+  await dialog.getByRole('button', { name: 'Replace labels' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(messages(other)).toHaveText('Labels replaced');
+  const replaced = async () => {
+    for (const a of [catalog.online, catalog.xftp, catalog.jp]) await labelled(other, a, 'Added');
+    await labelled(other, catalog.down, 'Ignored');
+    await labelled(other, catalog.sibling, 'Mark as added');
+  };
+  // The list the file was imported over is empty: the conditions are removed, and the table has the labels at once.
+  await filters(other).getByRole('button', { name: 'Clear all', exact: true }).click();
+  await replaced();
+  await servers(other, OURS);
+  await replaced();
+  await other.close();
 });
 
-const labelsFile = (added: string[], ignored: string[]) => ({
-  name: 'labels.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ added, ignored })),
-});
-
-// The question of an import is the browser's own confirmation, drawn outside the page: it has no screenshot, and its
-// text is checked.
-
-// US-B32
-test('Import labels asks to replace my labels, and replaces them when I confirm', async ({ page }) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  const dialogs = answering(page, { confirm: true });
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Import labels' }).click()]);
-  await chooser.setFiles(labelsFile(['a', 'b', 'c'], ['d']));
-  expect(await dialogs.next('confirm')).toBe(
-    'The current labels in this browser will be replaced by the import:\n\nLabel "added": 3 servers\nLabel "ignored": 1 servers\n\nContinue?',
-  );
-  await page.getByRole('button', { name: 'Export labels' }).click().catch(() => {});
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('labels_servers_uuid') ?? '{}'))).toEqual({
-    added: ['a', 'b', 'c'], ignored: ['d'],
-  });
+// US-B32b
+test('a file that is not one of labels is refused, and my labels stay', async ({ page }) => {
+  await servers(page, OURS);
+  await label(page, catalog.online, 'Mark as added');
+  for (const file of ['not JSON', '{}', '[]', '"added"', '{"other": ["a"]}']) {
+    await importLabels(page, file);
+    await expect(messages(page).first(), file).toHaveText('The file is not a labels file');
+    await expect(importDialog(page)).toBeHidden();
+    await labelled(page, catalog.online, 'Added');
+    await servers(page, OURS);
+  }
+  await labelled(page, catalog.online, 'Added');
 });
 
 // US-B33
-test('cancelling the import leaves my labels as they were', async ({ page }) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await labelOf(row(page, catalog.online.host), '✅').click();
-  const before = await page.evaluate(() => localStorage.getItem('labels_servers_uuid'));
-  const dialogs = answering(page, { confirm: false });
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Import labels' }).click()]);
-  await chooser.setFiles(labelsFile(['a'], []));
-  await dialogs.next('confirm');
-  expect(await page.evaluate(() => localStorage.getItem('labels_servers_uuid'))).toBe(before);
-  await expect(labelOf(row(page, catalog.online.host), '✅')).not.toHaveClass(/uk-label-muted/);
+test('Cancel, or Escape, leaves my labels as they were', async ({ page }) => {
+  await servers(page, OURS);
+  await label(page, catalog.online, 'Mark as added');
+  for (const leave of [() => importDialog(page).getByRole('button', { name: 'Cancel' }).click(), () => page.keyboard.press('Escape')]) {
+    await importLabels(page, '{"added": [], "ignored": ["a"]}');
+    await expect(importDialog(page)).toBeVisible();
+    await leave();
+    await expect(importDialog(page)).toBeHidden();
+    await labelled(page, catalog.online, 'Added');
+  }
+  await servers(page, OURS);
+  await labelled(page, catalog.online, 'Added');
 });
 
 // ---- Bulk mode
 
-/** Ticks the rows of the hosts, and opens bulk mode. The table is sorted by host, so the dialog goes through them in the same order every run. */
+const mode = (page: Page, n: number) => page.getByRole('button', { name: `Bulk mode (${n})`, exact: true });
+const noneTicked = async (page: Page) => {
+  await expect(page.getByRole('button', { name: /^Bulk mode/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Deselect' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: /^Select /, checked: true })).toHaveCount(0);
+};
+
+// US-B34, US-B61
+test('ticked rows count in Bulk mode, which needs two, and Deselect unticks them', async ({ page }) => {
+  await servers(page, OURS);
+  await noneTicked(page);
+  await tick(page, [catalog.online]);
+  await expect(mode(page, 1)).toBeDisabled();
+  await expect(page.getByTitle('Select 2 or more servers')).toHaveText('Bulk mode (1)');
+  await expect(page.getByRole('button', { name: 'Deselect' })).toBeVisible();
+  await tick(page, [catalog.sibling]);
+  await expect(mode(page, 2)).toBeEnabled();
+  await tick(page, [catalog.online, catalog.sibling], false);
+  await noneTicked(page);
+  await tick(page, [catalog.online, catalog.sibling]);
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await noneTicked(page);
+});
+
+// US-B34
+test('another page, page size, sort or filter unticks every server', async ({ page }) => {
+  for (const change of [
+    () => page.getByRole('button', { name: 'Next page' }).click(),
+    async () => { await pageSize(page).click(); await page.getByRole('option', { name: '10', exact: true }).click(); },
+    () => sortBy(page, 'Type'),
+    () => filterBy(page, 'And', { field: 'Status', ticked: ['Online'] }),
+  ]) {
+    await servers(page, `${OURS}&pageSize=5`);
+    await rows(page).first().getByRole('checkbox').check();
+    await expect(mode(page, 1)).toBeVisible();
+    await change();
+    await noneTicked(page);
+  }
+});
+
+// US-B53
+test('the box in the head ticks every server on the page, and unticks them', async ({ page }) => {
+  await servers(page, `${OURS}&pageSize=5`);
+  const head = page.getByRole('checkbox', { name: 'Select every server on the page' });
+  await head.check();
+  await expect(mode(page, 5)).toBeEnabled();
+  for (const r of await rows(page).all()) await expect(r.getByRole('checkbox')).toBeChecked();
+  await head.uncheck();
+  await noneTicked(page);
+});
+
+/** Ticks the servers and opens bulk mode. The table is sorted by host, so the dialog goes through them in the same order every run. */
 async function bulk(page: Page, picks: Address[]) {
-  await servers(page, 'filterHost=.test&filterStatus=true&sortField=host&sortOrder=asc');
-  for (const a of picks) await cell(row(page, a.host), '').getByRole('checkbox').check();
-  await page.getByRole('button', { name: `Bulk mode (${picks.length})` }).click();
-  return page.getByRole('dialog');
+  await screenshotted(page);
+  await tick(page, picks);
+  await mode(page, picks.length).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const order = [...picks].sort((a, b) => (a.host < b.host ? -1 : 1));
+  return { dialog, order };
 }
+/** Fails unless the dialog is at `place`, `1 of 3`, with the server `a`. */
+async function at(dialog: Locator, place: string, a: Address) {
+  await expect(dialog.getByText(place, { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: shown(a.host) })).toBeVisible();
+}
+const click = (dialog: Locator, name: string) => dialog.getByText(name, { exact: true }).click();
 
 /**
  * The dialog as its screenshot takes it, as the window shows it (the dialog and its backdrop are as tall as the
- * window), over the top of the page, where nothing a run makes anew is: the table's times, masked, would be drawn over
- * the dialog. What the dialog shows anew, the QR code of the address, which holds the stack's identity, is masked, and
- * checked to be that of `shown`.
+ * window), over the top of the page. What a run makes anew is masked: the QR code, checked to be that of `a`, the
+ * mark, and what is so in the table beneath.
  */
-async function looksBulk(page: Page, name: string, shown: Address) {
-  // The dialog's first drawing is its ✕: the QR code is the first of what it shows.
-  const qr = page.getByRole('dialog').locator('div.uk-text-center svg').first();
-  expect(await qrText(qr)).toBe(shown.uri);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await looks(page, name, [[qr, '0']], true);
+async function looksBulk(page: Page, name: string, a: Address) {
+  const dialog = page.getByRole('dialog');
+  expect(await qrText(dialog.getByRole('img', { name: 'QR code of the address' }))).toBe(a.uri);
+  await looks(page, name, [
+    ...tableMasked(page),
+    [dialog.getByRole('img', { name: 'QR code of the address' }), '0'],
+    [dialog.getByRole('heading').locator('svg'), '0'],
+  ], true);
 }
-
-/** Of `picks`, those the table shows, in its order: the order bulk mode goes through them in. */
-async function inTableOrder(page: Page, picks: Address[]): Promise<Address[]> {
-  const shown = await hosts(page);
-  return [...picks].sort((a, b) => shown.indexOf(a.host) - shown.indexOf(b.host));
-}
-
-// US-B34, US-B53
-test('ticked rows count in Bulk mode, which needs two; the head\'s box ticks all and unticks them', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=true');
-  const mode = (n: number) => page.getByRole('button', { name: `Bulk mode (${n})` });
-  await expect(mode(0)).toBeDisabled();
-  await cell(row(page, catalog.online.host), '').getByRole('checkbox').check();
-  await expect(mode(1)).toBeDisabled();
-  await mode(1).hover({ force: true });
-  await cell(row(page, catalog.sibling.host), '').getByRole('checkbox').check();
-  await expect(mode(2)).toBeEnabled();
-  await page.getByRole('columnheader').first().getByRole('checkbox').check();
-  const all = (await hosts(page)).length;
-  await expect(mode(all)).toBeEnabled();
-  await page.getByRole('columnheader').first().getByRole('checkbox').uncheck();
-  await expect(mode(0)).toBeDisabled();
-});
 
 // US-B35
-test('Bulk mode shows the first server ticked, as the table lists them, in a dialog', async ({ page }) => {
-  const picks = [catalog.online, catalog.sibling, catalog.xftp];
-  const dialog = await bulk(page, picks);
-  const first = (await inTableOrder(page, picks))[0];
-  await expect(dialog).toContainText('1 / 3');
-  await expect(dialog.getByText('URI:', { exact: true })).toBeVisible();
-  await expect(dialog.getByText(first.host)).toBeVisible();
-  await expect(dialog.getByText('Online', { exact: true })).toBeVisible();
-  await expect(dialog.getByText(/^100%\s*100%\s*100%$/)).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Next →', exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Mark as added and Next →' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: '← Back' })).toBeHidden();
-  await looksBulk(page, 'bulk-first', first);
+test('Bulk mode shows the first server ticked, as the table lists them, in a dialog', async ({ page, context }) => {
+  await allowClipboard(context);
+  const { dialog, order } = await bulk(page, [catalog.xftp, catalog.online, catalog.sibling]);
+  await at(dialog, '1 of 3', order[0]);
+  for (const text of ['Online', order[0].uri.startsWith('xftp') ? 'XFTP' : 'SMP', '🇩🇪 Germany']) await expect(dialog.getByText(text, { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('term')).toHaveText(['7 days', '30 days', '90 days']);
+  await expect(dialog.getByRole('definition')).toHaveText(['100%', '100%', '100%']);
+  await expect(dialog.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Mark as added' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Back' })).toHaveCount(0);
+  await looksBulk(page, 'bulk-first', order[0]);
+  await dialog.getByRole('button', { name: 'Copy address' }).click();
+  await expect(messages(page)).toHaveText('Address copied');
+  expect(await clipboard(page)).toBe(order[0].uri);
 });
 
-// US-B36
-test('Next → shows the next server; on the last one it reads Close and closes the dialog', async ({ page }) => {
-  const picks = [catalog.online, catalog.sibling, catalog.xftp];
-  const dialog = await bulk(page, picks);
-  const order = await inTableOrder(page, picks);
-  await dialog.getByRole('button', { name: 'Next →', exact: true }).click();
-  await expect(dialog).toContainText('2 / 3');
-  await expect(dialog.getByText(order[1].host)).toBeVisible();
-  await expect(dialog.getByRole('button', { name: '← Back' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Mark as added and Next →' })).toBeVisible();
-  await looksBulk(page, 'bulk-middle', order[1]);
-  await dialog.getByRole('button', { name: 'Next →', exact: true }).click();
-  await expect(dialog).toContainText('3 / 3');
-  await expect(dialog.getByText(order[2].host)).toBeVisible();
-  await expect(dialog.getByRole('button', { name: '← Back' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Mark as added and Close' })).toBeVisible();
+// US-B36, US-B37
+test('Next shows the next server, Back the one before; on the last one Next reads Close and closes the dialog', async ({ page }) => {
+  const { dialog, order } = await bulk(page, [catalog.online, catalog.sibling, catalog.xftp]);
+  await click(dialog, 'Next');
+  await at(dialog, '2 of 3', order[1]);
+  await expect(dialog.getByRole('button', { name: 'Back' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Mark as added' })).toBeVisible();
+  await click(dialog, 'Back');
+  await at(dialog, '1 of 3', order[0]);
+  await click(dialog, 'Next');
+  await click(dialog, 'Next');
+  await at(dialog, '3 of 3', order[2]);
+  await expect(dialog.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
   await looksBulk(page, 'bulk-last', order[2]);
-  await dialog.locator('button', { hasText: /^Close$/ }).click();
+  // The dialog's ✕ is named Close too: the button is the first of the two.
+  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
   await expect(dialog).toBeHidden();
-});
-
-// US-B37
-test('← Back shows the server before', async ({ page }) => {
-  const dialog = await bulk(page, [catalog.online, catalog.sibling]);
-  await dialog.getByRole('button', { name: 'Next →', exact: true }).click();
-  await dialog.getByRole('button', { name: '← Back' }).click();
-  await expect(dialog).toContainText('1 / 2');
 });
 
 // US-B38
-test('Mark as added sets the ✅ label, goes on as Next → does, and saves the label in my browser', async ({ page }) => {
-  const dialog = await bulk(page, [catalog.online, catalog.sibling]);
-  await dialog.getByRole('button', { name: 'Mark as added and Next →' }).click();
-  await expect(dialog).toContainText('2 / 2');
-  await dialog.getByRole('button', { name: 'Mark as added and Close' }).click();
+test('Mark as added sets the label Added, goes on as Next does, and is kept in my browser', async ({ page }) => {
+  const { dialog, order } = await bulk(page, [catalog.online, catalog.sibling]);
+  await dialog.getByRole('button', { name: 'Mark as added' }).click();
+  await at(dialog, '2 of 2', order[1]);
+  await dialog.getByRole('button', { name: 'Mark as added' }).click();
   await expect(dialog).toBeHidden();
-  await expect(labelOf(row(page, catalog.online.host), '✅')).not.toHaveClass(/uk-label-muted/);
-  await expect(labelOf(row(page, catalog.sibling.host), '✅')).not.toHaveClass(/uk-label-muted/);
-  await page.reload();
-  await expect(labelOf(row(page, catalog.online.host), '✅')).not.toHaveClass(/uk-label-muted/);
-  await expect(labelOf(row(page, catalog.sibling.host), '✅')).not.toHaveClass(/uk-label-muted/);
+  for (const a of order) await labelled(page, a, 'Added');
+  await servers(page, OURS);
+  for (const a of order) await labelled(page, a, 'Added');
+  await labelled(page, catalog.xftp, 'Mark as added');
 });
 
 // US-B39
 test('the dialog\'s ✕ and Escape close it', async ({ page }) => {
-  const dialog = await bulk(page, [catalog.online, catalog.sibling]);
-  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+  const { dialog } = await bulk(page, [catalog.online, catalog.sibling]);
+  // On the first of two servers there is no other Close.
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toBeHidden();
-  const again = await bulk(page, [catalog.online, catalog.sibling]);
+  await mode(page, 2).click();
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(again).toBeHidden();
+  await expect(dialog).toBeHidden();
 });
 
 // ---- A server's page
 
+const uptimes = (page: Page) => Promise.all(['7 days', '30 days', '90 days'].map(async (period) => (await fact(page, period)).innerText()));
+
 // US-B40
-test('a server\'s page: its type and host, its identity, the QR code, the table\'s values and its history', async ({ page }) => {
+test('a server\'s page: its host, its status, its facts, the QR code and its history', async ({ page, context }) => {
+  await allowClipboard(context);
   await openServerPage(page, catalog.online);
-  await expect(page.getByRole('heading', { name: `SMP ${catalog.online.host}` })).toBeVisible();
-  await expect(page.getByText(`Identity ${catalog.online.identity}`)).toBeVisible();
+  await expect(page).toHaveTitle(`${catalog.online.host} · SimpleX Catalog`); // US-A18
+  await expect(main(page).getByRole('link', { name: 'Servers', exact: true })).toBeVisible();
+  await expect(main(page).getByText('Online', { exact: true }).first()).toBeVisible();
+  await expect(main(page).getByText('SMP', { exact: true })).toBeVisible();
+  expect(await uptimes(page)).toEqual(['100%', '100%', '100%']);
+  await expect(await fact(page, 'Location')).toHaveText('🇩🇪 Germany');
+  await expect(await fact(page, 'Info page')).toHaveText('None');
+  await expect(await fact(page, 'Identity')).toContainText(catalog.online.identity);
   // Every SMP server of the stack has the identity of the stack's SMP server: the others are many.
-  await expect(page.getByRole('link', { name: /^There are \d+ more servers with this identity →$/ })).toBeVisible();
-  await expect(page.getByText('URI:', { exact: true })).toBeVisible();
-  for (const label of ['Location', 'Status', 'Uptime', 'Info page', 'Last check', 'Added at', 'Labels', 'URI', 'Complaints address']) {
-    await expect(page.getByRole('cell', { name: label, exact: true })).toBeVisible();
-  }
-  const table = page.getByRole('table');
-  await expect(table.getByRole('row', { name: /^Status/ })).toContainText('Online');
-  await expect(table.getByRole('row', { name: /^Uptime/ })).toContainText('100%');
-  await expect(table.getByRole('row', { name: /^Last check/ })).toContainText('ago');
+  await expect((await fact(page, 'Identity')).getByRole('link')).toHaveText(/^There are \d+ more servers with this identity$/);
+  await expect(await fact(page, 'Checked')).toHaveText(AGO);
+  await expect(await fact(page, 'Added')).toHaveText(AGO);
   // The stack's SMP server gives no address for complaints.
-  await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
-  await expect(complaintsRow(page).getByRole('link')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Availability History' })).toBeVisible();
-  const entries = page.locator('.timeline-entry');
-  await expect(entries).toHaveCount(1);
-  await expect(entries.first()).toContainText('Online');
-  await expect(entries.first()).toContainText('Not Available');
-  await expect(entries.first().locator('.timeline-dot')).toHaveCSS('background-color', 'rgb(240, 80, 110)');
-  // What a run makes anew, which the screenshot masks: the stack's identity and the QR code of an address with it,
-  // how many servers share it so far, and the times.
-  expect(await qrText(page.locator('.uk-card svg'))).toBe(catalog.online.uri);
-  await expect(table.getByRole('row', { name: /^Added at/ })).toContainText('ago');
-  await expect(entries.locator('.timeline-date')).toHaveText([DATE_TIME]);
-  await looks(page, 'server', [
-    [page.locator('.uk-card code'), '0'],
-    [page.locator('.uk-card svg'), '0'],
-    [page.getByRole('link', { name: /^There are \d+ more servers/ }), '20em'],
-    [table.getByText(/ ago$/), '10em'],
-    [page.locator('.timeline-date'), '8em'],
-  ]);
+  await expect(await fact(page, 'Complaints address')).toHaveText('Not specified');
+  await expect(page.getByText('Scan it in SimpleX', { exact: true })).toBeVisible();
+  expect(await qrText(qr(page))).toBe(catalog.online.uri);
+  await expect(page.getByRole('heading', { name: 'Availability history' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'The last 90 days, none of them with an offline check' })).toBeVisible();
+  await expect(bars(page)).toHaveCount(90);
+  await expect(bars(page).last()).toHaveAttribute('title', /^[A-Z][a-z]{2} \d{1,2}, \d{4}: online$/);
+  await expect(bars(page).first()).toHaveAttribute('title', /: no check$/);
+  await expect(changes(page)).toHaveCount(1);
+  await expect(changes(page).getByRole('cell')).toHaveText([DATE_TIME, 'Online']);
+  await expect(page.getByRole('button', { name: /^Show all/ })).toHaveCount(0);
+  await looks(page, 'server', serverMasked(page));
+  await main(page).getByRole('button', { name: 'Copy address' }).click();
+  await expect(messages(page)).toHaveText('Address copied');
+  expect(await clipboard(page)).toBe(catalog.online.uri);
 });
 
-test('a server unchecked yet has no availability data, and no address for complaints', async ({ page }) => {
-  await openServerPage(page, catalog.unchecked);
-  await expect(page.getByText('No availability data yet.')).toBeVisible();
-  await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Unknown');
-  await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
+/** A server's identity on its page, and the link to those that share it. */
+const identityOf = (page: Page) => main(page).getByRole('definition').filter({ hasText: /^[\w-]{43}/ });
+
+/** What a run makes anew on a server's page, which a screenshot masks: its mark, its identity and the QR code of an address with it, how many servers share it so far, and the times. */
+const serverMasked = (page: Page): Masked[] => [
+  [main(page).locator('svg:left-of(h1)').first(), '0'],
+  [identityOf(page), '0'],
+  [qr(page), '0'],
+  [main(page).getByText(/ ago$/).and(page.getByRole('time')), '10em'],
+  [changes(page).getByText(DATE_TIME), '14em'],
+];
+
+// US-B40, US-B30
+test('the labels of a server on its page', async ({ page }) => {
+  await openServerPage(page, catalog.online);
+  await main(page).getByRole('button', { name: 'Mark as added' }).click();
+  await main(page).getByRole('button', { name: 'Mark as ignored' }).click();
+  await expect(main(page).getByRole('button', { name: 'Added', exact: true })).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'Ignored', exact: true })).toBeVisible();
+  await main(page).getByRole('button', { name: 'Ignored', exact: true }).click();
+  await expect(main(page).getByRole('button', { name: 'Mark as ignored' })).toBeVisible();
+  await servers(page, OURS);
+  await labelled(page, catalog.online, 'Added');
+  await labelled(page, catalog.online, 'Mark as ignored');
 });
 
-// US-B40 with an address for complaints, US-B55: see the end of the file.
+// US-B40
+test('the page of a server not checked yet', async ({ page }) => {
+  await openServerPage(page, catalog.long);
+  await expect(main(page).getByText('Unknown', { exact: true })).toBeVisible();
+  expect(await uptimes(page)).toEqual(['N/A', 'N/A', 'N/A']);
+  await expect(await fact(page, 'Location')).toHaveText('Not known yet');
+  await expect(await fact(page, 'Info page')).toHaveText('None');
+  await expect(await fact(page, 'Checked')).toHaveText('Not checked yet');
+  await expect(await fact(page, 'Complaints address')).toHaveText('Not specified');
+  await expect(page.getByText('No availability data yet.', { exact: true })).toBeVisible();
+  // Its host is made anew too.
+  await looks(page, 'server-unchecked', [...serverMasked(page), [page.getByRole('heading', { level: 1 }), '20em']]);
+});
 
-test('an offline server\'s history: Offline, and its info page Not Available', async ({ page }) => {
+// US-B40
+test('the page of a server offline', async ({ page }) => {
   await openServerPage(page, catalog.down);
-  const entry = page.locator('.timeline-entry').first();
-  await expect(entry).toContainText('Offline');
-  await expect(entry).toContainText('Not Available');
-  await expect(entry.locator('.timeline-dot')).toHaveCSS('background-color', 'rgb(240, 80, 110)');
+  await expect(main(page).getByText('Offline', { exact: true }).first()).toBeVisible();
+  expect(await uptimes(page)).toEqual(['0%', '0%', '0%']);
+  await expect(page.getByRole('img', { name: 'The last 90 days, 1 of them with an offline check' })).toBeVisible();
+  await expect(bars(page).last()).toHaveAttribute('title', /: offline$/);
+  await expect(changes(page).getByRole('cell')).toHaveText([DATE_TIME, 'Offline']);
+  await looks(page, 'server-offline', serverMasked(page));
 });
 
-test('a server without others of its identity says nothing of them', async ({ page }) => {
-  await openServerPage(page, catalog.stranger);
-  await expect(page.getByText(/more servers? with this identity/)).toBeHidden();
+// US-B65: a server whose status changed more than 6 times is in the catalog as large as production alone: volume.spec.ts.
+
+// US-B40
+test('the history of a server that was online and then offline: each change, the latest first, and its days', async ({ page }) => {
+  await openServerPage(page, { host: LAPSED });
+  await expect(changes(page)).toHaveCount(2);
+  await expect(changes(page).nth(0)).toContainText('Offline');
+  await expect(changes(page).nth(1)).toContainText('Online');
+  const days = await Promise.all((await bars(page).all()).map(async (bar) => (await bar.getAttribute('title'))!.split(': ')[1]));
+  expect(days).toHaveLength(90);
+  expect(new Set(days)).toEqual(new Set(['no check', 'online', 'offline', ...(days.includes('offline for a part of the day') ? ['offline for a part of the day'] : [])]));
+  expect(days.lastIndexOf('online')).toBeLessThan(days.indexOf('offline'));
+});
+
+// US-B40, US-B7
+test('the info page of a server is a link on its page', async ({ page }) => {
+  await servers(page, INFORMING_ONE);
+  await row(page, INFORMING.host).getByRole('link', { name: INFORMING.host }).click();
+  const link = main(page).getByRole('link', { name: `https://${INFORMING.host}`, exact: true });
+  await expect(await fact(page, 'Info page')).toHaveText(`https://${INFORMING.host}`);
+  expect(await opensTab(page, link)).toBe(`https://${INFORMING.host}/`);
+});
+
+test.describe('a server\'s page on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  // US-B40
+  test('the history has a bar for each of the last 45 days', async ({ page }) => {
+    await servers(page, OURS);
+    await card(page, catalog.online.host).getByRole('link', { name: catalog.online.host }).tap();
+    await expect(page.getByRole('img', { name: 'The last 45 days, none of them with an offline check' })).toBeVisible();
+    await expect(bars(page)).toHaveCount(45);
+    await heldTo(identityOf(page), 4);
+    await looks(page, 'server-phone', serverMasked(page));
+  });
+});
+
+// US-B64
+test('← Servers leads back to the list as I left it, at the place I left it at', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await servers(page, 'filter=none&sortField=host&sortOrder=asc&pageSize=10');
+  const first = await hosts(page);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByText(/^Page 2 of \d+$/)).toBeVisible();
+  await expect.poll(() => hosts(page)).not.toEqual(first);
+  const listed = await hosts(page);
+  const last = rows(page).last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(page.getByRole('heading', { level: 1 })).not.toBeInViewport();
+  const url = page.url();
+  await last.getByRole('link').first().click();
+  await expect(page.getByRole('heading', { name: 'Availability history' })).toBeVisible();
+  await main(page).getByRole('link', { name: 'Servers', exact: true }).click();
+  await expect(page).toHaveURL(url);
+  await expect.poll(() => hosts(page)).toEqual(listed);
+  await expect(title(page, 'Server')).toHaveAttribute('aria-sort', 'ascending');
+  await expect(last).toBeInViewport();
 });
 
 // US-B41
 test('the link to the servers of the same identity opens the table with them', async ({ page }) => {
   // The XFTP server is added twice, under two names: one more server of its identity.
   await openServerPage(page, catalog.xftp);
-  await page.getByRole('link', { name: 'There is 1 more server with this identity →' }).click();
-  await expect(page).toHaveURL(`${WEBSITE}/#/servers?filterIdentity=${encodeURIComponent(catalog.xftp.identity)}`);
-  await expect(page.getByPlaceholder('Filter by identity')).toHaveValue(catalog.xftp.identity);
+  await page.getByRole('link', { name: 'There is 1 more server with this identity', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`^${WEBSITE}/#/servers\\?`));
+  await expectConditions(page, [`Identity contains ${catalog.xftp.identity}`]);
+  await expect(found(page)).toHaveText('2 servers');
+  await shows(page, catalog.xftp.host);
   await shows(page, catalog.xftpJp.host);
 });
 
 // US-B42
-test('a page of a server the catalog does not have says so', async ({ page }) => {
+test('a page of a server the catalog does not have says so, and leads to all of them', async ({ page }) => {
   await open(page, '/#/servers/00000000-0000-0000-0000-000000000000');
-  await expect(page.getByText('Server not found.')).toBeVisible();
+  await expect(main(page).getByText('Server not found', { exact: true })).toBeVisible();
+  await looks(page, 'server-not-found');
+  await main(page).getByRole('link', { name: 'All servers' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Servers' })).toBeVisible();
 });
 
 // ---- Adding a server
-//
-// The website asks for the address and tells what it did in the browser's own dialogs, drawn outside the page: they
-// have no screenshot, and their texts are checked.
 
 // US-B43
-test('Add server anonymously asks for the server\'s address', async ({ page }) => {
-  await servers(page);
-  const dialogs = answering(page, { prompt: null });
-  await page.getByRole('button', { name: ADD }).click();
-  expect(await dialogs.next('prompt')).toBe('Enter SMP or XFTP server URI:');
+test('Add server asks for the server\'s address', async ({ page }) => {
+  await servers(page, NOTHING);
+  await page.getByRole('button', { name: 'Add server', exact: true }).click();
+  const dialog = addDialog(page, 'server');
+  await expect(dialog).toContainText('Paste its SMP or XFTP address.');
+  const field = dialog.getByRole('textbox', { name: 'Address of the server' });
+  await expect(field).toHaveAttribute('placeholder', 'smp://identity@smp.example.com');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  const send = dialog.getByRole('button', { name: 'Add server', exact: true });
+  await expect(send).toBeDisabled();
+  await looks(page, 'add-server', tableMasked(page), true);
+  await field.fill('smp');
+  await expect(send).toBeEnabled();
+  await field.fill('');
+  await expect(send).toBeDisabled();
 });
 
 // US-B44
 test('a server entered is added, and is in the table at once, Unknown until its first check', async ({ page }) => {
-  const a = unknownServer();
-  await servers(page);
-  const { told } = await add(page, ADD, a.uri);
-  expect(told).toBe('The server is added to the database. If the server is available, it will soon appear in the table for everyone.');
-  // Not under the Active of a first visit: it is not online yet.
-  await hides(page, a.host.slice(-30));
-  await servers(page, `filterHost=${encodeURIComponent(a.host)}`);
-  await expect(cell(row(page, a.host.slice(-30)), 'Status')).toHaveText('Unknown');
-  await select(page, 'Inactive').selectOption({ label: 'Any' });
-  await shows(page, a.host.slice(-30));
+  const a = unknownServer('entered');
+  await servers(page, `filter=host:contains:${a.host}`);
+  await expect(found(page)).toHaveText('0 servers');
+  expect(await add(page, 'server', a.uri)).toBe(ADDED);
+  await expectRow(page, a.host, { Status: 'Unknown', Type: 'SMP' });
+  // Not with the condition of a first visit: it is not online yet.
+  await servers(page, 'filter=status:is:online');
+  await hides(page, a.host);
 });
 
 // US-B44
@@ -937,40 +1205,35 @@ test('a SMP or XFTP address is added in every form: with a port, a password, sev
   ];
   await servers(page);
   for (const [address, named] of forms) {
-    const { told } = await add(page, ADD, address);
-    expect(told, address).toBe('The server is added to the database. If the server is available, it will soon appear in the table for everyone.');
-    for (const host of named) {
-      await servers(page, `filterHost=${encodeURIComponent(host)}&filterStatus=`);
-      await shows(page, host.slice(-30));
-    }
+    expect(await add(page, 'server', address), address).toBe(ADDED);
+    for (const host of named) await shows(page, host);
   }
 });
 
 // US-B45
 test('an address with several hosts adds a server for each, with the same identity', async ({ page }) => {
-  const first = smpServer('JP');
-  const second = downServer();
-  await servers(page);
-  const { told } = await add(page, ADD, `smp://${first.identity}@${first.host},${second.host}`);
-  expect(told).toContain('The server is added to the database.');
-  await servers(page, `filterIdentity=${encodeURIComponent(first.identity)}`);
-  await shows(page, first.host);
-  await shows(page, second.host.slice(-30));
+  const identity = fingerprint();
+  const [first, second] = [`several-${token()}.nowhere.test`, `several-${token()}.nowhere.test`];
+  await servers(page, `filter=identity:contains:${identity}`);
+  await expect(found(page)).toHaveText('0 servers');
+  expect(await add(page, 'server', `smp://${identity}@${first},${second}`)).toBe(ADDED);
+  await expect(found(page)).toHaveText('2 servers');
+  await shows(page, first);
+  await shows(page, second);
 });
 
 // US-B46
 test('an address the catalog has already is accepted the same way, and changes nothing', async ({ page }) => {
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await expect(row(page, catalog.online.host)).toHaveCount(1);
-  const { told } = await add(page, ADD, catalog.online.uri);
-  expect(told).toBe('The server is added to the database. If the server is available, it will soon appear in the table for everyone.');
-  await servers(page, `filterHost=${catalog.online.host}`);
-  await expect(row(page, catalog.online.host)).toHaveCount(1);
+  await servers(page, `filter=host:contains:${catalog.online.host}`);
+  await expect(found(page)).toHaveText('1 server');
+  expect(await add(page, 'server', catalog.online.uri)).toBe(ADDED);
+  await servers(page, `filter=host:contains:${catalog.online.host}`);
+  await expect(found(page)).toHaveText('1 server');
+  await expectRow(page, catalog.online.host, { Status: 'Online' });
 });
 
-// US-B47, US-B54
-test('an address that is not a SMP or XFTP server\'s address is refused with the reason, and cancelling does nothing', async ({ page }) => {
-  await servers(page);
+// US-B47
+test('an address that is not a SMP or XFTP server\'s address is refused with the reason, and nothing is added', async ({ page }) => {
   const id = fingerprint();
   const host = `refused-${token()}.nowhere.test`;
   const refused: [string, string][] = [
@@ -993,64 +1256,87 @@ test('an address that is not a SMP or XFTP server\'s address is refused with the
     ),
     [`xftp://${id}@${host},10.0.0.1`, 'Hostname is not allowed'],
   ];
-  for (const [address, expected] of refused) {
-    expect((await add(page, ADD, address)).told, address).toBe(expected);
+  await servers(page, NOTHING);
+  for (const [address, reason] of refused) {
+    expect(await add(page, 'server', address), address).toBe(reason);
+    // The dialog stays open, with what was entered.
+    await expect(addDialog(page, 'server').getByRole('textbox')).toHaveValue(address);
   }
+  await add(page, 'server', 'https://smp.example.com');
+  await looks(page, 'add-server-refused', tableMasked(page), true);
   // Nothing is added: not the public host of an address that names a forbidden one too.
-  await servers(page, `filterHost=${encodeURIComponent(host)}&filterStatus=`);
-  await expect(page.getByText('Total servers matching filters: 0')).toBeVisible();
+  await servers(page, `filter=host:contains:${host}`);
+  await expect(found(page)).toHaveText('0 servers');
   expect(await serverAdded(host)).toBe(false);
+});
 
-  const dialogs = answering(page, { prompt: null });
-  await page.getByRole('button', { name: ADD }).click();
-  await dialogs.next('prompt');
-  await dialogs.none('alert');
-  const empty = answering(page, { prompt: '' });
-  await page.getByRole('button', { name: ADD }).click();
-  await empty.next('prompt');
-  await empty.none('alert');
+// US-B47b
+test('an address added while the catalog cannot be reached is not, and the dialog says so', async ({ page, context }) => {
+  const a = unknownServer('unreached');
+  await servers(page);
+  await context.setOffline(true);
+  expect(await add(page, 'server', a.uri)).toBe('The server could not be added. Check your connection and try again.');
+  await expect(addDialog(page, 'server').getByRole('textbox')).toHaveValue(a.uri);
+  // Once it can be reached, the same is added from there.
+  await context.setOffline(false);
+  await addDialog(page, 'server').getByRole('button', { name: 'Add server', exact: true }).click();
+  await expect(messages(page)).toHaveText(ADDED);
+  await shows(page, a.host);
+});
+
+// US-B54
+test('Cancel, or Escape, closes the dialog, and nothing is added', async ({ page }) => {
+  const a = unknownServer('cancelled');
+  await servers(page);
+  for (const leave of [() => addDialog(page, 'server').getByRole('button', { name: 'Cancel' }).click(), () => page.keyboard.press('Escape')]) {
+    await page.getByRole('button', { name: 'Add server', exact: true }).click();
+    await addDialog(page, 'server').getByRole('textbox').fill(a.uri);
+    await leave();
+    await expect(addDialog(page, 'server')).toBeHidden();
+  }
+  await expect(messages(page)).toHaveCount(0);
+  expect(await serverAdded(a.host)).toBe(false);
 });
 
 // ---- What the checks show
 
 // US-B48
 test('after a check a server answering shows Online, one that does not Offline, and the check is in its history', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  await expect(cell(row(page, catalog.online.host), 'Status')).toHaveText('Online');
-  await expect(cell(row(page, catalog.xftp.host), 'Status')).toHaveText('Online');
-  await expect(cell(row(page, catalog.down.host.slice(-30)), 'Status')).toHaveText('Offline');
-  await expect(cell(row(page, catalog.online.host), 'Last Check')).toHaveText(/(a few seconds|a minute|\d+ minutes?|an hour) ago/);
-  await openServerPage(page, catalog.online);
-  await expect(page.locator('.timeline-entry')).toHaveCount(1);
+  await servers(page, OURS);
+  await expectRow(page, catalog.online.host, { Status: 'Online', Checked: AGO });
+  await expectRow(page, catalog.xftp.host, { Status: 'Online', Checked: AGO });
+  await expectRow(page, catalog.down.host, { Status: 'Offline', Checked: AGO });
+  await expectRow(page, catalog.stranger.host, { Status: 'Offline', Checked: AGO });
+  await openServerPage(page, catalog.stranger);
+  // No other server has its identity: its page says nothing of others.
+  await expect(await fact(page, 'Identity')).toHaveText(catalog.stranger.identity);
+  await expect(changes(page).getByRole('cell')).toHaveText([DATE_TIME, 'Offline']);
 });
 
 // US-B49
-test('after a check the location of a server on Tor, I2P or Yggdrasil is that network', async ({ page }) => {
-  await servers(page, 'filterHost=.');
-  await expect(cell(row(page, catalog.tor.host.slice(-30)), 'Location')).toContainText('TOR');
-  await expect(cell(row(page, catalog.i2p.host.slice(-30)), 'Location')).toContainText('I2P');
-  await expect(cell(row(page, catalog.ygg.host.slice(-30)), 'Location')).toContainText('Yggdrasil');
-  // A server on the clearnet is in the country of its address.
-  await expect(cell(row(page, catalog.online.host), 'Location')).toContainText('Germany');
-  await expect(cell(row(page, catalog.jp.host), 'Location')).toContainText('Japan');
-  await expect(cell(row(page, catalog.br.host), 'Location')).toContainText('Brazil');
-  await servers(page, 'filterHost=nowhere');
-  await expect(cell(row(page, catalog.unchecked.host.slice(-30)), 'Location')).toHaveText('');
+test('after a check the location of a server is the country of its host, or the network it is on', async ({ page }) => {
+  await servers(page);
+  for (const [{ host }, Location] of [
+    [catalog.online, '🇩🇪 Germany'], [catalog.jp, '🇯🇵 Japan'], [catalog.br, '🇧🇷 Brazil'], [catalog.tor, '🧅 Tor'], [catalog.i2p, '🧄 I2P'], [catalog.ygg, '🌿 Yggdrasil'], [catalog.unchecked, ''],
+  ] as const) await expectRow(page, host, { Location });
 });
 
-// US-B50: see US-B7
+// US-B50: a server's info page is found by asking its host over HTTPS for a page that mentions SimpleX, through the
+// stack's gateway; the stack has no HTTPS server whose certificate the validator trusts, so a check that finds one is
+// not caused from outside: left to the unit tests.
 
 // US-B51
 test('after a check a server\'s uptime is the share of the hours it was Online', async ({ page }) => {
-  await servers(page, 'filterHost=.test&filterStatus=');
-  await expect(cell(row(page, catalog.online.host), 'Uptime')).toHaveText(/^100%\s*100%\s*100%$/);
-  await expect(cell(row(page, catalog.down.host.slice(-30)), 'Uptime')).toHaveText(/^0%\s*0%\s*0%$/);
-  await expect(cell(row(page, catalog.unchecked.host.slice(-30)), 'Uptime')).toHaveText(/^N\/A\s*N\/A\s*N\/A$/);
+  await servers(page, 'filter=host:contains:.test');
+  await expectRow(page, catalog.online.host, { 'Uptime 7d': '100%', '30d': '100%', '90d': '100%' });
+  await expectRow(page, catalog.down.host, { 'Uptime 7d': '0%', '30d': '0%', '90d': '0%' });
+  await expectRow(page, catalog.unchecked.host, { 'Uptime 7d': 'N/A', '30d': 'N/A', '90d': 'N/A' });
+  // First checked 30 days ago, online until four days ago: 3 days of 7, 26 of 30, and the hours before its first check do not count.
+  await servers(page, `filter=host:contains:${LAPSED}`);
+  await expectRow(page, LAPSED, { 'Uptime 7d': /^4[0-9]%$/, '30d': /^8[5-9]%$/, '90d': /^8[5-9]%$/ });
 });
 
-// US-B56, US-B56b, US-B56c: see the end of the file.
-
-// ---- A server's address for complaints
+// ---- A server's address for complaints, and a server that stops answering and answers again
 //
 // Its servers are added and checked after every other test of the file has run, so the screens those compare
 // (the map, the tables) are those of the catalog above. A server takes only a SimpleX contact link as its address
@@ -1061,7 +1347,7 @@ interface Complaining {
   https: Address; // answers, in Germany, and gives COMPLAINTS.https for complaints
   simplex: Address; // answers, in Germany, and gives COMPLAINTS.simplex for complaints
   none: Address; // answers, in Germany, and sends its information with no address for complaints
-  leaving: Address; // as `https`, on a server of its own, which the last test stops
+  leaving: Address; // as `https`, on a server of its own, which the last tests stop
 }
 
 test.describe('a server\'s address for complaints', () => {
@@ -1079,11 +1365,8 @@ test.describe('a server\'s address for complaints', () => {
           none: informingServer('smp-no-complaints'),
           leaving: informingServer('smp-complaints-leaving'),
         };
-        await open(page, '/#/servers?filterStatus=');
-        for (const a of [c.https, c.simplex, c.none, c.leaving]) {
-          const { told } = await add(page, ADD, a.uri);
-          expect(told).toContain('The server is added to the database.');
-        }
+        await open(page, '/#/servers?filter=none');
+        for (const a of [c.https, c.simplex, c.none, c.leaving]) expect(await add(page, 'server', a.uri)).toBe(ADDED);
         await validate('servers');
         await page.close();
         return { value: c, save: c };
@@ -1092,43 +1375,48 @@ test.describe('a server\'s address for complaints', () => {
     );
   });
 
-  const addressLink = (page: Page, address: string) => complaintsRow(page).getByRole('link', { name: address, exact: true });
+  const complaints = (page: Page) => fact(page, 'Complaints address');
+  const addressLink = async (page: Page, address: string) => (await complaints(page)).getByRole('link', { name: address, exact: true });
+  const status = (page: Page, text: 'Online' | 'Offline') => expect(main(page).getByText(text, { exact: true }).first()).toBeVisible();
 
   // US-B40
   test('a server\'s page shows the address it gives for complaints, as a link reading it, whole on hover', async ({ page }) => {
     await openServerPage(page, complaining.https);
-    const link = addressLink(page, COMPLAINTS.https);
+    const link = await addressLink(page, COMPLAINTS.https);
     await expect(link).toBeVisible();
     await expect(link).toHaveAccessibleDescription(COMPLAINTS.https);
-    await expect(complaintsRow(page)).not.toContainText('Not specified');
-    // On a phone the address is wider than its cell: cut with `…`, as the screenshot shows. What a run makes anew,
-    // which it masks: the server's identity and the QR code of an address with it, and the times.
-    const table = page.getByRole('table');
-    await expect(table.getByRole('row', { name: /^Last check/ })).toContainText('ago');
-    await expect(page.getByText(/more servers? with this identity/)).toBeHidden();
-    await looks(page, 'server-complaints-address', [
-      [page.locator('.uk-card code'), '0'],
-      [page.locator('.uk-card svg'), '0'],
-      [table.getByText(/ ago$/), '10em'],
-      [page.locator('.timeline-date'), '8em'],
-    ]);
+    await expect(await complaints(page)).toHaveText(COMPLAINTS.https);
+    await expect(page.getByText(/more servers? with this identity/)).toHaveCount(0);
+    await looks(page, 'server-complaints-address', serverMasked(page));
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    // US-B40
+    test('an address for complaints wider than its place is cut with …, and the link still reads it whole', async ({ page }) => {
+      await servers(page, `filter=host:contains:${complaining.https.host}`);
+      await card(page, complaining.https.host).getByRole('link', { name: complaining.https.host }).tap();
+      const link = await addressLink(page, COMPLAINTS.https);
+      await expect(link).toHaveAccessibleDescription(COMPLAINTS.https);
+      const cut = await link.evaluate((element) => ({
+        wider: element.scrollWidth > element.clientWidth, inSight: element.getBoundingClientRect().right <= innerWidth, ends: getComputedStyle(element).textOverflow,
+      }));
+      expect(cut).toEqual({ wider: true, inSight: true, ends: 'ellipsis' });
+      await heldTo(identityOf(page), 4);
+      await looks(page, 'server-complaints-address-phone', serverMasked(page));
+    });
   });
 
   // US-B55
-  test('the address given for complaints opens in a new tab', async ({ page, context }) => {
-    await stubOtherWebsites(context);
+  test('the address given for complaints opens in a new tab', async ({ page }) => {
     await openServerPage(page, complaining.https);
-    const link = addressLink(page, COMPLAINTS.https);
-    await expect(link).toHaveAttribute('target', '_blank');
     const before = page.url();
-    expect(await opensTab(page, link)).toBe(COMPLAINTS.https);
+    expect(await opensTab(page, await addressLink(page, COMPLAINTS.https))).toBe(COMPLAINTS.https);
     expect(page.url()).toBe(before);
-  });
-
-  test('an address given for complaints as a simplex: link opens in a new tab too', async ({ page }) => {
+    // Following a `simplex:` link hands it to SimpleX, which the browser of the tests has not: where it leads is checked, not followed.
     await openServerPage(page, complaining.simplex);
-    const link = addressLink(page, COMPLAINTS.simplex);
-    // Following it hands it to SimpleX, which the browser of the tests has not: where it leads is checked, not followed.
+    const link = await addressLink(page, COMPLAINTS.simplex);
     await expect(link).toHaveAttribute('href', COMPLAINTS.simplex);
     await expect(link).toHaveAttribute('target', '_blank');
   });
@@ -1136,9 +1424,9 @@ test.describe('a server\'s address for complaints', () => {
   // US-B56
   test('after a check a server shows the SimpleX address it answered with for complaints', async ({ page }) => {
     await openServerPage(page, complaining.https);
-    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+    await expect(await addressLink(page, COMPLAINTS.https)).toBeVisible();
     await openServerPage(page, complaining.simplex);
-    await expect(addressLink(page, COMPLAINTS.simplex)).toBeVisible();
+    await expect(await addressLink(page, COMPLAINTS.simplex)).toBeVisible();
   });
 
   // US-B56b
@@ -1146,25 +1434,30 @@ test.describe('a server\'s address for complaints', () => {
     // One that sends its information without it, and the stack's SMP server, which sends none.
     for (const a of [complaining.none, catalog.online]) {
       await openServerPage(page, a);
-      await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Online');
-      await expect(complaintsRow(page)).toHaveText(/^Complaints address\s*Not specified$/);
-      await expect(complaintsRow(page).getByRole('link')).toHaveCount(0);
+      await status(page, 'Online');
+      await expect(await complaints(page)).toHaveText('Not specified');
+      await expect((await complaints(page)).getByRole('link')).toHaveCount(0);
     }
   });
 
-  // US-B56c comes last: it takes a server down and checks again, which every server's last check shows.
+  // The last two take a server down and check again, which every server's last check shows.
+
+  // US-B56c, US-B48
   test('after a check that finds a server not answering its page shows the address the check before read', async ({ page }) => {
     test.setTimeout(900_000);
     await openServerPage(page, complaining.leaving);
-    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+    await expect(await addressLink(page, COMPLAINTS.https)).toBeVisible();
     serverGoesOffline('smp-complaints-leaving');
     await validate('servers');
     await openServerPage(page, complaining.leaving);
-    await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Offline');
-    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
-    // The server that answers still gives it.
+    await status(page, 'Offline');
+    await expect(await addressLink(page, COMPLAINTS.https)).toBeVisible();
+    await expect(changes(page)).toHaveCount(2);
+    await expect(changes(page).first()).toContainText('Offline');
+    // The server that answers still gives it, and a check that found what the one before did is no change.
     await openServerPage(page, complaining.https);
-    await expect(page.getByRole('row', { name: /^Status/ })).toContainText('Online');
-    await expect(addressLink(page, COMPLAINTS.https)).toBeVisible();
+    await status(page, 'Online');
+    await expect(await addressLink(page, COMPLAINTS.https)).toBeVisible();
+    await expect(changes(page)).toHaveCount(1);
   });
 });

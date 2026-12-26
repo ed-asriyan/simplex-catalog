@@ -3,7 +3,7 @@
 -- was online, what a check found holding from its hour until the next check's, the latest's until
 -- now; null (shown N/A) while it has no check in the last 90 days.
 begin;
-select plan(28);
+select plan(32);
 
 -- the hour the view counts from, and the nth server of this test
 create function public.h() returns timestamp language sql as $$ select date_trunc('hour', now()::timestamp) $$;
@@ -22,29 +22,35 @@ insert into servers (uuid, protocol, host_uuid, identity_uuid)
 -- 5..8 have an offline and an online check across the edge of a period (the offline one a minute outside it)
 -- 9 has online and offline checks mixed; 10 got its checks in another order than they were made; 11 was never online
 -- 12 was last checked before the 90 days
-insert into server_statuses (server_uuid, status, country, info_page_available, created_at) values
-  (public.sid(2), true, 'DE', false, public.h() - interval '30 hours'),
-  (public.sid(2), true, 'DE', false, public.h() - interval '2 hours'),
-  (public.sid(3), true, 'DE', false, public.h() - interval '20 days'),
-  (public.sid(4), false, 'DE', false, public.h() - interval '60 days'),
-  (public.sid(5), false, 'DE', false, public.h() - interval '7 days' - interval '1 minute'),
-  (public.sid(5), true, 'DE', false, public.h() - interval '7 days'),
-  (public.sid(6), true, 'DE', false, public.h() - interval '7 days' - interval '1 minute'),
-  (public.sid(6), false, 'DE', false, public.h() - interval '7 days'),
-  (public.sid(7), false, 'DE', false, public.h() - interval '30 days' - interval '1 minute'),
-  (public.sid(7), true, 'DE', false, public.h() - interval '30 days'),
-  (public.sid(8), false, 'DE', false, public.h() - interval '90 days' - interval '1 minute'),
-  (public.sid(8), true, 'DE', false, public.h() - interval '90 days'),
-  (public.sid(9), true, 'DE', false, public.h() - interval '6 hours'),
-  (public.sid(9), false, 'DE', false, public.h() - interval '5 hours'),
-  (public.sid(9), true, 'DE', false, public.h() - interval '4 hours'),
-  (public.sid(9), true, 'DE', false, public.h() - interval '3 hours'),
-  (public.sid(12), true, 'DE', false, public.h() - interval '91 days'),
-  (public.sid(11), false, 'DE', false, public.h() - interval '3 hours'),
-  (public.sid(11), false, 'DE', false, public.h() - interval '2 hours');
-insert into server_statuses (uuid, server_uuid, status, country, info_page_available, created_at) values
-  ('a4000000-0000-0000-0001-000000000002', public.sid(10), true, 'DE', false, public.h() - interval '1 hour'),
-  ('a4000000-0000-0000-0001-000000000001', public.sid(10), false, 'DE', false, public.h() - interval '5 hours');
+insert into server_statuses (server_uuid, status, created_at) values
+  (public.sid(2), true, public.h() - interval '30 hours'),
+  (public.sid(2), true, public.h() - interval '2 hours'),
+  (public.sid(3), true, public.h() - interval '20 days'),
+  (public.sid(4), false, public.h() - interval '60 days'),
+  (public.sid(5), false, public.h() - interval '7 days' - interval '1 minute'),
+  (public.sid(5), true, public.h() - interval '7 days'),
+  (public.sid(6), true, public.h() - interval '7 days' - interval '1 minute'),
+  (public.sid(6), false, public.h() - interval '7 days'),
+  (public.sid(7), false, public.h() - interval '30 days' - interval '1 minute'),
+  (public.sid(7), true, public.h() - interval '30 days'),
+  (public.sid(8), false, public.h() - interval '90 days' - interval '1 minute'),
+  (public.sid(8), true, public.h() - interval '90 days'),
+  (public.sid(9), true, public.h() - interval '6 hours'),
+  (public.sid(9), false, public.h() - interval '5 hours'),
+  (public.sid(9), true, public.h() - interval '4 hours'),
+  (public.sid(9), true, public.h() - interval '3 hours'),
+  (public.sid(12), true, public.h() - interval '91 days'),
+  (public.sid(11), false, public.h() - interval '3 hours'),
+  (public.sid(11), false, public.h() - interval '2 hours');
+insert into server_statuses (uuid, server_uuid, status, created_at) values
+  ('a4000000-0000-0000-0001-000000000002', public.sid(10), true, public.h() - interval '1 hour'),
+  ('a4000000-0000-0000-0001-000000000001', public.sid(10), false, public.h() - interval '5 hours');
+
+-- 13 is an XFTP server on the host of 2, which has a location and an info page; no check has reached 13
+insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0001-000000000013', 'views-identity-13');
+insert into servers (uuid, protocol, host_uuid, identity_uuid) values (public.sid(13), 2, 'a1000000-0000-0000-0001-000000000002', 'a2000000-0000-0000-0001-000000000013');
+update server_hosts set country = 'DE', info_page_available = true where host = 'views-2.test';
+update servers set created_at = public.h() - interval '40 days', complaints_address = 'https://smp.example.com/a#views' where uuid = public.sid(2);
 
 set local role anon;
 
@@ -90,6 +96,22 @@ select is((select uptime90 from v_server_summaries where server_uuid = public.si
 select is((select uptime7 from v_server_summaries where server_uuid = public.sid(12)), null, 'a server last checked 91 days ago has no uptime over 7 days');
 select is((select uptime90 from v_server_summaries where server_uuid = public.sid(12)), null, 'and none over 90 days');
 select is((select last_server_status_uuid from v_server_summaries where server_uuid = public.sid(12)), (select uuid from server_statuses where server_uuid = public.sid(12)), 'and its latest status is that check');
+
+-- US-B5, US-B40, US-B48: a server with its host, its identity and its latest check
+select results_eq(
+  $$ select protocol, host, identity, status, last_check, created_at, complaints_address from v_server_summaries where server_uuid = public.sid(2) $$,
+  $$ values ('smp', 'views-2.test', 'views-identity-2', true, public.h() - interval '2 hours', public.h() - interval '40 days', 'https://smp.example.com/a#views') $$,
+  'a server is given with its host, its identity and its latest check');
+-- US-B49, US-B50: the location and the info page are the host's, so every server on it has them
+select results_eq(
+  $$ select protocol, country, info_page_available from v_server_summaries where host = 'views-2.test' order by protocol $$,
+  $$ values ('smp', 'DE', true), ('xftp', 'DE', true) $$,
+  'the servers of a host have its location and its info page');
+select results_eq(
+  $$ select status, last_check, country, info_page_available from v_server_summaries where server_uuid = public.sid(1) $$,
+  $$ values (null::boolean, null::timestamp, null::text, false) $$,
+  'a server on a host no check has reached has no status, no last check, no location and no info page');
+select is((select status from v_server_summaries where server_uuid = public.sid(10)), true, 'the status is the one of the latest check, not of the last inserted');
 
 -- one row per server
 select is((select count(*)::int from v_server_summaries where server_uuid = public.sid(9)), 1, 'a server has one row, however many checks');

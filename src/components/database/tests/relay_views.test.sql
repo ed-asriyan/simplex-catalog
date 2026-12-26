@@ -1,6 +1,6 @@
 -- US-D24: what v_relays_summaries computes on statuses inserted with set times: the latest status and
 -- last_check of a relay, and its uptime over 7, 30 and 90 days, the share of the checks of those
--- last days that found it online. A period with no check is 0 here (design rule 4).
+-- last days that found it online. A period with no check has no uptime.
 begin;
 select plan(23);
 
@@ -40,8 +40,8 @@ set local role anon;
 
 select is((select is_online from v_relays_summaries where uuid = public.rid(1)), null, 'a relay with no check has no latest status');
 select is((select last_check from v_relays_summaries where uuid = public.rid(1)), null, 'and no last check');
-select is((select uptime7 from v_relays_summaries where uuid = public.rid(1)), 0::float8, 'and uptime 0 over 7 days');
-select is((select uptime90 from v_relays_summaries where uuid = public.rid(1)), 0::float8, 'and over 90 days');
+select is((select uptime7 from v_relays_summaries where uuid = public.rid(1)), null, 'and no uptime over 7 days');
+select is((select uptime90 from v_relays_summaries where uuid = public.rid(1)), null, 'nor over 90 days');
 
 select is((select is_online from v_relays_summaries where uuid = public.rid(2)), false, 'the latest status of a relay is its newest check');
 select is((select last_check from v_relays_summaries where uuid = public.rid(2)), public.t('1 hour'), 'and its last check is that check''s time');
@@ -62,7 +62,7 @@ select is((select uptime7 from v_relays_summaries where uuid = public.rid(7)), 0
 select is((select uptime30 from v_relays_summaries where uuid = public.rid(4)), 0.5::float8, 'a check at the edge of 7 days and one just outside are both in 30 days');
 
 -- a period with no check
-select is((select uptime7 from v_relays_summaries where uuid = public.rid(5)), 0::float8, 'a relay checked only 30 days ago has uptime 0 over 7 days');
+select is((select uptime7 from v_relays_summaries where uuid = public.rid(5)), null, 'a relay checked only 30 days ago has no uptime over 7 days');
 
 -- never online
 select is((select uptime7 from v_relays_summaries where uuid = public.rid(8)), 0::float8, 'a relay found offline at each check has uptime 0');

@@ -1,5 +1,6 @@
 import type { InboundPorts, OutboundPorts } from '../ports';
 import { Adding } from './adding';
+import { Appearance } from './appearance';
 import { BotsCatalog } from './bots-catalog';
 import { Copying } from './copying';
 import { RelaysCatalog } from './relays-catalog';
@@ -18,6 +19,7 @@ export function makeInboundPorts(outbound: OutboundPorts): InboundPorts {
         adding: new Adding(outbound.submission),
         labels,
         filters: new RememberedFilters(outbound.storage),
+        appearance: new Appearance(outbound.storage),
         copying: new Copying(outbound.clipboard),
         world: new WorldShapes(outbound.worldMap),
     };

@@ -9,18 +9,18 @@ import { CdnWorldMap } from './world-map';
 export function makeOutboundPorts(outbound: Outbound): OutboundPorts {
     return {
         servers: {
-            list: (query, page) => outbound.listServers(query, page),
+            list: (groups, sort, page) => outbound.listServers(groups, sort, page),
             checks: (serverUuids, page) => outbound.serverChecks(serverUuids, page),
             countWithIdentity: (identity, except) => outbound.countWithIdentity(identity, except),
             countries: page => outbound.countries(page),
         },
         bots: {
-            list: (filter, sort, page) => outbound.listBots(filter, sort, page),
+            list: (groups, text, page) => outbound.listBots(groups, text, page),
             details: botUuid => outbound.botDetails(botUuid),
             checks: (botUuids, page) => outbound.botChecks(botUuids, page),
         },
         relays: {
-            list: (filter, sort, page) => outbound.listRelays(filter, sort, page),
+            list: (groups, sort, page) => outbound.listRelays(groups, sort, page),
             checks: (relayUuids, page) => outbound.relayChecks(relayUuids, page),
         },
         submission: {

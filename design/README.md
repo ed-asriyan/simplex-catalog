@@ -54,20 +54,20 @@ flowchart LR
 ## Components
 
 ### website
-**Responsible for:** the pages, their routes, the menu and the footer; what a list does with what it read (the servers' filtering by status, type, location, info page and the visitor's labels, their sorting and paging, because a server's status, country and info page come from its latest check and the labels are the visitor's; the bots' and relays' are asked of the database with the query); the visitor's filters and labels, their import and export as `<host>_labels_<time>.json`, and bulk mode; the clipboard; telling the visitor what the functions answered; the map of the servers' countries, from the shapes of the world's countries at 1:110m that a CDN serves; Sentry's error reports and the analytics, each when the build gives it its key.
+**Responsible for:** the pages, their routes, the menu and the footer; what the visitor asks a list for, its conditions in groups, its sort and its page, in the page's address and in the older forms of it, and the request that says it to the database; the visitor's labels, which the database does not have: a condition on them is sent as one on the ids of the servers that have them; the labels' import and export as `<host>_labels_<time>.json`, and bulk mode; the theme and the columns hidden; the clipboard; telling the visitor what the functions answered; the map of the servers' countries, from the shapes of the world's countries at 1:110m that a CDN serves; Sentry's error reports and the analytics, each when the build gives it its key.
 
-**Not responsible for:** checking anything (the validators); deciding what is a valid address (`submissions`); computing uptime and knowing which bots are approved (`database`).
+**Not responsible for:** filtering, sorting and paging the servers, the bots and the relays (`database`): it reads the page it shows and no more of a list, and a count beside a list (`14 online · 16 in all`) is the total of a page asked for with the count's conditions; checking anything (the validators); deciding what is a valid address (`submissions`); computing uptime and knowing which bots are approved (`database`).
 
 **Inbound:**
 - `mount(target)`
 
 **Outbound:**
-- `listServers(query, page)`, `serverChecks(serverUuids, page)`, `countWithIdentity(identity, except)`, `countries(page)`
-- `listBots(filter, sort, page)`, `botDetails(uuid)`, `botChecks(botUuids, page)`
-- `listRelays(filter, sort, page)`, `relayChecks(relayUuids, page)`
+- `listServers(groups, sort, page)`, `serverChecks(serverUuids, page)`, `countWithIdentity(identity, except)`, `countries(page)`
+- `listBots(groups, text, page)`, `botDetails(uuid)`, `botChecks(botUuids, page)`
+- `listRelays(groups, sort, page)`, `relayChecks(relayUuids, page)`
 - `addServer(uri)`, `addBot(url)`, `addRelay(url)`: the function's answer, or an error when it could not be reached
 
-**Stateful:** Yes. The browser's `localStorage` of the visitor, as JSON text: the filters a list was last left with under `serversFilter`, `botsFilter` and `relaysFilter`, and the servers' labels, by server, under `labels_servers_uuid`. Each is read as earlier visits left it; the database knows nothing of a visitor.
+**Stateful:** Yes. The browser's `localStorage` of the visitor, as JSON text: the filters a list was last left with under `serversFilter`, `botsFilter` and `relaysFilter`, the servers' labels, by server, under `labels_servers_uuid`, the theme chosen, and the columns hidden in the servers' and the relays' tables. Each is read as earlier visits left it; the database keeps nothing of a visitor: the ids of the servers labelled reach it in a request that has a condition on the labels, some 200 of them at most, and are not stored.
 
 ### submissions
 **Responsible for:** what a request to a function means: its method (`OPTIONS` answered, anything but `POST` refused), its JSON, whether it holds an address of its kind (a server's with its identity and hosts, a bot's, a relay's, short links included), the answer the visitor gets (accepted, or refused with the words the website shows as they are), and storing what it accepts. An address with several hosts is several servers of one identity.
@@ -86,18 +86,18 @@ flowchart LR
 **Stateful:** No.
 
 ### servers_check
-**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; the address a server that answered gives for complaints, which replaces the server's own, by none when it is not a SimpleX address; writing the check. A server whose location is not found has no check written.
+**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; the address a server that answered gives for complaints, none when it is not a SimpleX address; writing the check, and what it found of the server, its profile, in place of the one the server has: the location, the info page and, when it answered, the address for complaints. A server whose location is not found has nothing written.
 
 **Not responsible for:** which servers are listed; uptime; removing a server that stays offline; showing the address (`website`).
 
 **Inbound:**
-- `check_servers(retry_count)`: an error when the servers could not be read, or a check or an address for complaints could not be written
+- `check_servers(retry_count)`: an error when the servers could not be read, or a check or a profile could not be written
 
 **Outbound:**
 - `test_server(url)`
 - `country(host)`
 - `available(url)`
-- `read_servers(page)`, `create_server_check(server_id, check)`, `replace_complaints_address(server_id, address)`
+- `read_servers(page)`, `replace_server_profile(server, profile)`, `create_server_check(server_id, availability)`
 
 **Stateful:** No.
 
@@ -167,14 +167,17 @@ flowchart LR
 **Stateful:** No.
 
 ### database
-**Responsible for:** the schema; the policies and grants on it, which say what each role (`anon`, the public key; `service_role`, the secret key) may read and write; the views that compute what the website shows, the latest check and the uptime among them. Every table has row level security, with a policy for reading and none for anything else, so the public key can change nothing. A check is appended: no role deletes a status, and the history and the uptime are computed from the statuses. A bot that is not approved is in no table and no view `anon` can read.
+**Responsible for:** the schema; the policies and grants on it, which say what each role (`anon`, the public key; `service_role`, the secret key) may read and write; what the website shows of an item, the latest check and the uptime among it, computed from the checks, a row for each item with a column for each field it can be filtered or sorted by; narrowing, sorting and paging those rows, and counting them, by location among others, within the time a statement of `anon` has on as many servers and checks as production holds. Every table has row level security, with a policy for reading and none for anything else, so the public key can change nothing. A check is appended: no role deletes a status, and the history and the uptime are computed from the statuses. A bot that is not approved is in no table and no view `anon` can read.
 
 **Not responsible for:** checking an item (the validators); deciding what is a valid address (`submissions`); approving a bot and removing what has been inactive for 90 days (the maintainer, in the Supabase project); what is shown (`website`).
 
 **Inbound:** PostgREST's API of its tables and views:
-- as `anon`: reading the tables and the views the policies let it
+- as `anon`: reading the tables and the views the policies let it. The lists are views, which run with the caller's rights, so the policies hold in them, and which PostgREST's own filters narrow, joined by `and` and `or`; an uptime over a period with no check is null in them:
+  - `v_server_summaries`: `server_uuid`, `protocol` (`smp`, `xftp`), `host`, `identity`, `country`, `info_page_available`, `status`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`, `complaints_address`
+  - `v_bot_summaries`: `uuid`, `address`, `name`, `description`, `photo`, `is_online`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`
+  - `v_relays_summaries`: `uuid`, `url`, `name`, `photo`, `is_online`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`
 - as `service_role`: reading and writing the tables
 
 **Outbound:** none.
 
-**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with the address it gave for complaints when it last answered (`complaints_address`, text, null for none) and its checks; a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; the views give each item with its latest check and its uptime, a server's as the id of the check.
+**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with the address it gave for complaints when it last answered (`complaints_address`, text, null for none) and its checks, each a status and its time; a host has its location (`country`, text, null until a check has found it) and whether it has an info page (`info_page_available`, boolean, false until a check has found one), as the latest check of a server on it found them; a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; an item's latest check and its uptime are not stored, but computed as they are read.

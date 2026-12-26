@@ -1,162 +1,82 @@
 <script lang="ts">
+    import Copy from '@lucide/svelte/icons/copy';
+    import Open from '@lucide/svelte/icons/external-link';
     import type { Bot, BotCheck, BotDetails } from '@/ports';
-    import { useWebsite } from '@/store/website';
+    import { Button } from '@/components/ui/button';
     import { readAll, valueOf } from '@/store/result';
-    import { convertUTCDateToLocalDate } from '@/utils';
-    import moment from 'moment';
-    import Uptime from '@/components/uptime.svelte';
-    import LineMessages from './fields/messages.svelte';
-    import Icon from '@/components/icon.svelte';
-    import TimelinePlot, { type Color, type Item } from '@/components/timeline-plot.svelte';
-    import StatusBadge from '@/components/status-badge.svelte';
+    import { useWebsite } from '@/store/website';
+    import { idInAddress } from '@/utils';
+    import Ago from '../shared/ago.svelte';
+    import { copyAddress } from '../shared/copy';
+    import Detail, { FACT } from '../shared/detail.svelte';
+    import Face from '../shared/face.svelte';
+    import Failed from '../shared/failed.svelte';
+    import History from '../shared/history.svelte';
+    import Loading from '../shared/loading.svelte';
+    import Missing from '../shared/missing.svelte';
+    import Status from '../shared/status.svelte';
+    import Tile from '../shared/tile.svelte';
 
-    interface Props {
-        route: any;
-    }
-
-    let { route }: Props = $props();
-    let { uuid } = $derived(route.result.path.params || {});
+    let { route } = $props();
     const { ports } = useWebsite();
+    let uuid = $derived.by(() => {
+        void route;
+        return idInAddress();
+    });
 
-    interface Loaded {
-        bot: Bot | null;
-        details: BotDetails;
-        checks: BotCheck[];
-    }
-
-    let loaded = $state<Loaded | null>(null);
-    let bot = $derived(loaded?.bot ?? null);
-    let botDetails = $derived(loaded?.details ?? null);
-
-    // A bot the catalog does not list has no details, and its page says so as an error (US-C23).
-    let loadingPromise: Promise<any> = $derived(
-        uuid ? Promise.all([
+    let times = $state(0);
+    const read = async (uuid: string): Promise<{ bot: Bot; details: BotDetails; checks: BotCheck[] } | null> => {
+        const [bot, details, checks] = await Promise.all([
             ports.bots.bot(uuid).then(valueOf),
             ports.bots.details(uuid).then(valueOf),
             readAll(page => ports.bots.checks([uuid], page)).then(valueOf),
-        ]).then(([bot, details, checks]) => {
-            if (!details) throw new Error('Bot not found');
-            loaded = { bot, details, checks };
-        }) : Promise.resolve()
-    );
-
-    let timelineItems: Item[] = $derived(
-        (loaded?.checks ?? []).map(status => ({
-            timestamp: status.createdAt,
-            series: {
-                "Is Online": {
-                    color: (status.status ? 'green' : 'red') as Color,
-                    context: status.status ? "Online" : "Offline",
-                },
-            }
-        }) as Item)
-    );
+        ]);
+        return bot && details && { bot, details, checks };
+    };
+    let reading = $derived.by(() => {
+        void times;
+        return uuid === null ? Promise.resolve(null) : read(uuid);
+    });
 </script>
 
-<div class="uk-section uk-section-muted">
-    <div class="uk-container">
-        {#await loadingPromise}
-            <div class="uk-text-center uk-margin-large-top">
-                <span data-uk-spinner="ratio: 3"></span>
-            </div>
-        {:then _}
-            {#if bot && botDetails}
-                <div class="uk-card uk-card-default uk-card-body">
-                    <div class="uk-grid-small uk-flex-middle" data-uk-grid>
-                        <div class="uk-width-auto">
-                            {#if bot.photo}
-                                <img class="uk-border-circle" width="80" height="80" src={bot.photo} alt={bot.name}>
-                            {:else}
-                                <div class="uk-border-circle uk-background-muted uk-flex uk-flex-center uk-flex-middle" style="width: 80px; height: 80px; font-size: 40px;">
-                                    🤖
-                                </div>
-                            {/if}
+{#await reading}
+    <Loading />
+{:then found}
+    {#if !found}
+        <Missing kind="bot" />
+    {:else}
+        {@const { bot, details, checks } = found}
+        <Detail list="Bots" of={bot} title={bot.name} address={bot.address}>
+            {#snippet face()}<Face kind="bot" photo={bot.photo} size={56} />{/snippet}
+            {#snippet line()}<Status status={bot.status} />{#if bot.lastCheck}<span class="text-muted-foreground">Checked <Ago date={bot.lastCheck} /></span>{/if}{/snippet}
+            {#snippet actions()}
+                <Button size="lg" class="max-md:h-11" href={bot.address} target="_blank" rel="noopener noreferrer"><Open />Open the bot</Button>
+                <Button size="lg" class="max-md:h-11" variant="outline" onclick={() => copyAddress(ports.copying, bot.address)}><Copy />Copy address</Button>
+            {/snippet}
+            {#snippet facts()}
+                <div class={FACT}><dt>Description</dt><dd class="max-w-prose">{#if bot.description}{bot.description}{:else}<span class="text-muted-foreground">Empty. Read the first message to understand how the bot works.</span>{/if}</dd></div>
+                <div class={FACT}><dt>Added</dt><dd><Ago date={bot.createdAt} /></dd></div>
+            {/snippet}
+        </Detail>
+        {#if details.greetingMessage || details.commands.length > 0}
+            <Tile>
+                <div class="grid gap-x-12 gap-y-8 {details.greetingMessage && details.commands.length > 0 ? 'md:grid-cols-2' : ''}">
+                    {#if details.greetingMessage}
+                        <div><h2 class="font-medium">First message</h2><p class="mt-4 w-fit max-w-prose rounded-xl rounded-tl-sm bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap">{details.greetingMessage}</p></div>
+                    {/if}
+                    {#if details.commands.length > 0}
+                        <div>
+                            <h2 id="commands" class="font-medium">Commands</h2>
+                            <table class="mt-2 w-full text-sm" aria-labelledby="commands"><tbody>
+                                {#each details.commands as { keyword, label } (keyword)}<tr class="h-11 border-b border-row-line"><td class="w-32 pr-4 font-medium">/{keyword.replace(/^\//, '')}</td><td>{label}</td></tr>{/each}
+                            </tbody></table>
                         </div>
-                        <div class="uk-width-expand">
-                            <h3 class="uk-card-title uk-margin-remove-bottom uk-text-bold">
-                                {bot.name}
-                                &nbsp;
-                                <StatusBadge status={bot.status} />
-                            </h3>
-                            <div class="uk-text-meta uk-margin-remove-top">
-                                {#if bot.lastCheck}
-                                    <div uk-tooltip={convertUTCDateToLocalDate(bot.lastCheck).toLocaleString()}>
-                                        Last check: {moment(convertUTCDateToLocalDate(bot.lastCheck)).fromNow()}
-                                    </div>
-                                {/if}
-                                <div class="uk-margin-small-top">
-                                    <a class="uk-button uk-button-primary uk-button-small" href={bot.address} target="_blank">
-                                        Open the bot
-                                    </a>
-                                    <span uk-tooltip="Copy connection link to clipboard" class="cursor uk-margin-small-left" onclick={() => ports.copying.copy(bot.address)}>
-                                        <Icon icon="copy" />
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div uk-grid>
-                        <div class="uk-width-1-2@m">
-                            <div>
-                                <h4 class="uk-margin-remove-bottom">Description</h4>
-                                <div>
-                                    {#if bot.description}
-                                        {bot.description}
-                                    {:else}
-                                        <i class="uk-text-muted uk-text-small">Empty. Read "The First Bot's Message" to understand how the bot works.</i>
-                                    {/if}
-                                </div>
-                            </div>
-                            {#if botDetails}
-                                {#if botDetails.commands && botDetails.commands.length > 0}
-                                    <h4>Commands</h4>
-                                    <table class="uk-table uk-table-divider uk-table-small uk-table-striped">
-                                        <thead>
-                                            <tr>
-                                                <th>Keyword</th>
-                                                <th>Label</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {#each botDetails.commands as command}
-                                                <tr>
-                                                    <td><code>{command.keyword}</code></td>
-                                                    <td>{command.label}</td>
-                                                </tr>
-                                            {/each}
-                                        </tbody>
-                                    </table>
-                                {/if}
-                            {/if}
-                        </div>
-                        <div class="uk-width-1-2@m">
-                            {#if botDetails.greetingMessage}
-                                <LineMessages botDetails={botDetails} />
-                            {/if}
-                        </div>
-                    </div>
-                    
-                    <div class="uk-margin-top">
-                        <h4>Uptime</h4>
-                        <Uptime bot={bot} style="block" />
-                        {#if timelineItems}
-                            <TimelinePlot items={timelineItems} />
-                        {/if}
-                    </div>
-                    <p class="uk-text-small uk-text-muted" uk-tooltip={convertUTCDateToLocalDate(bot.createdAt).toLocaleString()}>
-                        The bot was added to the catalog {moment(convertUTCDateToLocalDate(bot.createdAt)).fromNow()}
-                    </p>
+                    {/if}
                 </div>
-            {:else}
-                <div class="uk-alert-warning" data-uk-alert>
-                    <p>Bot not found.</p>
-                </div>
-            {/if}
-        {:catch error}
-            <div class="uk-alert-danger" data-uk-alert>
-                <p>{error}</p>
-            </div>
-        {/await}
-    </div>
-</div>
+            </Tile>
+        {/if}
+        <History {checks} />
+    {/if}
+{:catch error}
+    <Tile><Failed what="The bot" error={error.message} again={() => times++} /></Tile>
+{/await}

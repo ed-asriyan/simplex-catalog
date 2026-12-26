@@ -151,6 +151,7 @@ export function start(): State {
  */
 export function deleteRelayAddress() {
   compose(['exec', '-T', 'relay', 'sh', '-c', 'echo /da > /commands']);
+  waitForLog('relay', /(Your chat address is deleted)/);
 }
 
 /**

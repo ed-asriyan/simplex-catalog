@@ -50,16 +50,19 @@ pub struct ServerTest {
     pub complaints_address: Option<String>,
 }
 
-/// What one check of a server found (US-B48…US-B50).
+/// What a server is, beside its address, as a check of it found (US-B49, US-B50, US-B56).
 #[derive(Debug, Clone, PartialEq)]
-pub struct ServerCheck {
-    pub availability: Availability,
+pub struct ServerProfile {
     /// The location of its host: a country's ISO code, or `TOR`, `I2P` or `YGGDRASIL`.
     pub country: String,
+    /// Whether its host has an info page.
     pub info_page_available: bool,
+    /// Its address for complaints, `Some(None)` for none (US-B56b); `None` when the server did not answer, and
+    /// keeps the one it has (US-B56c).
+    pub complaints_address: Option<Option<String>>,
 }
 
-/// Why a run failed: what it checks could not be read, or a check could not be written.
+/// Why a run failed: what it checks could not be read, or a check or a profile could not be written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunError {
     NotRead,
@@ -69,10 +72,9 @@ pub enum RunError {
 pub trait Inbound {
     /// Reads every page of the servers, and checks each, once, in a random order, and writes a check of each
     /// whose test was answered and whose host has a location; a server's test is asked once and then again up
-    /// to `retry_count` times while it is not online (US-B48…US-B51). A server that answered has its address for
-    /// complaints replaced by the one it gave, or by none when that is not a SimpleX address (US-B56, US-B56b);
-    /// one that did not keeps its own (US-B56c). An error when the servers could not be read, or a check or an
-    /// address could not be written, so that the run is not taken for a success.
+    /// to `retry_count` times while it is not online (US-B48, US-B51). What the check found of the server replaces its
+    /// profile (US-B49, US-B50, US-B56…US-B56c). An error when the servers could not be read, or a check or a
+    /// profile could not be written, so that the run is not taken for a success.
     fn check_servers(&self, retry_count: u32) -> impl Future<Output = Result<(), RunError>>;
 }
 
@@ -91,18 +93,17 @@ pub trait Outbound {
     /// The page of the servers the catalog lists, by when they were added.
     fn read_servers(&self, page: Page) -> impl Future<Output = Option<PageOf<Server>>>;
 
-    /// Adds a check of the server; `None` when it was not taken.
+    /// Adds a check of the server, which found it so (US-B48); `None` when it was not taken.
     fn create_server_check(
         &self,
         server_id: &str,
-        check: &ServerCheck,
+        availability: Availability,
     ) -> impl Future<Output = Option<()>>;
 
-    /// Puts the address in place of the one the server has for complaints, `None` for none (US-B56, US-B56b);
-    /// `None` when it was not taken.
-    fn replace_complaints_address(
+    /// Puts the profile in place of the one the server has (US-B49, US-B50, US-B56); `None` when it was not taken.
+    fn replace_server_profile(
         &self,
-        server_id: &str,
-        address: Option<&str>,
+        server: &Server,
+        profile: &ServerProfile,
     ) -> impl Future<Output = Option<()>>;
 }

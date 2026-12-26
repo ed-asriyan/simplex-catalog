@@ -5,12 +5,12 @@ TRUNCATE TABLE servers, server_identities, server_hosts, bots, relays CASCADE;
 -- ===============
 
 -- Hosts
-INSERT INTO server_hosts (uuid, host, created_at) VALUES
-('11111111-1111-1111-1111-100000000001', 'smp1.asriyan.me', NOW() - INTERVAL '100 days'),
-('11111111-1111-1111-1111-100000000002', 'smp2.example.com', NOW() - INTERVAL '2 days'),
-('11111111-1111-1111-1111-100000000003', 'xftp.example.com', NOW() - INTERVAL '50 days'),
-('11111111-1111-1111-1111-100000000004', 'dead.server.xyz', NOW() - INTERVAL '120 days'),
-('11111111-1111-1111-1111-100000000005', 'statusless.server.xyz', NOW() - INTERVAL '1 day');
+INSERT INTO server_hosts (uuid, host, country, info_page_available, created_at) VALUES
+('11111111-1111-1111-1111-100000000001', 'smp1.asriyan.me', 'US', true, NOW() - INTERVAL '100 days'),
+('11111111-1111-1111-1111-100000000002', 'smp2.example.com', NULL, false, NOW() - INTERVAL '2 days'),
+('11111111-1111-1111-1111-100000000003', 'xftp.example.com', 'DE', false, NOW() - INTERVAL '50 days'),
+('11111111-1111-1111-1111-100000000004', 'dead.server.xyz', 'RU', false, NOW() - INTERVAL '120 days'),
+('11111111-1111-1111-1111-100000000005', 'statusless.server.xyz', NULL, false, NOW() - INTERVAL '1 day');
 
 -- Identities
 INSERT INTO server_identities (uuid, identity, created_at) VALUES
@@ -41,30 +41,30 @@ DECLARE
 BEGIN
     -- srv1: High uptime
     FOR i IN 1..90 LOOP
-        INSERT INTO server_statuses (server_uuid, status, country, info_page_available, created_at)
-        VALUES ('33333333-3333-3333-3333-300000000001', true, 'US', true, NOW() - i * INTERVAL '1 day');
+        INSERT INTO server_statuses (server_uuid, status, created_at)
+        VALUES ('33333333-3333-3333-3333-300000000001', true, NOW() - i * INTERVAL '1 day');
     END LOOP;
 
     -- srv2: Good uptime but recently offline
     FOR i IN 5..30 LOOP
-        INSERT INTO server_statuses (server_uuid, status, country, info_page_available, created_at)
-        VALUES ('33333333-3333-3333-3333-300000000002', true, 'DE', false, NOW() - i * INTERVAL '1 day');
+        INSERT INTO server_statuses (server_uuid, status, created_at)
+        VALUES ('33333333-3333-3333-3333-300000000002', true, NOW() - i * INTERVAL '1 day');
     END LOOP;
     FOR i IN 1..4 LOOP
-        INSERT INTO server_statuses (server_uuid, status, country, info_page_available, created_at)
-        VALUES ('33333333-3333-3333-3333-300000000002', false, 'DE', false, NOW() - i * INTERVAL '1 day');
+        INSERT INTO server_statuses (server_uuid, status, created_at)
+        VALUES ('33333333-3333-3333-3333-300000000002', false, NOW() - i * INTERVAL '1 day');
     END LOOP;
 
     -- srv3: Completely offline for long time
     FOR i IN 95..110 LOOP
-        INSERT INTO server_statuses (server_uuid, status, country, info_page_available, created_at)
-        VALUES ('33333333-3333-3333-3333-300000000003', false, 'RU', false, NOW() - i * INTERVAL '1 day');
+        INSERT INTO server_statuses (server_uuid, status, created_at)
+        VALUES ('33333333-3333-3333-3333-300000000003', false, NOW() - i * INTERVAL '1 day');
     END LOOP;
     
     -- srv5: Started checking a few days ago
     FOR i IN 1..5 LOOP
-        INSERT INTO server_statuses (server_uuid, status, country, info_page_available, created_at)
-        VALUES ('33333333-3333-3333-3333-300000000005', true, 'US', true, NOW() - i * INTERVAL '1 day');
+        INSERT INTO server_statuses (server_uuid, status, created_at)
+        VALUES ('33333333-3333-3333-3333-300000000005', true, NOW() - i * INTERVAL '1 day');
     END LOOP;
 END $$;
 

@@ -1,24 +1,19 @@
 import { replace } from "@mateothegreat/svelte5-router";
-
-export const camelToSnakeCase = (str: string) => str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
-
-export const delay = function (callback, ms) {
-  let timer = 0;
-  return function() {
-      let context = this;
-      let args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        callback.apply(context, args);
-      }, ms || 0);
-  };
-};
+import moment from "moment";
 
 export const convertUTCDateToLocalDate = function (date: Date): Date {
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);  
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
+};
+
+/** The names and the marks of the networks a server can be reached over, where a country's would be. */
+export const NETWORKS: Record<string, { name: string; mark: string }> = {
+    TOR: { name: 'Tor', mark: '🧅' },
+    YGGDRASIL: { name: 'Yggdrasil', mark: '🌿' },
+    I2P: { name: 'I2P', mark: '🧄' },
 };
 
 export const countryCodeToName = function (code: string): string {
+    if (NETWORKS[code]) return NETWORKS[code].name;
     if (code) {
         try {
             code = new Intl.DisplayNames(['en'], {
@@ -30,34 +25,43 @@ export const countryCodeToName = function (code: string): string {
     return code;
 };
 
-export const getFlagEmoji = function (countryCode: string): string {
-    if (!countryCode) {
-        return null;
-    }
-    if (countryCode === 'TOR') {
-        return '🧅';
-    }
-    if (countryCode === 'YGGDRASIL') {
-        return '🌿';
-    }
-    if (countryCode === 'I2P') {
-        return '🧄';
-    }
-    const codePoints = countryCode
-      .toUpperCase()
-      .split('')
-      .map(char => 127397 + char.charCodeAt());
-    return String.fromCodePoint(...codePoints) || '1';
+export const getFlagEmoji = function (code: string): string {
+    if (!code) return '';
+    if (NETWORKS[code]) return NETWORKS[code].mark;
+    return String.fromCodePoint(...[...code.toUpperCase()].map(char => 127397 + char.charCodeAt(0)));
 };
 
-export const setQueryParam = function (route: any, mass: Record<string, string>): void {
-    const path = `/#${route.route.path}`;
-    const query: Record<string, string> = { ...route.result.querystring.params, ...mass };
+/** The flag and the name of a location, `🇩🇪 Germany`; empty for none. */
+export const locationText = (code: string): string => code ? `${getFlagEmoji(code)} ${countryCodeToName(code)}` : '';
 
-    const queryString = Object.entries(query)
-        .filter(([_, v]) => v !== "")
-        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+/** `2 hours ago`. */
+export const ago = (date: Date): string => moment(convertUTCDateToLocalDate(date)).fromNow();
+
+/** The exact date and time, for what `ago` reads on hover. */
+export const exact = (date: Date): string => convertUTCDateToLocalDate(date).toLocaleString();
+
+/** `1 server`, `37 servers`. */
+export const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+/** What a query's value may hold as it is after the `#`, so an address with filters reads as it is written (epic E). */
+const PLAIN: Record<string, string> = { '%3A': ':', '%3B': ';', '%2C': ',', '%7C': '|' };
+
+const encode = (value: string): string => encodeURIComponent(value).replace(/%3A|%3B|%2C|%7C/g, code => PLAIN[code]);
+
+/** What the page's address says after its `?`, each value as it was given. */
+export const queryParams = (): Record<string, string> => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] ?? ''));
+
+/** The id in the address of the page of one thing, `/#/servers/<id>`; `null` when it cannot be one of the catalog's. */
+export const idInAddress = (): string | null => {
+    const id = decodeURIComponent(location.hash.split('?')[0].split('/')[2] ?? '');
+    return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : null;
+};
+
+/** Puts these in the page's address beside what it has; an empty one is taken out of it. */
+export const setQueryParam = function (changed: Record<string, string>): void {
+    const text = Object.entries({ ...queryParams(), ...changed })
+        .filter(([, value]) => value !== '')
+        .map(([name, value]) => `${encodeURIComponent(name)}=${encode(value)}`)
         .join('&');
-
-    replace(`${path}?${queryString}`);
+    replace(`/${location.hash.split('?')[0]}${text ? `?${text}` : ''}`);
 };

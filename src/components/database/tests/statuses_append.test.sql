@@ -18,8 +18,8 @@ insert into server_hosts (uuid, host) values ('a1000000-0000-0000-0000-000000000
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000004', 'statuses-identity');
 insert into servers (uuid, protocol, host_uuid, identity_uuid)
   values ('a3000000-0000-0000-0000-000000000004', 1, 'a1000000-0000-0000-0000-000000000004', 'a2000000-0000-0000-0000-000000000004');
-insert into server_statuses (uuid, server_uuid, status, country, info_page_available)
-  values ('a4000000-0000-0000-0000-000000000004', 'a3000000-0000-0000-0000-000000000004', true, 'DE', false);
+insert into server_statuses (uuid, server_uuid, status)
+  values ('a4000000-0000-0000-0000-000000000004', 'a3000000-0000-0000-0000-000000000004', true);
 insert into bots (uuid, address, approved) values ('b1000000-0000-0000-0000-000000000006', 'statuses-bot', true);
 insert into bot_statuses (uuid, bot_uuid, is_online) values ('b5000000-0000-0000-0000-000000000006', 'b1000000-0000-0000-0000-000000000006', true);
 insert into relays (uuid, url) values ('c1000000-0000-0000-0000-000000000004', 'statuses-relay');

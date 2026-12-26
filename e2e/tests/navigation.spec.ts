@@ -1,268 +1,301 @@
-// Epic A: getting around — the header and its menu, the footer, the FAQ.
-// These pages hold nothing of the catalog's data.
+// Epic A: getting around — the header and its menu, light and dark, the footer, the FAQ.
+// These pages hold nothing of the catalog's data; the titles of the pages that do (US-A18) are checked with them.
 import { expect, test, type Page } from '@playwright/test';
-import { looks, open, opensTab, stubOtherWebsites, WEBSITE } from '../harness/site';
+import { lightness, looks, open, opensTab, WEBSITE } from '../harness/site';
 
-/** The corner's picture, the link of no size around it being what the person clicks. */
-const corner = (page: Page) => page.locator('a[aria-label="View source on GitHub"] svg');
-
-const MENU = ['🌐 Servers', '🤖 Bots', '📡 Relays', '👥 Groups', '📢 Channels', '🎨 Themes', '❓ FAQ'];
+const MENU = ['Servers', 'Bots', 'Relays', 'Groups', 'Channels', 'Themes', 'FAQ'];
 
 // The stack's own group link (VITE_SIMPLEX_GROUP_LINK in e2e/docker-compose.yml).
 const GROUP_LINK = 'https://smp.e2e.test/g#catalog';
+const JOIN = 'Join the group chat @ SimpleX!';
+const CODE = 'https://github.com/ed-asriyan/simplex-catalog-frontend';
 
-// The servers' page puts the filters it starts with in its address (US-B23): `/#/servers?filterStatus=true`.
+// The servers' page puts the filters it starts with in its address (US-B23): `/#/servers?filter=status:is:online`.
 const SERVERS = new RegExp(`^${WEBSITE}/#/servers(\\?.*)?$`);
+
+const header = (page: Page) => page.getByRole('banner');
+const footer = (page: Page) => page.getByRole('contentinfo');
+const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+const item = (page: Page, name: string) => header(page).getByRole('link', { name, exact: true });
+
+/** Fails unless `name` is the item marked as the page the person is on, and no other is. */
+async function expectMarked(page: Page, name: string) {
+  for (const other of MENU) {
+    if (other === name) await expect(item(page, other)).toHaveAttribute('aria-current', 'page');
+    else await expect(item(page, other)).not.toHaveAttribute('aria-current', /./);
+  }
+}
 
 test.describe('on a computer', () => {
   test.skip(({ isMobile }) => isMobile, 'a story of a computer');
 
   // US-A1
   test('the root of the website leads to the servers', async ({ page }) => {
-    await page.goto(`${WEBSITE}/`);
-    await expect(page).toHaveURL(SERVERS);
-    await open(page, '/#/');
-    await expect(page).toHaveURL(SERVERS);
-    await expect(page.getByRole('heading', { name: '🌐 Servers Catalog' })).toBeVisible();
+    for (const root of ['/', '/#/']) {
+      await open(page, root);
+      await expect(page).toHaveURL(SERVERS);
+      await expect(heading(page, 'Servers')).toBeVisible();
+    }
   });
 
   // US-A2
-  test('the header of a computer: the logo, the menu, the chat link, the GitHub corner', async ({ page }) => {
+  test('the header of a computer: the logo, the menu, the chat link, the code and the theme', async ({ page }) => {
     await open(page, '/#/faq');
-    const header = page.getByRole('navigation');
-    await expect(header.getByRole('link', { name: 'Back to Home' })).toHaveText('SimpleX Catalog');
-    for (const item of MENU) await expect(header.getByRole('link', { name: item, exact: true })).toBeVisible();
-    // The page the person is on is marked, and no other.
-    await expect(header.getByRole('link', { name: '❓ FAQ' })).toHaveClass(/uk-active/);
-    await expect(header.getByRole('link', { name: '🌐 Servers' })).not.toHaveClass(/uk-active/);
-    await expect(header.getByRole('link', { name: '💬 Chat' })).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Join the group chat @ SimpleX!' })).toBeHidden();
-    await expect(header.locator('iframe')).toBeHidden();
-    await expect(page.getByRole('link', { name: 'View source on GitHub' })).toHaveAttribute('href', 'https://github.com/ed-asriyan/simplex-catalog-frontend');
-    await expect(corner(page)).toBeVisible();
-    await expect(header.getByRole('button', { name: 'Open menu' })).toBeHidden();
+    await expect(item(page, 'SimpleX Catalog')).toBeVisible();
+    for (const name of MENU) await expect(item(page, name)).toBeVisible();
+    await expectMarked(page, 'FAQ');
+    await expect(item(page, 'Join the chat')).toBeVisible();
+    await expect(item(page, 'Join the chat')).toHaveAccessibleDescription(JOIN);
+    await expect(header(page).getByRole('link', { name: 'View source on GitHub' })).toBeVisible();
+    await expect(header(page).getByRole('button', { name: 'Switch theme' })).toBeVisible();
+    await expect(header(page).getByRole('button', { name: 'Open menu' })).toBeHidden();
+    await expect(header(page).getByTitle('Sponsor ed-asriyan')).toBeHidden();
+  });
+
+  // US-A2
+  test('the header of a computer stays in sight as the page scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await open(page, '/#/faq');
+    await footer(page).getByRole('link', { name: 'Ed Asriyan' }).scrollIntoViewIfNeeded();
+    await expect(heading(page, 'FAQ')).not.toBeInViewport();
+    await expect(item(page, 'SimpleX Catalog')).toBeInViewport();
   });
 
   test.describe('on a wide computer', () => {
     test.use({ viewport: { width: 1600, height: 900 } });
 
-    // US-A2
-    test('the header of a wide computer: the join link and the sponsor buttons', async ({ page }) => {
+    // US-A2, US-A13
+    test('the header of a wide computer has the sponsor buttons, and the footer has not', async ({ page }) => {
       await open(page, '/#/faq');
-      const header = page.getByRole('navigation');
-      await expect(header.getByRole('link', { name: 'Join the group chat @ SimpleX!' })).toBeVisible();
-      await expect(header.getByRole('link', { name: '💬 Chat' })).toBeHidden();
-      await expect(header.locator('iframe[title="Sponsor ed-asriyan"]')).toBeVisible();
-      await expect(header.getByRole('link', { name: 'Donate using Liberapay' })).toBeVisible();
+      await expect(header(page).getByTitle('Sponsor ed-asriyan')).toBeVisible();
+      await expect(header(page).getByRole('link', { name: 'Donate using Liberapay' })).toBeVisible();
+      await expect(item(page, 'Join the chat')).toBeVisible();
+      await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toBeHidden();
+      await expect(footer(page).getByRole('link', { name: 'Donate using Liberapay' })).toBeHidden();
       await looks(page, 'header-wide-computer');
     });
+  });
 
-    // US-A11
-    test('Join the group chat @ SimpleX! opens the catalog\'s group link in a new tab', async ({ page, context }) => {
-      await stubOtherWebsites(context);
-      await open(page, '/#/faq');
-      const link = page.getByRole('navigation').getByRole('link', { name: 'Join the group chat @ SimpleX!' });
-      await expect(link).toHaveAttribute('target', '_blank');
-      expect(await opensTab(page, link)).toBe(GROUP_LINK);
+  // US-A5, US-A6, US-A7, US-A8
+  for (const [name, address, from] of [['Servers', 'servers', 'faq'], ['Bots', 'bots', 'faq'], ['Relays', 'relays', 'faq'], ['FAQ', 'faq', 'servers']]) {
+    test(`${name} in the menu opens /#/${address}, the item marked`, async ({ page }) => {
+      await open(page, `/#/${from}`);
+      await item(page, name).click();
+      await expect(page).toHaveURL(new RegExp(`^${WEBSITE}/#/${address}(\\?.*)?$`));
+      await expect(heading(page, name)).toBeVisible();
+      await expectMarked(page, name);
     });
+  }
 
-    // US-A13
-    test('the sponsor buttons are in the header, not the footer, of a wide computer', async ({ page }) => {
+  // US-A9, US-A10
+  for (const [name, address] of [
+    ['Groups', 'https://simplex.chat/directory/'], ['Channels', 'https://simplex.chat/directory/'], ['Themes', 'https://slcw.github.io/SimpleX-Themes/'],
+  ]) {
+    test(`${name} in the menu opens ${address} in a new tab`, async ({ page }) => {
       await open(page, '/#/faq');
-      await expect(page.locator('.uk-section-secondary iframe')).toBeHidden();
-      await expect(page.locator('.uk-section-secondary').getByRole('link', { name: 'Donate using Liberapay' })).toBeHidden();
-    });
-  });
-
-  // US-A11
-  test('💬 Chat opens the catalog\'s group link in a new tab', async ({ page, context }) => {
-    await stubOtherWebsites(context);
-    await open(page, '/#/faq');
-    const link = page.getByRole('navigation').getByRole('link', { name: '💬 Chat' });
-    await expect(link).toHaveAttribute('target', '_blank');
-    expect(await opensTab(page, link)).toBe(GROUP_LINK);
-  });
-
-  // US-A5
-  test('🌐 Servers in the menu opens /#/servers', async ({ page }) => {
-    await open(page, '/#/faq');
-    const item = page.getByRole('navigation').getByRole('link', { name: '🌐 Servers' });
-    await item.click();
-    await expect(page).toHaveURL(SERVERS);
-    await expect(page.getByRole('heading', { name: '🌐 Servers Catalog' })).toBeVisible();
-    await expect(item).toHaveClass(/uk-active/);
-  });
-
-  // US-A6
-  test('🤖 Bots in the menu opens /#/bots', async ({ page }) => {
-    await open(page, '/#/faq');
-    const item = page.getByRole('navigation').getByRole('link', { name: '🤖 Bots' });
-    await item.click();
-    await expect(page).toHaveURL(new RegExp(`${WEBSITE}/#/bots`));
-    await expect(page.getByRole('heading', { name: '🤖 Bots' })).toBeVisible();
-    await expect(item).toHaveClass(/uk-active/);
-  });
-
-  // US-A7
-  test('📡 Relays in the menu opens /#/relays', async ({ page }) => {
-    await open(page, '/#/faq');
-    const item = page.getByRole('navigation').getByRole('link', { name: '📡 Relays' });
-    await item.click();
-    await expect(page).toHaveURL(new RegExp(`${WEBSITE}/#/relays`));
-    await expect(page.getByRole('heading', { name: '📡 Relays' })).toBeVisible();
-    await expect(item).toHaveClass(/uk-active/);
-  });
-
-  // US-A8
-  test('❓ FAQ in the menu opens /#/faq', async ({ page }) => {
-    await open(page, '/#/servers');
-    const item = page.getByRole('navigation').getByRole('link', { name: '❓ FAQ' });
-    await item.click();
-    await expect(page).toHaveURL(`${WEBSITE}/#/faq`);
-    await expect(page.getByRole('heading', { name: '❓ FAQ' })).toBeVisible();
-    await expect(item).toHaveClass(/uk-active/);
-  });
-
-  // US-A9
-  for (const item of ['👥 Groups', '📢 Channels']) {
-    test(`${item} in the menu opens the SimpleX directory in a new tab`, async ({ page, context }) => {
-      await stubOtherWebsites(context);
-      await open(page, '/#/faq');
-      const link = page.getByRole('navigation').getByRole('link', { name: item });
-      await expect(link).toHaveAttribute('target', '_blank');
-      expect(await opensTab(page, link)).toBe('https://simplex.chat/directory/');
+      expect(await opensTab(page, item(page, name))).toBe(address);
       await expect(page).toHaveURL(`${WEBSITE}/#/faq`);
     });
   }
 
-  // US-A10
-  test('🎨 Themes in the menu opens the SimpleX themes in a new tab', async ({ page, context }) => {
-    await stubOtherWebsites(context);
+  // US-A11
+  test('Join the chat opens the catalog\'s group link in a new tab', async ({ page }) => {
     await open(page, '/#/faq');
-    const link = page.getByRole('navigation').getByRole('link', { name: '🎨 Themes' });
-    await expect(link).toHaveAttribute('target', '_blank');
-    expect(await opensTab(page, link)).toBe('https://slcw.github.io/SimpleX-Themes/');
+    expect(await opensTab(page, item(page, 'Join the chat'))).toBe(GROUP_LINK);
   });
 
   // US-A12
-  test('the logo leads home and the GitHub corner opens the code in a new tab', async ({ page, context }) => {
-    await stubOtherWebsites(context);
+  test('the logo leads home, and View source on GitHub opens the code in a new tab', async ({ page }) => {
     await open(page, '/#/faq');
-    await page.getByRole('link', { name: 'Back to Home' }).click();
+    await expect(item(page, 'SimpleX Catalog')).toHaveAccessibleDescription('Back to Home');
+    await item(page, 'SimpleX Catalog').click();
     await expect(page).toHaveURL(SERVERS);
-    await expect(page.getByRole('link', { name: 'View source on GitHub' })).toHaveAttribute('target', '_blank');
-    expect(await opensTab(page, corner(page))).toBe('https://github.com/ed-asriyan/simplex-catalog-frontend');
+    expect(await opensTab(page, header(page).getByRole('link', { name: 'View source on GitHub' }))).toBe(CODE);
   });
 
   // US-A13
   test('the footer: the notices, the sponsor buttons, the credits', async ({ page }) => {
     await open(page, '/#/faq');
-    const footer = page.locator('.uk-section-secondary.uk-text-small');
-    await expect(footer).toContainText('The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.');
-    await expect(footer).toContainText('Servers, bots and relays that have been inactive for 90 days or more may be removed from the directory.');
-    await expect(footer).toContainText('Powered by');
+    await expect(footer(page)).toContainText('The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.');
+    await expect(footer(page)).toContainText('Servers, bots and relays that have been inactive for 90 days or more may be removed from the directory.');
+    await expect(footer(page)).toContainText('Powered by · SimpleX · Svelte · Supabase · shadcn-svelte · Lucide');
     for (const [name, href] of [
       ['SimpleX', 'https://simplex.chat'],
       ['Svelte', 'https://svelte.dev'],
       ['Supabase', 'https://supabase.com'],
-      ['UIkit', 'https://getuikit.com'],
-      ['Icons8', 'https://icons8.com'],
+      ['shadcn-svelte', 'https://shadcn-svelte.com'],
+      ['Lucide', 'https://lucide.dev'],
       ['Ed Asriyan', 'https://asriyan.me'],
+      // On a computer that is not a wide one the sponsor buttons are in the footer.
+      ['Donate using Liberapay', 'https://liberapay.com/ed-asriyan/donate'],
     ]) {
-      const link = footer.getByRole('link', { name, exact: true });
+      const link = footer(page).getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', href);
       await expect(link).toHaveAttribute('target', '_blank');
     }
-    // On a computer that is not a wide one the sponsor buttons are in the footer.
-    await expect(footer.locator('iframe[title="Sponsor ed-asriyan"]')).toHaveAttribute('src', 'https://github.com/sponsors/ed-asriyan/button');
-    await expect(footer.getByRole('link', { name: 'Donate using Liberapay' })).toHaveAttribute('href', 'https://liberapay.com/ed-asriyan/donate');
+    await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toBeVisible();
+    await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toHaveAttribute('src', 'https://github.com/sponsors/ed-asriyan/button');
   });
 });
 
 test.describe('on a phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'a story of a phone');
 
+  const menu = (page: Page) => page.getByRole('dialog', { name: 'SimpleX Catalog' });
+  const openMenu = (page: Page) => page.getByRole('button', { name: 'Open menu' }).tap();
+
   // US-A3
-  test('the header of a phone: the menu button, the logo, the GitHub corner', async ({ page }) => {
+  test('the header of a phone: the menu button, the logo, the code and the theme, in sight as the page scrolls', async ({ page }) => {
     await open(page, '/#/faq');
-    const header = page.getByRole('navigation');
-    await expect(header.getByRole('button', { name: 'Open menu' })).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Back to Home' })).toHaveText('SimpleX Catalog');
-    await expect(page.getByRole('link', { name: 'View source on GitHub' })).toHaveAttribute('href', 'https://github.com/ed-asriyan/simplex-catalog-frontend');
-    await expect(corner(page)).toBeVisible();
-    for (const item of MENU) await expect(header.getByRole('link', { name: item, exact: true })).toBeHidden();
+    await expect(header(page).getByRole('button', { name: 'Open menu' })).toBeVisible();
+    await expect(item(page, 'SimpleX Catalog')).toBeVisible();
+    await expect(header(page).getByRole('link', { name: 'View source on GitHub' })).toHaveAttribute('href', CODE);
+    await expect(header(page).getByRole('button', { name: 'Switch theme' })).toBeVisible();
+    for (const name of [...MENU, 'Join the chat']) await expect(item(page, name)).toBeHidden();
+    await footer(page).getByRole('link', { name: 'Ed Asriyan' }).scrollIntoViewIfNeeded();
+    await expect(heading(page, 'FAQ')).not.toBeInViewport();
+    await expect(header(page).getByRole('button', { name: 'Open menu' })).toBeInViewport();
   });
 
-  // US-A4, US-A15
-  test('Open menu slides the menu in, and Close menu or a tap beside it closes it', async ({ page }) => {
+  // US-A4
+  test('Open menu slides the menu in: its items, the chat link, the sponsor buttons and Close menu', async ({ page }) => {
     await open(page, '/#/faq');
-    const menu = page.locator('#mobile-nav');
-    await expect(menu).toBeHidden();
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    for (const item of MENU) await expect(menu.getByRole('link', { name: item, exact: true })).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Join the group chat @ SimpleX!' })).toBeVisible();
-    await expect(menu.locator('iframe[title="Sponsor ed-asriyan"]')).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Donate using Liberapay' })).toBeVisible();
-    // The items come in the order of the story, the join link after them.
-    const order = await menu.getByRole('link').allTextContents();
-    expect(order.map((t) => t.trim()).slice(0, 8)).toEqual([...MENU, 'Join the group chat @ SimpleX!']);
-    // The pointer is taken off the menu, where the tap on Open menu left it over an item. The menu is a layer over
-    // the page as tall as the window: it is taken as the window shows it, not as the whole page.
-    await page.mouse.move(389, 843);
+    await expect(menu(page)).toBeHidden();
+    await openMenu(page);
+    await expect(menu(page).getByRole('link')).toHaveCount(MENU.length + 2);
+    // In the order of the story, the join link and the sponsor buttons after the items.
+    for (const [i, name] of [...MENU, 'Join the chat', 'Donate using Liberapay'].entries()) {
+      await expect(menu(page).getByRole('link').nth(i)).toHaveAccessibleName(name);
+      await expect(menu(page).getByRole('link').nth(i)).toBeVisible();
+    }
+    await expect(menu(page).getByRole('link', { name: 'FAQ' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu(page).getByTitle('Sponsor ed-asriyan')).toBeVisible();
+    await expect(menu(page).getByRole('button', { name: 'Close menu' })).toBeVisible();
+    // The menu is a layer over the page as tall as the window: it is taken as the window shows it.
     await looks(page, 'menu-phone', [], true);
-
-    await menu.getByRole('button', { name: 'Close menu' }).click();
-    await expect(menu).toBeHidden();
-
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(menu).toBeVisible();
-    await page.mouse.click(380, 600);
-    await expect(menu).toBeHidden();
   });
 
-  // US-A5, US-A8 as a phone does them: through the menu
-  test('an item of the opened menu leads to its page', async ({ page }) => {
+  // US-A15
+  test('Close menu, or a tap beside the menu, closes it', async ({ page }) => {
     await open(page, '/#/faq');
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    await page.locator('#mobile-nav').getByRole('link', { name: '🌐 Servers' }).click();
+    await openMenu(page);
+    await menu(page).getByRole('button', { name: 'Close menu' }).tap();
+    await expect(menu(page)).toBeHidden();
+    await openMenu(page);
+    await expect(menu(page)).toBeVisible();
+    await page.touchscreen.tap(380, 600);
+    await expect(menu(page)).toBeHidden();
+  });
+
+  // US-A5 as a phone does it: through the menu
+  test('an item of the opened menu leads to its page, and the menu closes', async ({ page }) => {
+    await open(page, '/#/faq');
+    await openMenu(page);
+    await menu(page).getByRole('link', { name: 'Servers' }).tap();
     await expect(page).toHaveURL(SERVERS);
+    await expect(menu(page)).toBeHidden();
+    await expect(heading(page, 'Servers')).toBeVisible();
   });
 
   // US-A13
   test('on a phone the footer has no sponsor buttons', async ({ page }) => {
     await open(page, '/#/faq');
-    const footer = page.locator('.uk-section-secondary.uk-text-small');
-    await expect(footer).toContainText('The website is not affiliated with the SimpleX team.');
-    await expect(footer.locator('iframe')).toBeHidden();
+    await expect(footer(page)).toContainText('The website is not affiliated with the SimpleX team.');
+    await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toBeHidden();
+    await expect(footer(page).getByRole('link', { name: 'Donate using Liberapay' })).toBeHidden();
   });
 });
+
+// ---- Light and dark
+
+const DARK = 90;
+const LIGHT = 200;
+
+// US-A16
+test('on the first visit the website is light or dark as the device is set, and turns with it', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open(page, '/#/faq');
+  await expect.poll(() => lightness(page)).toBeLessThan(DARK);
+  await looks(page, 'faq-dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(() => lightness(page)).toBeGreaterThan(LIGHT);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(() => lightness(page)).toBeLessThan(DARK);
+});
+
+// US-A17
+test('Switch theme turns the website from light to dark, and back', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, '/#/faq');
+  await expect.poll(() => lightness(page)).toBeGreaterThan(LIGHT);
+  await page.getByRole('button', { name: 'Switch theme' }).click();
+  await expect.poll(() => lightness(page)).toBeLessThan(DARK);
+  await page.getByRole('button', { name: 'Switch theme' }).click();
+  await expect.poll(() => lightness(page)).toBeGreaterThan(LIGHT);
+});
+
+// US-A17
+test('the theme chosen is there when the person comes back, and only for them', async ({ page, browser }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, '/#/faq');
+  await page.getByRole('button', { name: 'Switch theme' }).click();
+  await expect.poll(() => lightness(page)).toBeLessThan(DARK);
+  await open(page, '/#/faq');
+  await expect(heading(page, 'FAQ')).toBeVisible();
+  await expect.poll(() => lightness(page)).toBeLessThan(DARK);
+  const other = await browser.newPage({ colorScheme: 'light' });
+  await open(other, '/#/faq');
+  await expect.poll(() => lightness(other)).toBeGreaterThan(LIGHT);
+  await other.close();
+});
+
+// ---- Titles
+
+// US-A18
+test('the title of a page is what it is about and the catalog\'s name', async ({ page }) => {
+  for (const [address, title] of [
+    ['servers', 'Servers'], ['bots', 'Bots'], ['relays', 'Relays'], ['faq', 'FAQ'],
+    ['servers/00000000-0000-0000-0000-000000000000', 'Server not found'],
+    ['bots/00000000-0000-0000-0000-000000000000', 'Bot not found'],
+    ['relays/00000000-0000-0000-0000-000000000000', 'Relay not found'],
+  ]) {
+    await open(page, `/#/${address}`);
+    await expect(page).toHaveTitle(`${title} · SimpleX Catalog`);
+  }
+});
+
+// ---- The FAQ
 
 // US-A14
 test('the FAQ: the questions, with their answers open', async ({ page }) => {
   await open(page, '/#/faq');
-  await expect(page.getByRole('heading', { name: '❓ FAQ' })).toBeVisible();
-
-  for (const title of [
+  await expect(heading(page, 'FAQ')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
     'How to deploy your own server?',
     'How to deploy your own relay?',
     'How to create your own bot?',
     "I submitted a bot but it didn't appear",
+  ]);
+
+  const main = page.getByRole('main');
+  await expect(main.getByText('There are several guides to deploy your own SMP and XFTP server:')).toBeVisible();
+  for (const [name, href] of [
+    ['Official guide: SMP', 'https://simplex.chat/docs/server.html'],
+    ['Official guide: XFTP', 'https://simplex.chat/docs/xftp-server.html'],
+    ['Unofficial guide: SMP & XFTP - one command with docker compose', 'https://github.com/ed-asriyan/simplex-servers-docker'],
+    ['Official guide: Relay', 'https://simplex.chat/docs/chat-relay.html'],
+    ['Official guide: Bot', 'https://github.com/simplex-chat/simplex-chat/tree/stable/bots#readme'],
+    ['a bug report', 'https://github.com/ed-asriyan/simplex-catalog/issues/new'],
   ]) {
-    await expect(page.getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-expanded', 'true');
+    const link = main.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
   }
-
-  await expect(page.getByText('There are several guides to deploy your own SMP and XFTP server:')).toBeVisible();
-  const guide = (name: string, href: string) =>
-    expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
-  await guide('Official guide: SMP', 'https://simplex.chat/docs/server.html');
-  await guide('Official guide: XFTP', 'https://simplex.chat/docs/xftp-server.html');
-  await guide('Unofficial guide: SMP & XFTP - one command with docker compose', 'https://github.com/ed-asriyan/simplex-servers-docker');
-  await guide('Official guide: Relay', 'https://simplex.chat/docs/chat-relay.html');
-  await guide('Official guide: Bot', 'https://github.com/simplex-chat/simplex-chat/tree/stable/bots#readme');
-  await guide('a bug report', 'https://github.com/ed-asriyan/simplex-catalog/issues/new');
-
-  const steps = page.getByRole('region', { name: "I submitted a bot but it didn't appear" });
-  await expect(steps).toContainText('All bots go through manual moderation. Wait up to 3 days for the bot to appear in the catalog.');
-  await expect(steps).toContainText("If the bot hasn't appeared after 3 days, check that the bot is online, the submitted contact link is active, and it does not contain NSFW or other unacceptable content. If everything looks good, please submit a bug report.");
+  for (const step of [
+    'All bots go through manual moderation. Wait up to 3 days for the bot to appear in the catalog.',
+    "If the bot hasn't appeared after 3 days, check that the bot is online, the submitted contact link is active, and it does not contain NSFW or other unacceptable content. If everything looks good, please submit a bug report.",
+  ]) await expect(main.getByRole('listitem').filter({ hasText: step })).toBeVisible();
   await looks(page, 'faq');
 });

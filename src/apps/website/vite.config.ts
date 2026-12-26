@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 
 const website = path.resolve(import.meta.dirname, '../../components/website/implementation');
@@ -12,6 +13,7 @@ const ports = path.resolve(import.meta.dirname, '../../components/website/ports'
 // run from here.
 export default defineConfig({
     plugins: [
+        tailwindcss(),
         svelte(),
     ],
     publicDir: './static',

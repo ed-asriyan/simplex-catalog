@@ -2,9 +2,10 @@
 // with that error, as an adapter does when what is behind it fails.
 
 import type {
-    Bot, BotCheck, BotDetails, BotsFilter, BotsRead, BotsSortField, Clipboard, CountryCount, Files, Labels,
-    ListName, Page, PageOf, Relay, RelayCheck, RelaysFilter, RelaysRead, RelaysSortField, Result, Server,
-    ServerCheck, ServerQuery, ServersRead, Sort, Submission, VisitorStorage, WorldMap, WorldTopology,
+    Bot, BotCheck, BotCondition, BotDetails, BotsRead, Clipboard, CountryCount, Files, Groups, Labels, ListName, Page,
+    PageOf, Relay, RelayCheck, RelayCondition, RelaysRead, RelaysSortField, Result, Server, ServerCheck,
+    ServerCondition, ServersRead, ServersSortField, Sort, Submission, TableName, VisitorStorage, WorldMap,
+    WorldTopology,
 } from '../ports';
 
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -66,7 +67,18 @@ export const relay = (uuid: string, over: Partial<Relay> = {}): Relay => ({
     ...over,
 });
 
-const lower = (s: string) => s.toLowerCase();
+/**
+ * Whether the backend's groups let the item through, by its id and its status; what else they ask, the database's own
+ * tests are of, and it lets everything through here.
+ */
+const lets = (item: { uuid: string; status: boolean | null }, groups: Groups<ServerCondition | BotCondition | RelayCondition>): boolean => {
+    const status = item.status === null ? 'unknown' : item.status ? 'online' : 'offline';
+    return groups.length === 0 || groups.some(group => group.every(condition => {
+        if (condition.field === 'uuid') return condition.values.includes(item.uuid) === (condition.asked === 'is');
+        if (condition.field === 'status') return (condition.values as string[]).includes(status) === (condition.asked === 'is');
+        return true;
+    }));
+};
 
 export class FakeServersRead implements ServersRead {
     servers: Server[] = [];
@@ -74,24 +86,13 @@ export class FakeServersRead implements ServersRead {
     countryCounts: CountryCount[] = [];
     identityCount = 0;
     failure: string | null = null;
-    /** Fails the call that asks for this page number of `list`, and no other. */
-    failOnPage: number | null = null;
-    listCalls: { query: ServerQuery; page: Page }[] = [];
+    listCalls: { groups: Groups<ServerCondition>; sort: Sort<ServersSortField>; page: Page }[] = [];
     identityCalls: { identity: string; except: string }[] = [];
 
-    async list(query: ServerQuery, page: Page): Promise<Result<PageOf<Server>>> {
-        this.listCalls.push({ query, page });
+    async list(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>> {
+        this.listCalls.push({ groups, sort, page });
         if (this.failure) return err(this.failure);
-        if (this.failOnPage === page.number) return err('page failed');
-        const matching = this.servers
-            .filter(s => query.uuid === undefined || s.uuid === query.uuid)
-            .filter(s => query.host === undefined || lower(s.host).includes(lower(query.host)))
-            .filter(s => query.identity === undefined || lower(s.identity).includes(lower(query.identity)))
-            .filter(s => query.minUptime7 === undefined || (s.uptime7 !== null && s.uptime7 >= query.minUptime7))
-            .filter(s => query.minUptime30 === undefined || (s.uptime30 !== null && s.uptime30 >= query.minUptime30))
-            .filter(s => query.minUptime90 === undefined || (s.uptime90 !== null && s.uptime90 >= query.minUptime90))
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-        return ok(pageOf(matching, page));
+        return ok(pageOf(this.servers.filter(s => lets(s, groups)), page));
     }
 
     async checks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>> {
@@ -112,21 +113,16 @@ export class FakeServersRead implements ServersRead {
 }
 
 export class FakeBotsRead implements BotsRead {
-    /** What `list` gives for the next calls: by default, `bots` narrowed by `uuids` and by `status`, then paged. */
     bots: Bot[] = [];
     botDetails: BotDetails[] = [];
     botChecks: BotCheck[] = [];
     failure: string | null = null;
-    listCalls: { filter: BotsFilter; sort: Sort<BotsSortField>; page: Page }[] = [];
+    listCalls: { groups: Groups<BotCondition>; text: string; page: Page }[] = [];
 
-    async list(filter: BotsFilter, sort: Sort<BotsSortField>, page: Page): Promise<Result<PageOf<Bot>>> {
-        this.listCalls.push({ filter, sort, page });
+    async list(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>> {
+        this.listCalls.push({ groups, text, page });
         if (this.failure) return err(this.failure);
-        const matching = this.bots
-            .filter(b => filter.status === undefined || b.status === filter.status)
-            .filter(b => !filter.uuids || filter.uuids.values.includes(b.uuid) === filter.uuids.inclusive)
-            .filter(b => !filter.text || lower(`${b.name} ${b.description ?? ''}`).includes(lower(filter.text)));
-        return ok(pageOf(matching, page));
+        return ok(pageOf(this.bots.filter(b => lets(b, groups)).filter(b => b.name.includes(text)), page));
     }
 
     async details(botUuid: string): Promise<Result<BotDetails | null>> {
@@ -144,15 +140,12 @@ export class FakeRelaysRead implements RelaysRead {
     relays: Relay[] = [];
     relayChecks: RelayCheck[] = [];
     failure: string | null = null;
-    listCalls: { filter: RelaysFilter; sort: Sort<RelaysSortField>; page: Page }[] = [];
+    listCalls: { groups: Groups<RelayCondition>; sort: Sort<RelaysSortField>; page: Page }[] = [];
 
-    async list(filter: RelaysFilter, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
-        this.listCalls.push({ filter, sort, page });
+    async list(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
+        this.listCalls.push({ groups, sort, page });
         if (this.failure) return err(this.failure);
-        const matching = this.relays
-            .filter(r => filter.status === undefined || r.status === filter.status)
-            .filter(r => !filter.uuids || filter.uuids.values.includes(r.uuid) === filter.uuids.inclusive);
-        return ok(pageOf(matching, page));
+        return ok(pageOf(this.relays.filter(r => lets(r, groups)), page));
     }
 
     async checks(relayUuids: string[], page: Page): Promise<Result<PageOf<RelayCheck>>> {
@@ -180,6 +173,8 @@ export class FakeSubmission implements Submission {
 export class FakeStorage implements VisitorStorage {
     filters = new Map<ListName, unknown>();
     labels: Labels | null = null;
+    theme: unknown = null;
+    hidden = new Map<TableName, unknown>();
     loadFailure: string | null = null;
     saveFailure: string | null = null;
     labelSaves: Labels[] = [];
@@ -205,6 +200,28 @@ export class FakeStorage implements VisitorStorage {
         if (this.saveFailure) return err(this.saveFailure);
         this.labels = JSON.parse(JSON.stringify(labels));
         this.labelSaves.push(JSON.parse(JSON.stringify(labels)));
+        return ok(undefined);
+    }
+
+    loadTheme(): Result<unknown | null> {
+        if (this.loadFailure) return err(this.loadFailure);
+        return ok(this.theme);
+    }
+
+    saveTheme(theme: string): Result<void> {
+        if (this.saveFailure) return err(this.saveFailure);
+        this.theme = theme;
+        return ok(undefined);
+    }
+
+    loadHiddenColumns(table: TableName): Result<unknown | null> {
+        if (this.loadFailure) return err(this.loadFailure);
+        return ok(this.hidden.get(table) ?? null);
+    }
+
+    saveHiddenColumns(table: TableName, columns: string[]): Result<void> {
+        if (this.saveFailure) return err(this.saveFailure);
+        this.hidden.set(table, [...columns]);
         return ok(undefined);
     }
 }

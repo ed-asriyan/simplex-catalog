@@ -29,7 +29,7 @@ it('makes the servers\' table see the labels the visitor sets through the labels
     const inbound = makeInboundPorts(ports);
     inbound.labels.toggle('a', 'ignored');
     const result = unwrap(await inbound.servers.list(
-        { labels: { inclusive: false, values: ['ignored'] } }, { field: 'host', order: 'asc' }, page));
+        [[{ field: 'label', asked: 'not', values: ['ignored'] }]], { field: 'host', order: 'asc' }, page));
     expect(result.items.map(s => s.uuid)).toEqual(['b']);
 });
 
@@ -40,13 +40,16 @@ it('gives every inbound port, each over the outbound port it needs', async () =>
     (ports.relays as FakeRelaysRead).relays = [relay('a')];
     const inbound = makeInboundPorts(ports);
 
-    expect(unwrap(await inbound.bots.list({}, { field: 'is_online', order: 'desc' }, page)).total).toBe(1);
-    expect(unwrap(await inbound.relays.list({}, { field: 'is_online', order: 'desc' }, page)).total).toBe(1);
+    expect(unwrap(await inbound.bots.list([], '', page)).total).toBe(1);
+    expect(unwrap(await inbound.relays.list([], { field: 'is_online', order: 'desc' }, page)).total).toBe(1);
     expect((await inbound.adding.addServer('smp://x@y')).ok).toBe(true);
     expect((await inbound.copying.copy('x')).ok).toBe(true);
     expect((await inbound.world.countries()).ok).toBe(true);
-    inbound.filters.remember('bots', { status: true });
-    expect(inbound.filters.recall('bots')).toEqual({ status: true });
+    const left = { groups: [], text: 'weather' };
+    inbound.filters.remember('bots', left);
+    expect(inbound.filters.recall('bots')).toEqual(left);
+    inbound.appearance.chooseTheme('dark');
+    expect((ports.storage as FakeStorage).theme).toBe('dark');
     inbound.labels.export();
     expect((ports.files as FakeFiles).saved[0].name).toBe('simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json');
 });
