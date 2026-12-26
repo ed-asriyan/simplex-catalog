@@ -1,14 +1,14 @@
 // The network half of the website's glue to the database: the catalog as the database has it, read through
-// supabase-js with the public key, from the functions, views and tables the policies let `anon` use. Every list is
+// supabase-js with the public key, from the views and tables the policies let `anon` use. Every list is
 // read a page at a time, with `range` and an exact count, so the backend's limit on the rows of one answer never cuts
-// a list short where nobody sees it; a page past the last one is no error, but no rows and the count. What the lists
-// of servers, bots and relays are narrowed by is the body of a POST: an address has no room for the ids of the servers
-// a visitor labelled.
+// a list short where nobody sees it; a page past the last one is no error, but no rows and the count. What a
+// list is narrowed by is PostgREST's own filters, in the request's address: the gateway takes some 8 KB of it, the ids
+// of some 200 servers.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
-    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, Page, PageOf, Protocol, Relay, RelayCheck,
-    RelayCondition, RelaysSortField, Result, Server, ServerCheck, ServerCondition, ServersSortField, Sort,
+    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, OneOf, Page, PageOf, Protocol, Relay, RelayCheck,
+    RelayCondition, RelaysSortField, Result, Server, ServerCheck, ServerCondition, ServersSortField, Sort, Text, Time, Uptime,
 } from '../../../components/website/ports/ports';
 import { attempt, err, ok, rangeOf } from './result';
 
@@ -42,14 +42,77 @@ const date = (value: unknown): Date | null => value ? new Date(value as string) 
 const sorted = <Field extends string>(query: Query, { field, order }: Sort<Field>): Query =>
     query.order(field, { ascending: order === 'asc', nullsFirst: order === 'asc' });
 
+// ---- Conditions
+
+type Condition = OneOf<string, string | boolean> | Text<string> | Uptime | Time;
+
+/** The day in milliseconds, and the most days a date can go back by. */
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_DAYS = 100_000;
+
+/** A value as a logic tree reads it: quoted, so that none of its characters ends it. */
+const quoted = (value: string): string => `"${value.replace(/[\\"]/g, '\\$&')}"`;
+
+/** The text anywhere in a column, in any case, as a regular expression in which every character stands for itself: `ilike` would take `*` for any text. */
+const containing = (text: string): string => `imatch.${quoted(text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))}`;
+
+/** What a column of `true`, `false` and null is for each of the values that can be asked of it. */
+const FLAGS: Record<string, string> = { online: 'true', offline: 'false', unknown: 'null', true: 'true', false: 'false' };
+
+/** The fields that are such a column: the servers' status is `status`, the bots' and the relays' `is_online`. */
+const isFlag = (field: string): boolean => field === 'status' || field === 'info_page_available';
+
+/**
+ * One condition as a term of PostgREST's logic tree. A comparison with null is neither true nor false, so what has no
+ * value is let through by name where a condition is one it meets: `not`, `lacks` and `nodata`.
+ */
+function term(condition: Condition, statusColumn: string): string {
+    const column = condition.field === 'status' ? statusColumn : condition.field;
+    switch (condition.asked) {
+        case 'is':
+        case 'not': {
+            const { field, asked, values } = condition;
+            // `uuid` is never null, which makes these nothing and everything
+            if (values.length === 0) return asked === 'is' ? 'uuid.is.null' : 'uuid.not.is.null';
+            if (isFlag(field)) {
+                return asked === 'is'
+                    ? `or(${values.map(value => `${column}.is.${FLAGS[String(value)]}`)})`
+                    : `and(${values.map(value => `${column}.not.is.${FLAGS[String(value)]}`)})`;
+            }
+            const list = `in.(${values.map(value => quoted(String(value)))})`;
+            return asked === 'is' ? `${column}.${list}` : `or(${column}.is.null,${column}.not.${list})`;
+        }
+        case 'contains':
+            return `${column}.${containing(condition.text)}`;
+        case 'lacks':
+            return `or(${column}.is.null,${column}.not.${containing(condition.text)})`;
+        // the uptime is asked in whole percents as a list shows them, a half rounded up
+        case 'min':
+            return `${column}.gte.${(condition.percent - 0.5) / 100}`;
+        case 'below':
+            return `${column}.lt.${(condition.percent - 0.5) / 100}`;
+        case 'nodata':
+            return `${column}.is.null`;
+        case 'last':
+        case 'older': {
+            const since = new Date(Date.now() - Math.min(condition.days, MAX_DAYS) * DAY).toISOString();
+            return `${column}.${condition.asked === 'last' ? 'gte' : 'lt'}.${quoted(since)}`;
+        }
+    }
+}
+
+/** What meets every condition of at least one group; everything, with no group or with one that asks nothing. */
+function meeting(query: Query, groups: Groups<Condition>, statusColumn: string): Query {
+    if (groups.length === 0 || groups.some(group => group.length === 0)) return query;
+    return query.or(groups.map(group => `and(${group.map(condition => term(condition, statusColumn))})`).join(','));
+}
+
 // ---- Servers
 
 interface StatusRow {
     uuid: string;
     server_uuid: string;
     status: boolean;
-    country: string | null;
-    info_page_available: boolean;
     created_at: string;
 }
 
@@ -59,8 +122,6 @@ const parseServerCheck = (row: Row): ServerCheck => {
         uuid: status.uuid,
         serverUuid: status.server_uuid,
         status: status.status,
-        country: status.country ?? '',
-        infoPageAvailable: status.info_page_available,
         createdAt: new Date(status.created_at),
     };
 };
@@ -72,7 +133,7 @@ const parseServer = (row: Row): Server => ({
     identity: row.identity as string,
     status: row.status as boolean | null,
     country: (row.country as string | null) ?? '',
-    infoPageAvailable: (row.info_page_available as boolean | null) ?? false,
+    infoPageAvailable: row.info_page_available as boolean,
     uptime7: row.uptime7 as number | null,
     uptime30: row.uptime30 as number | null,
     uptime90: row.uptime90 as number | null,
@@ -86,8 +147,8 @@ export class Servers {
 
     list(groups: Groups<ServerCondition>, sort: Sort<ServersSortField>, page: Page): Promise<Result<PageOf<Server>>> {
         return attempt(() => readPage(
-            () => this.client.rpc('find_servers', { groups }, { count: 'exact' }),
-            q => sorted(q, sort).order('uuid'),
+            () => this.client.from('v_servers').select('*', { count: 'exact' }),
+            q => sorted(meeting(q, groups, 'status'), sort).order('uuid'),
             page,
             parseServer,
         ));
@@ -156,8 +217,8 @@ export class Bots {
 
     list(groups: Groups<BotCondition>, text: string, page: Page): Promise<Result<PageOf<Bot>>> {
         return attempt(() => readPage(
-            () => this.client.rpc('find_bots', { groups, text }, { count: 'exact' }),
-            q => sorted(q, { field: 'last_check', order: 'desc' }).order('name').order('uuid'),
+            () => this.client.from('v_bot_summaries').select('*', { count: 'exact' }),
+            q => sorted(meeting(text ? q.or(`name.${containing(text)},description.${containing(text)}`) : q, groups, 'is_online'), { field: 'last_check', order: 'desc' }).order('name').order('uuid'),
             page,
             parseBot,
         ));
@@ -231,8 +292,8 @@ export class Relays {
 
     list(groups: Groups<RelayCondition>, sort: Sort<RelaysSortField>, page: Page): Promise<Result<PageOf<Relay>>> {
         return attempt(() => readPage(
-            () => this.client.rpc('find_relays', { groups }, { count: 'exact' }),
-            q => sorted(q, sort).order('uuid'),
+            () => this.client.from('v_relays_summaries').select('*', { count: 'exact' }),
+            q => sorted(meeting(q, groups, 'is_online'), sort).order('uuid'),
             page,
             parseRelay,
         ));

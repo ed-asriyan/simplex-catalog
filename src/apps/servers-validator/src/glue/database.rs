@@ -8,7 +8,7 @@
 use log::info;
 use postgrest::Postgrest;
 use serde::{Deserialize, Serialize};
-use servers_check_ports::{Availability, Page, PageOf, Protocol, Server, ServerCheck};
+use servers_check_ports::{Availability, HostCheck, Page, PageOf, Protocol, Server};
 
 #[derive(Deserialize, Debug)]
 struct HostRow {
@@ -32,6 +32,10 @@ struct ServerRow {
 struct ServerStatusRow<'a> {
     server_uuid: &'a str,
     status: bool,
+}
+
+#[derive(Serialize, Debug)]
+struct HostCheckRow<'a> {
     country: &'a str,
     info_page_available: bool,
 }
@@ -105,12 +109,10 @@ impl Database {
         Some(PageOf { items, total })
     }
 
-    pub async fn create_server_check(&self, server_id: &str, check: &ServerCheck) -> Option<()> {
+    pub async fn create_server_check(&self, server_id: &str, availability: Availability) -> Option<()> {
         let row = ServerStatusRow {
             server_uuid: server_id,
-            status: check.availability == Availability::Online,
-            country: &check.country,
-            info_page_available: check.info_page_available,
+            status: availability == Availability::Online,
         };
         if self.dry {
             info!("Dry run: would add the server status {row:?}");
@@ -121,6 +123,27 @@ impl Database {
             .client
             .from("server_statuses")
             .insert(serde_json::to_string(&[&row]).ok()?)
+            .execute()
+            .await
+            .ok()?;
+        response.status().is_success().then_some(())
+    }
+
+    pub async fn replace_host_check(&self, host: &str, check: &HostCheck) -> Option<()> {
+        let row = HostCheckRow {
+            country: &check.country,
+            info_page_available: check.info_page_available,
+        };
+        if self.dry {
+            info!("Dry run: would update the host {host} with {row:?}");
+            return Some(());
+        }
+        info!("Updating the host {host} with {row:?}");
+        let response = self
+            .client
+            .from("server_hosts")
+            .eq("host", host)
+            .update(serde_json::to_string(&row).ok()?)
             .execute()
             .await
             .ok()?;

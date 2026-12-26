@@ -70,7 +70,7 @@ export type Groups<Condition> = Condition[][];
 
 export type Protocol = 'smp' | 'xftp';
 
-/** A server as the table and its page show it: the server, its latest check folded in, and its uptime. */
+/** A server as the table and its page show it: the server, what the checks found of its host, its latest check folded in, and its uptime. */
 export interface Server {
     uuid: string;
     protocol: Protocol;
@@ -78,8 +78,9 @@ export interface Server {
     identity: string;
     /** At its latest check: online, offline, or `null` before its first check. */
     status: boolean | null;
-    /** The location of its latest check (`DE`, `TOR`, `I2P`, `YGGDRASIL`); empty before its first check. */
+    /** The location of its host (`DE`, `TOR`, `I2P`, `YGGDRASIL`); empty until a check has found it (US-B49). */
     country: string;
+    /** Whether the latest check of its host found an info page (US-B50). */
     infoPageAvailable: boolean;
     /** The share of the hours of the period the server was online, 0 to 1; `null` when it was not checked in the last 90 days (US-B51). */
     uptime7: number | null;
@@ -98,19 +99,17 @@ export interface ServerCheck {
     uuid: string;
     serverUuid: string;
     status: boolean;
-    country: string;
-    infoPageAvailable: boolean;
     createdAt: Date;
 }
 
-/** How many servers were found online and offline in a location at their latest check (US-B1, US-B2). */
+/** How many servers in a location were found online and offline at their latest check (US-B1, US-B2). */
 export interface CountryCount {
     country: string;
     active: number;
     inactive: number;
 }
 
-/** What can be asked of the servers (US-B10…US-B21): `unknown` is the status before the first check, and there is no info page before it. The visitor's labels are asked for as the servers that have them, by `uuid` (US-B20). */
+/** What can be asked of the servers (US-B10…US-B21): `unknown` is the status before the first check, and there is no info page until a check has found one. The visitor's labels are asked for as the servers that have them, by `uuid` (US-B20); a request has room for some 200 of them, and one with more is an error. */
 export type ServerCondition =
     | OneOf<'uuid', string>
     | OneOf<'status', 'online' | 'offline' | 'unknown'>
@@ -233,7 +232,7 @@ export interface Outbound {
     serverChecks(serverUuids: string[], page: Page): Promise<Result<PageOf<ServerCheck>>>;
     /** How many servers have this identity, the server `except` not counted (US-B40). */
     countWithIdentity(identity: string, except: string): Promise<Result<number>>;
-    /** The page of the servers online and offline at their latest check, per location; a location none was checked in is not in it (US-B1…US-B4, US-B16). */
+    /** The page of the servers online and offline at their latest check, per location; a location with none checked is not in it (US-B1…US-B4, US-B16). */
     countries(page: Page): Promise<Result<PageOf<CountryCount>>>;
 
     /**
