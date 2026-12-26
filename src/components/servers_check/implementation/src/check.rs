@@ -10,7 +10,7 @@ use rand::seq::SliceRandom;
 use crate::address::simplex_address;
 use crate::host::parse_origin;
 use crate::ports::{
-    Availability, Inbound, Outbound, Page, Protocol, RunError, Server, ServerTest,
+    Availability, Inbound, Outbound, Page, Protocol, RunError, Server, ServerProfile, ServerTest,
 };
 
 /// The servers asked for at once; PostgREST gives 1000 rows at most.
@@ -83,7 +83,7 @@ impl<O: Outbound> ServersCheck<O> {
         };
         let info_page_available = self.outbound.available(&host.info_page()).await;
         let Some(country) = country else {
-            error!("No location found for {}; the check is not written", server.host);
+            error!("No location found for {}; nothing is written", server.host);
             return Ok(());
         };
 
@@ -96,7 +96,23 @@ impl<O: Outbound> ServersCheck<O> {
             error!("Could not write the check of server {url}");
             return Err(RunError::NotWritten);
         }
-        todo!("US-B49: replace the profile: {country}, {info_page_available}, {complaints_address:?}")
+
+        let profile = ServerProfile {
+            country,
+            info_page_available,
+            complaints_address: (availability == Availability::Online)
+                .then(|| complaints_address.as_deref().and_then(simplex_address)),
+        };
+        if self
+            .outbound
+            .replace_server_profile(server, &profile)
+            .await
+            .is_none()
+        {
+            error!("Could not write the profile of server {url}");
+            return Err(RunError::NotWritten);
+        }
+        Ok(())
     }
 }
 
