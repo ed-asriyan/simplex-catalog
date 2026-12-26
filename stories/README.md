@@ -94,7 +94,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   - *Type*: `SMP` or `XFTP`;
   - *Location*: the flag and the country, `🇩🇪 Germany`, or `🧅 Tor`, `🌿 Yggdrasil` or `🧄 I2P` for a server reached over one of them; nothing before its first check;
   - *Status*: *Online* with a green dot, *Offline* in red or, before its first check, *Unknown* in grey;
-  - *Uptime 7d*, *30d* and *90d*: its uptime over each, `100%`, `97%`, `85%`, grey when 100%, red when below 90%, `N/A` for a period with no check;
+  - *Uptime 7d*, *30d* and *90d*: its uptime over each, `100%`, `97%`, `85%`, grey when 100%, red when below 90%, `N/A` when it has no check in the last 90 days (US-B51);
   - *Checked* and *Added*: when it was last checked (nothing before its first check) and when it was added, `2 hours ago`;
   - *Labels*: its labels, *Added* and *Ignored* (US-B30).
 
@@ -181,7 +181,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B40.** As a visitor, when I open a server's page, `/#/servers/<id>`, I see:
   - **← Servers**; its mark and its host, `smp.example.com`; its status and its type, `SMP`;
   - **Copy address** (US-B6), and its labels, **Mark as added** and **Mark as ignored**, **Added** and **Ignored** once set (US-B30);
-  - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%, `N/A` for a period with no check;
+  - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%, `N/A` when it has no check in the last 90 days (US-B51);
   - *Location*: `🇩🇪 Germany`, as its latest check found it, "Not known yet" before its first check;
   - *Info page*: the link to it, `https://smp.example.com` (US-B7), or "None";
   - *Identity*: `64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E`, and, when other servers in the catalog have the same, `There is 1 more server with this identity`, or `There are 2 more servers with this identity`;
@@ -226,7 +226,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B50.** As a visitor, when the catalog's check finds a server's host answering over HTTPS (HTTP for a host on Tor, I2P or Yggdrasil) within 5 seconds with a page that mentions SimpleX, the server has an info page.
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
 
-  What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server never checked has `N/A`.
+  What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server with no check in the last 90 days has `N/A` for each of the three.
 - **US-B56.** As a visitor, when the catalog's check finds a server answering with a SimpleX address for complaints, the server's *Complaints address* on its page (US-B40) is that address.
 - **US-B56b.** As a visitor, when the catalog's check finds a server answering with no address for complaints, or with one that is not a SimpleX address, the server's *Complaints address* on its page (US-B40) is "Not specified".
 - **US-B56c.** As a visitor, when the catalog's check finds a server not answering, the server's *Complaints address* on its page (US-B40) is the one the latest check that found it answering read.
@@ -452,7 +452,7 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 | a percent (*Uptime 7d*) | *at least*, *below*, *has no data* | 0 to 100; none for *has no data* |
 | a time (*Last check*, *Added*) | *in the last*, *more than* | a whole number of days, from 1: `Added in the last 7 days`, `Last check more than 2 days ago` |
 
-What has no value in a field, the uptime of a server never checked, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
+What has no value in a field, the uptime of a server with no check in the last 90 days, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
 
 ### Adding conditions
 - **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or** and **Clear all** at the end of the last.
