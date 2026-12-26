@@ -446,7 +446,8 @@ async fn clearnet_country_is_looked_up_without_the_port() {
 #[tokio::test]
 async fn info_page_is_asked_by_the_scheme_of_the_hosts_network() {
     let world = World::new();
-    world.server_with_page(false, "a", "a.example:8443", &[ONLINE], Some("DE"), Some("https://a.example:8443".into()));
+    world.server_with_page(false, "a", "a.example:8443", &[ONLINE], None, Some("https://a.example:8443".into()));
+    world.0.borrow_mut().countries.insert("a.example".into(), "DE".into());
     world.server_with_page(false, "b", "b.onion", &[ONLINE], None, Some("http://b.onion".into()));
     world.server_with_page(false, "c", "[200:abcd::1]:5223", &[ONLINE], None, Some("http://[200:abcd::1]:5223".into()));
 
