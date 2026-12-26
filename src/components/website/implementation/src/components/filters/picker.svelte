@@ -61,6 +61,12 @@
         open = false;
         apply({ ...draft, values: draft.asked === 'nodata' ? [] : draft.values.map(chosen => chosen.trim()) });
     };
+    const enter = (event: KeyboardEvent) => {
+        if (event.key !== 'Enter') return;
+        // Applying moves the focus to the condition's button, which the same Enter would press.
+        event.preventDefault();
+        done();
+    };
 </script>
 
 <Popover.Root bind:open onOpenChange={start}>
@@ -117,7 +123,7 @@
                     <!-- svelte-ignore a11y_autofocus -->
                     <Input autofocus aria-label={field.name} type={field.kind === 'text' ? 'text' : 'number'} min="0" max={field.kind === 'percent' ? 100 : undefined} placeholder={field.hint}
                         value={draft.values[0] ?? ''} oninput={event => { if (draft) draft.values = [event.currentTarget.value]; }}
-                        onkeydown={event => { if (event.key === 'Enter') done(); }} />
+                        onkeydown={enter} />
                     {#if field.kind !== 'text'}
                         <span class="text-sm whitespace-nowrap text-muted-foreground">{field.kind === 'percent' ? '%' : draft.asked === 'older' ? 'days ago' : 'days'}</span>
                     {/if}

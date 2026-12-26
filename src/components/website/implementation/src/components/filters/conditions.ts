@@ -1,10 +1,10 @@
 // The conditions of the lists' filters, as a person reads and builds them (epic E): the fields a condition can be
 // on, what can be asked of each kind of field, and the words of a condition. A new field of a list is one more
-// `Field` in its list's fields.
+// `Field` in its list's fields, and one more that its address can say (`logic/filters.ts`).
 
+import type { VisitorCondition, VisitorGroups } from '@/ports';
+import { fits, type Kind } from '@/logic/filters';
 import { countryCodeToName, getFlagEmoji, NETWORKS } from '@/utils';
-
-export type Kind = 'one-of' | 'text' | 'percent' | 'time';
 
 export interface Option {
     value: string;
@@ -24,14 +24,8 @@ export interface Field {
     hint?: string;
 }
 
-export interface Condition {
-    field: string;
-    asked: string;
-    values: string[];
-}
-
-/** What a list is narrowed by: it finds what meets every condition of at least one group; with no group, everything. */
-export type Groups = Condition[][];
+export type Condition = VisitorCondition;
+export type Groups = VisitorGroups;
 
 /** What can be asked of a field of each kind, the first chosen when the field is. */
 export const ASKED: Record<Kind, { id: string; name: string }[]> = {
@@ -91,10 +85,7 @@ export const condition = (field: string, asked: string, ...values: string[]): Co
 export function isWhole(field: Field, { asked, values }: Condition): boolean {
     if (asked === 'nodata') return true;
     if (field.kind === 'one-of') return values.length > 0;
-    const value = (values[0] ?? '').trim();
-    if (field.kind === 'text') return value !== '';
-    if (value === '' || !Number.isFinite(+value)) return false;
-    return field.kind === 'time' ? Number.isInteger(+value) && +value >= 1 : +value >= 0 && +value <= 100;
+    return fits(field.kind, values[0] ?? '');
 }
 
 /** What is asked, as the condition reads it: `is not any of` when it is of several values. */

@@ -5,12 +5,12 @@
     import { Input } from '@/components/ui/input';
     import * as Item from '@/components/ui/item';
     import { Skeleton } from '@/components/ui/skeleton';
-    import { readAll, valueOf } from '@/store/result';
+    import { valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
-    import { find } from '@/stubs/filters';
     import { botFields, condition } from '../filters/conditions';
     import Builder from '../filters/builder.svelte';
     import Ago from '../shared/ago.svelte';
+    import { CountsState } from '../shared/counts-state.svelte';
     import Face from '../shared/face.svelte';
     import Failed from '../shared/failed.svelte';
     import Hero from '../shared/hero.svelte';
@@ -24,19 +24,16 @@
     let { route } = $props();
     const { ports } = useWebsite();
 
-    // STUB: every bot is read, `find` narrows them, and they are counted from what was read.
-    let all = $state.raw<Bot[] | null>(null);
-    const listed = new ListState<Bot>(() => route, 'bots', { sort: 'lastCheck', size: 12 }, ports.filters, async ({ groups, text, page }) => {
-        all = valueOf(await readAll(part => ports.bots.list([], '', part)));
-        return find(all, groups, {}, text, page);
-    });
+    const listed = new ListState<Bot>(() => route, 'bots', { sort: 'lastCheck', size: 12 }, ports.filters,
+        async ({ groups, text, page }) => valueOf(await ports.bots.list(groups, text, page)));
 
     let tile = $state<HTMLElement | null>(null);
     keepPlace('bots', () => listed, () => tile ?? undefined);
 
+    const counted = new CountsState(() => listed.refreshed, () => ports.bots.counts());
     let counts = $derived([
-        { n: all && all.filter(({ status }) => status).length, name: 'online', choose: () => listed.filter([[condition('status', 'is', 'online')]]) },
-        { n: all && all.length, name: 'in all', choose: () => listed.filter([]) },
+        { n: counted.counts?.online ?? null, name: 'online', choose: () => listed.filter([[condition('status', 'is', 'online')]]) },
+        { n: counted.counts?.all ?? null, name: 'in all', choose: () => listed.filter([]) },
     ]);
 
     // The search applies a moment after the visitor stops typing (US-C6).

@@ -4,9 +4,9 @@
     import InfoPage from '@lucide/svelte/icons/external-link';
     import type { Server } from '@/ports';
     import { Button } from '@/components/ui/button';
+    import { withConditions } from '@/logic/filters';
     import { valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
-    import { find } from '@/stubs/filters';
     import { locationText } from '@/utils';
     import { condition, serverFields, type Condition } from '../filters/conditions';
     import { copyAddress } from '../shared/copy';
@@ -25,11 +25,8 @@
     const { ports, labels, countries } = useWebsite();
     const { items: counted, allCountries, read } = countries;
 
-    const listed = new ListState<Server>(() => route, 'servers', { sort: 'last_check', size: 50 }, ports.filters, async ({ groups, text, sort, page }) => {
-        // STUB: every server is read, and `find` narrows them (src/stubs/filters.ts).
-        const all = valueOf(await ports.servers.list([], sort, { size: Number.MAX_SAFE_INTEGER, number: 1 }));
-        return find(all.items, groups, ports.labels.current(), text, page);
-    });
+    const listed = new ListState<Server>(() => route, 'servers', { sort: 'last_check', size: 50 }, ports.filters,
+        async ({ groups, sort, page }) => valueOf(await ports.servers.list(groups, sort, page)));
 
     // A label set or cleared changes what a condition on the labels finds.
     let known = $labels;
@@ -48,11 +45,7 @@
     const sum = (counts: { active: number }[]) => counts.reduce((total, { active }) => total + active, 0);
 
     /** Sets these conditions in every group, in place of those it has on their fields (US-B4, US-B24…US-B26). */
-    const put = (...conditions: Condition[]) => {
-        const ours = conditions.map(({ field }) => field);
-        const groups = listed.groups.length > 0 ? listed.groups : [[]];
-        listed.filter(groups.map(group => [...conditions, ...group.filter(({ field }) => !ours.includes(field))]));
-    };
+    const put = (...conditions: Condition[]) => listed.filter(withConditions(listed.groups, ...conditions));
     const isOnline = condition('status', 'is', 'online');
     let counts = $derived([
         { n: $read ? sum(online) : null, name: 'online', choose: () => put(isOnline) },

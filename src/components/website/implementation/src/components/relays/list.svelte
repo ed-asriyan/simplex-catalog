@@ -2,11 +2,11 @@
     import Copy from '@lucide/svelte/icons/copy';
     import type { Relay } from '@/ports';
     import { Button } from '@/components/ui/button';
-    import { readAll, valueOf } from '@/store/result';
+    import { valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
-    import { find } from '@/stubs/filters';
     import { condition, relayFields } from '../filters/conditions';
     import { copyAddress } from '../shared/copy';
+    import { CountsState } from '../shared/counts-state.svelte';
     import Face from '../shared/face.svelte';
     import Hero from '../shared/hero.svelte';
     import { ListState } from '../shared/list-state.svelte';
@@ -16,16 +16,13 @@
     let { route } = $props();
     const { ports } = useWebsite();
 
-    // STUB: every relay is read, `find` narrows them, and they are counted from what was read.
-    let all = $state.raw<Relay[] | null>(null);
-    const listed = new ListState<Relay>(() => route, 'relays', { sort: 'last_check', size: 50 }, ports.filters, async ({ groups, text, sort, page }) => {
-        all = valueOf(await readAll(part => ports.relays.list([], sort, part)));
-        return find(all, groups, {}, text, page);
-    });
+    const listed = new ListState<Relay>(() => route, 'relays', { sort: 'last_check', size: 50 }, ports.filters,
+        async ({ groups, sort, page }) => valueOf(await ports.relays.list(groups, sort, page)));
 
+    const counted = new CountsState(() => listed.refreshed, () => ports.relays.counts());
     let counts = $derived([
-        { n: all && all.filter(({ status }) => status).length, name: 'online', choose: () => listed.filter([[condition('status', 'is', 'online')]]) },
-        { n: all && all.length, name: 'in all', choose: () => listed.filter([]) },
+        { n: counted.counts?.online ?? null, name: 'online', choose: () => listed.filter([[condition('status', 'is', 'online')]]) },
+        { n: counted.counts?.all ?? null, name: 'in all', choose: () => listed.filter([]) },
     ]);
 
     const LONG = 40;

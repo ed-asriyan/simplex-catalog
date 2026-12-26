@@ -23,14 +23,14 @@
     import Up from '@lucide/svelte/icons/arrow-up';
     import Down from '@lucide/svelte/icons/arrow-down';
     import Columns from '@lucide/svelte/icons/columns-3';
-    import type { Bot, ListName, Relay, Server } from '@/ports';
+    import type { Bot, Relay, Server, TableName } from '@/ports';
     import { Button } from '@/components/ui/button';
     import { Checkbox } from '@/components/ui/checkbox';
     import * as Menu from '@/components/ui/dropdown-menu';
     import * as Select from '@/components/ui/select';
     import { Skeleton } from '@/components/ui/skeleton';
     import * as Table from '@/components/ui/table';
-    import { kept } from '@/stubs/kept.svelte';
+    import { useWebsite } from '@/store/website';
     import type { Field } from '../filters/conditions';
     import Builder from '../filters/builder.svelte';
     import Ago from './ago.svelte';
@@ -44,7 +44,7 @@
     import Tile from './tile.svelte';
 
     interface Props {
-        list: ListName;
+        list: TableName;
         noun: string;
         state: ListState<T>;
         fields: Field[];
@@ -68,15 +68,19 @@
     }
 
     let { list, noun, state: listed, fields, first, own, status, sizes, nameOf, picked, pick, lead, name, cell, tail, card, bulk, menu }: Props = $props();
+    const { appearance } = useWebsite().ports;
 
     let columns: Column[] = $derived([
         ...own, { id: status, name: 'Status' }, ...UPTIMES, { id: 'last_check', name: 'Checked', class: 'pl-8', room: MIDDLE }, { id: 'created_at', name: 'Added', room: WIDE },
     ]);
     let hideable = $derived(tail ? [...columns, { id: 'labels', name: 'Labels' }] : columns);
-    let hidden = $derived(new Set(kept.hidden[list] ?? []));
+    // A table is of one list as long as it is there.
+    // svelte-ignore state_referenced_locally
+    let hidden = $state.raw(new Set(appearance.hiddenColumns(list)));
     let shown = $derived(columns.filter(({ id }) => !hidden.has(id)));
     const show = (id: string, on: boolean) => {
-        kept.hidden[list] = on ? [...hidden].filter(other => other !== id) : [...hidden, id];
+        hidden = new Set(on ? [...hidden].filter(other => other !== id) : [...hidden, id]);
+        appearance.hideColumns(list, [...hidden]);
     };
 
     let rows = $derived(listed.items);
@@ -93,7 +97,6 @@
         if (!(event.target as Element).closest('a, button')) location.hash = `/${list}/${encodeURIComponent(item.uuid)}`;
     };
     let tile = $state<HTMLElement | null>(null);
-    // A table is of one list as long as it is there.
     // svelte-ignore state_referenced_locally
     keepPlace(list, () => listed, () => tile ?? undefined);
     let empty = $derived(listed.read && rows.length === 0);

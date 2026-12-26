@@ -3,9 +3,9 @@
     import InfoPage from '@lucide/svelte/icons/external-link';
     import type { Server, ServerCheck } from '@/ports';
     import { Button } from '@/components/ui/button';
+    import { toAddress } from '@/logic/filters';
     import { readAll, valueOf } from '@/store/result';
     import { useWebsite } from '@/store/website';
-    import { toAddress } from '@/stubs/filters';
     import { idInAddress, locationText } from '@/utils';
     import { condition } from '../filters/conditions';
     import Ago from '../shared/ago.svelte';

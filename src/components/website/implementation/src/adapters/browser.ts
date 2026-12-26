@@ -15,6 +15,11 @@ const FILTERS_KEY: Record<ListName, string> = {
     relays: 'relaysFilter',
 };
 const LABELS_KEY = 'labels_servers_uuid';
+const THEME_KEY = 'theme';
+const HIDDEN_COLUMNS_KEY: Record<TableName, string> = {
+    servers: 'serversHiddenColumns',
+    relays: 'relaysHiddenColumns',
+};
 
 export class LocalVisitorStorage implements VisitorStorage {
     loadFilters(list: ListName): Result<unknown | null> {
@@ -34,19 +39,19 @@ export class LocalVisitorStorage implements VisitorStorage {
     }
 
     loadTheme(): Result<unknown | null> {
-        throw new Error('todo');
+        return this.load(THEME_KEY);
     }
 
-    saveTheme(_theme: string): Result<void> {
-        throw new Error('todo');
+    saveTheme(theme: string): Result<void> {
+        return this.save(THEME_KEY, theme);
     }
 
-    loadHiddenColumns(_table: TableName): Result<unknown | null> {
-        throw new Error('todo');
+    loadHiddenColumns(table: TableName): Result<unknown | null> {
+        return this.load(HIDDEN_COLUMNS_KEY[table]);
     }
 
-    saveHiddenColumns(_table: TableName, _columns: string[]): Result<void> {
-        throw new Error('todo');
+    saveHiddenColumns(table: TableName, columns: string[]): Result<void> {
+        return this.save(HIDDEN_COLUMNS_KEY[table], columns);
     }
 
     private load(key: string): Result<unknown | null> {

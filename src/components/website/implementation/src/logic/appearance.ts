@@ -1,23 +1,27 @@
 import type { Appearance as AppearancePort, TableName, Theme, VisitorStorage } from '../ports';
 
-/** How the visitor chose the website to look, in this browser (US-A17, US-B58, US-D26). */
+const isTheme = (value: unknown): value is Theme => value === 'light' || value === 'dark';
+
+/** How the visitor chose the website to look, in this browser (US-A17, US-B58, US-D26); what the browser does not keep lasts as long as the page. */
 export class Appearance implements AppearancePort {
     constructor(private readonly storage: VisitorStorage) {}
 
     theme(): Theme | null {
-        void this.storage;
-        throw new Error('todo');
+        const kept = this.storage.loadTheme();
+        return kept.ok && isTheme(kept.value) ? kept.value : null;
     }
 
-    chooseTheme(_theme: Theme): void {
-        throw new Error('todo');
+    chooseTheme(theme: Theme): void {
+        this.storage.saveTheme(theme);
     }
 
-    hiddenColumns(_table: TableName): string[] {
-        throw new Error('todo');
+    hiddenColumns(table: TableName): string[] {
+        const kept = this.storage.loadHiddenColumns(table);
+        if (!kept.ok || !Array.isArray(kept.value)) return [];
+        return kept.value.filter(column => typeof column === 'string');
     }
 
-    hideColumns(_table: TableName, _columns: string[]): void {
-        throw new Error('todo');
+    hideColumns(table: TableName, columns: string[]): void {
+        this.storage.saveHiddenColumns(table, columns);
     }
 }

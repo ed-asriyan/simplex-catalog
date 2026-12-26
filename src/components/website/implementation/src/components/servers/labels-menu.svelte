@@ -21,10 +21,6 @@
             return;
         }
         if (file.value === null) return;
-        if (!KNOWN.some(label => file.value?.[label])) {
-            toast.error('The file is not a labels file');
-            return;
-        }
         read = file.value;
         asking = true;
     };

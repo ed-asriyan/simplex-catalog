@@ -2,24 +2,16 @@
 // address is the only place they are; a change of one is a change of the address, and the list is read again.
 
 import { untrack } from 'svelte';
-import type { ListName, PageOf, RememberedFilters } from '@/ports';
+import type { Filters, ListName, PageOf, RememberedFilters } from '@/ports';
+import { firstVisit, fromAddress, toAddress } from '@/logic/filters';
+import { pageCount, pageToOpen } from '@/logic/paging';
 import { queryParams, setQueryParam } from '@/utils';
-import { firstVisit, fromAddress, toAddress } from '@/stubs/filters';
 import type { Groups } from '../filters/conditions';
 
-export interface Asked {
-    groups: Groups;
-    text: string;
+export interface Asked extends Filters {
     sort: { field: string; order: 'asc' | 'desc' };
     page: { size: number; number: number };
 }
-
-interface Kept {
-    groups: Groups;
-    text: string;
-}
-
-const isKept = (value: unknown): value is Kept => Array.isArray((value as Kept | null)?.groups);
 
 export class ListState<T> {
     items = $state.raw<T[]>([]);
@@ -39,9 +31,10 @@ export class ListState<T> {
     readonly sort = $derived.by(() => ({ field: this.params.sortField || this.defaults.sort, order: (this.params.sortOrder === 'asc' ? 'asc' : 'desc') as 'asc' | 'desc' }));
     readonly size: number = $derived.by(() => +this.params.pageSize || this.defaults.size);
     readonly page: number = $derived(+this.params.pageNumber || 1);
-    readonly pages: number = $derived(Math.max(1, Math.ceil(this.total / this.size)));
+    readonly pages: number = $derived(pageCount(this.total, this.size));
 
-    private times = $state(0);
+    /** How many times the list was asked to be read anew. */
+    refreshed = $state(0);
 
     constructor(
         private readonly route: () => any,
@@ -53,7 +46,7 @@ export class ListState<T> {
         $effect(() => {
             if (this.said) {
                 // A link's filters are the ones used last too: the way back from a page finds them (US-B64).
-                const kept: Kept = { groups: this.groups, text: this.text };
+                const kept: Filters = { groups: this.groups, text: this.text };
                 untrack(() => {
                     if (this.given === null || this.given.old) this.filter(kept.groups, kept.text, this.page);
                     else this.filters.remember(this.name, kept);
@@ -62,7 +55,7 @@ export class ListState<T> {
             }
             untrack(() => {
                 const kept = this.filters.recall(this.name);
-                if (isKept(kept)) this.filter(kept.groups, kept.text ?? '', this.page);
+                if (kept) this.filter(kept.groups, kept.text, this.page);
                 else this.filter(firstVisit(), '', this.page);
             });
         });
@@ -70,7 +63,7 @@ export class ListState<T> {
         let latest = 0;
         $effect(() => {
             if (!this.said) return;
-            void this.times;
+            void this.refreshed;
             const asked: Asked = { groups: this.groups, text: this.text, sort: this.sort, page: { size: this.size, number: this.page } };
             const mine = ++latest;
             untrack(() => { this.loading = true; });
@@ -78,7 +71,8 @@ export class ListState<T> {
                 if (mine !== latest) return;
                 this.total = total;
                 // A page past the last one opens the last (US-C11b).
-                if (asked.page.number > this.pages) return this.turn(this.pages);
+                const opened = pageToOpen(asked.page.number, total, asked.page.size);
+                if (opened !== asked.page.number) return this.turn(opened);
                 this.items = items;
                 this.read = true;
                 this.error = null;
@@ -93,7 +87,7 @@ export class ListState<T> {
 
     /** Puts these conditions, and the search, in the address and in the browser, and opens the first page. */
     filter(groups: Groups, text: string = this.text, page = 1): void {
-        this.filters.remember(this.name, { groups, text } satisfies Kept);
+        this.filters.remember(this.name, { groups, text });
         const old = Object.fromEntries(Object.keys(this.params).filter(name => name.startsWith('filter')).map(name => [name, '']));
         setQueryParam({ ...old, filter: toAddress(groups), q: text, pageNumber: page === 1 ? '' : String(page) });
     }
@@ -111,6 +105,6 @@ export class ListState<T> {
     }
 
     refresh(): void {
-        this.times++;
+        this.refreshed++;
     }
 }
