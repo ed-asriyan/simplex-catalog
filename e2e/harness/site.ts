@@ -255,6 +255,13 @@ export const DATE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}\s+\d{1,2}:\d{2} [AP]M$/;
 export type Masked = [Locator, string];
 
 /**
+ * Gives what a run makes anew a height of `lines` lines, the most it can take: on a phone it wraps into more or
+ * fewer of them by its letters, and what is beneath it would move.
+ */
+export const heldTo = (target: Locator, lines: number) =>
+  target.evaluate((element, count) => { (element as HTMLElement).style.height = `${count}lh`; }, lines);
+
+/**
  * Compares the page with its approved screenshot `<name>.png`: the whole page, or what the window shows when
  * `window` (a layer opened over the page as tall as the window). Each masked element is given its least width
  * first, more than its value can take, so it is as wide every run: its mask covers that value and no more, and

@@ -15,7 +15,7 @@ import {
 import { serverAdded } from '../harness/maintainer';
 import {
   add, addDialog, allowClipboard, bars, cell, changes, chooseField, clipboard, condition, DATE_TIME, expectConditions, fact, filterBy, filterInAddress, filters,
-  found, lightness, lookAlike, looks, messages, open, opensTab, picker, qrText, rows, seen, stubMap, values as valuesOf, WEBSITE, type Condition, type Masked,
+  found, heldTo, lightness, lookAlike, looks, messages, open, opensTab, picker, qrText, rows, seen, stubMap, values as valuesOf, WEBSITE, type Condition, type Masked,
 } from '../harness/site';
 import { COMPLAINTS, serverGoesOffline } from '../harness/stack';
 import { once } from '../harness/fixture';
@@ -1022,10 +1022,13 @@ test('a server\'s page: its host, its status, its facts, the QR code and its his
   expect(await clipboard(page)).toBe(catalog.online.uri);
 });
 
+/** A server's identity on its page, and the link to those that share it. */
+const identityOf = (page: Page) => main(page).getByRole('definition').filter({ hasText: /^[\w-]{43}/ });
+
 /** What a run makes anew on a server's page, which a screenshot masks: its mark, its identity and the QR code of an address with it, how many servers share it so far, and the times. */
 const serverMasked = (page: Page): Masked[] => [
   [main(page).locator('svg:left-of(h1)').first(), '0'],
-  [main(page).getByRole('definition').filter({ hasText: /^[\w-]{43}/ }), '0'],
+  [identityOf(page), '0'],
   [qr(page), '0'],
   [main(page).getByText(/ ago$/).and(page.getByRole('time')), '10em'],
   [changes(page).getByText(DATE_TIME), '14em'],
@@ -1102,6 +1105,7 @@ test.describe('a server\'s page on a phone', () => {
     await card(page, catalog.online.host).getByRole('link', { name: catalog.online.host }).tap();
     await expect(page.getByRole('img', { name: 'The last 45 days, none of them with an offline check' })).toBeVisible();
     await expect(bars(page)).toHaveCount(45);
+    await heldTo(identityOf(page), 4);
     await looks(page, 'server-phone', serverMasked(page));
   });
 });

@@ -13,7 +13,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { once } from '../harness/fixture';
 import { relayAdded } from '../harness/maintainer';
 import {
-  add, addDialog, allowClipboard, bars, cell, changes, chooseField, clipboard, DATE_TIME, expectConditions, fact, filterBy, filters, found, looks, messages, open, picker, qrText, rows,
+  add, addDialog, allowClipboard, bars, cell, changes, chooseField, clipboard, DATE_TIME, expectConditions, fact, filterBy, filters, found, heldTo, looks, messages, open, picker, qrText, rows,
   seen, values as valuesOf, WEBSITE, type Condition, type Masked,
 } from '../harness/site';
 import { deleteRelayAddress, stack } from '../harness/stack';
@@ -213,6 +213,7 @@ test.describe('on a phone', () => {
     await main(page).getByRole('link', { name: 'relay', exact: true }).tap();
     await expect(page.getByRole('img', { name: 'The last 45 days, none of them with an offline check' })).toBeVisible();
     await expect(bars(page)).toHaveCount(45);
+    await heldTo(addressOf(page), 5);
     await looks(page, 'relay-phone', relayMasked(page));
   });
 });
@@ -400,11 +401,14 @@ test('the columns hidden stay hidden when the person comes back, and only for th
 
 // ---- A relay's page
 
+/** A relay's address on its page. */
+const addressOf = (page: Page) => main(page).getByRole('definition').filter({ hasText: /^https:/ });
+
 /** What a run makes anew on a relay's page, which a screenshot masks: the times, its address and the QR code of it. */
 const relayMasked = (page: Page): Masked[] => [
   [main(page).getByText(/^Checked .* ago$/), '16em'],
   [main(page).getByRole('definition').getByText(/ ago$/), '10em'],
-  [main(page).getByRole('definition').filter({ hasText: /^https:/ }), '0'],
+  [addressOf(page), '0'],
   [page.getByRole('img', { name: 'QR code of the address' }), '0'],
   [changes(page).getByText(DATE_TIME), '14em'],
 ];
