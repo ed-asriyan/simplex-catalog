@@ -14,7 +14,7 @@ import { once } from '../harness/fixture';
 import { relayAdded } from '../harness/maintainer';
 import {
   add, addDialog, allowClipboard, bars, cell, changes, chooseField, clipboard, DATE_TIME, expectConditions, fact, filterBy, filters, found, looks, messages, open, picker, qrText, rows,
-  seen, WEBSITE, type Condition, type Masked,
+  seen, values as valuesOf, WEBSITE, type Condition, type Masked,
 } from '../harness/site';
 import { deleteRelayAddress, stack } from '../harness/stack';
 import { validate } from '../harness/validators';
@@ -75,7 +75,7 @@ const pageSize = (page: Page) => page.getByRole('combobox', { name: 'Page size' 
 /** What the page's address says of `name`. */
 const inAddress = (page: Page, name: string) => new URLSearchParams(page.url().split('?')[1]).get(name);
 /** What the rows of the table show in the column `column`, in the order shown. */
-const values = async (page: Page, column: string) => Promise.all((await rows(page).all()).map(async (r) => (await (await cell(r, column)).innerText()).trim()));
+const values = (page: Page, column: string) => valuesOf(rows(page), column);
 
 const AGO = '(a few seconds|a minute|\\d+ minutes?|an hour|\\d+ hours?) ago';
 /** What a run makes anew in the table, which a screenshot masks: the relays' addresses and the times. */

@@ -120,6 +120,13 @@ export async function cell(row: Locator, column: string): Promise<Locator> {
   return row.getByRole('cell').nth(titles.indexOf(column));
 }
 
+/** What the table's rows `rows` show in the column `column`, in the order shown, all read at one instant: a table that changes meanwhile is not half of each. */
+export async function values(rows: Locator, column: string): Promise<string[]> {
+  const titles = (await rows.page().getByRole('columnheader').allInnerTexts()).map((title) => title.trim());
+  if (!titles.includes(column)) throw new Error(`the table has no column ${column}, but ${titles.join(', ')}`);
+  return rows.evaluateAll((all, i) => all.map((row) => (row as HTMLTableRowElement).cells[i].innerText.trim()), titles.indexOf(column));
+}
+
 /** What the page of one thing says of `name`, among what it lists of it: `Location`, `7 days`. */
 export async function fact(page: Page, name: string): Promise<Locator> {
   const terms = page.getByRole('main').getByRole('term');

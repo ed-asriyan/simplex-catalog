@@ -15,7 +15,7 @@ import {
 import { serverAdded } from '../harness/maintainer';
 import {
   add, addDialog, allowClipboard, bars, cell, changes, chooseField, clipboard, condition, DATE_TIME, expectConditions, fact, filterBy, filterInAddress, filters,
-  found, lightness, lookAlike, looks, messages, open, opensTab, picker, qrText, rows, seen, stubMap, WEBSITE, type Condition, type Masked,
+  found, lightness, lookAlike, looks, messages, open, opensTab, picker, qrText, rows, seen, stubMap, values as valuesOf, WEBSITE, type Condition, type Masked,
 } from '../harness/site';
 import { COMPLAINTS, serverGoesOffline } from '../harness/stack';
 import { once } from '../harness/fixture';
@@ -100,10 +100,7 @@ async function hosts(page: Page): Promise<string[]> {
   return (await rows(page).getByRole('link').allInnerTexts()).map((text) => text.trim()).filter(Boolean);
 }
 /** What the rows of the table show in the column `column`, in the order shown. */
-async function values(page: Page, column: string): Promise<string[]> {
-  const all = await rows(page).all();
-  return Promise.all(all.map(async (r) => (await (await cell(r, column)).innerText()).trim()));
-}
+const values = (page: Page, column: string) => valuesOf(rows(page), column);
 
 /** What the table shows once nothing is loading and `host` is (or is not) in it. */
 const shows = (page: Page, host: string) => expect(row(page, host)).toHaveCount(1);
@@ -804,6 +801,8 @@ test('labels exported from one browser and imported in another are its labels, o
     await labelled(other, catalog.down, 'Ignored');
     await labelled(other, catalog.sibling, 'Mark as added');
   };
+  // The list the file was imported over is empty: the conditions are removed, and the table has the labels at once.
+  await filters(other).getByRole('button', { name: 'Clear all', exact: true }).click();
   await replaced();
   await servers(other, OURS);
   await replaced();
@@ -1110,8 +1109,10 @@ test.describe('a server\'s page on a phone', () => {
 test('← Servers leads back to the list as I left it, at the place I left it at', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
   await servers(page, 'filter=none&sortField=host&sortOrder=asc&pageSize=10');
+  const first = await hosts(page);
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByText(/^Page 2 of \d+$/)).toBeVisible();
+  await expect.poll(() => hosts(page)).not.toEqual(first);
   const listed = await hosts(page);
   const last = rows(page).last();
   await last.scrollIntoViewIfNeeded();
