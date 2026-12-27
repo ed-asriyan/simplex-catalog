@@ -107,7 +107,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 
 ### Filters
 - **US-B10.** As a visitor, when I open `/#/servers`, above the table are its filters (epic E), and a condition can be on:
-  - *Status*: *Online*, *Offline*, *Unknown*; *Type*: *SMP*, *XFTP*; *Location*: the locations of the catalog's servers, `🧅 Tor`, `🌿 Yggdrasil` and `🧄 I2P` first, then the countries by name; *Info page*: *Yes*, *No*;
+  - *Status*: *Online*, *Offline*, *Unknown*; *Type*: *SMP*, *XFTP*; *Location*: the locations of the catalog's servers, `🧅 Tor`, `🌿 Yggdrasil` and `🧄 I2P` first, then the countries by name; *Info page* and *Complaints address*: *Yes*, *No*;
   - *Host* and *Identity*, texts;
   - *Label*: *Added*, *Ignored*, *None*;
   - *Uptime 7d*, *Uptime 30d* and *Uptime 90d*, percents; *Last check* and *Added*, times.
@@ -117,6 +117,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B14.** As a visitor, when I apply the condition `Status is Offline`, the table shows the servers offline at their latest check.
 - **US-B14b.** As a visitor, when I apply the condition `Status is Unknown`, the table shows the servers no check has reached yet.
 - **US-B15.** As a visitor, when I apply the condition `Info page is Yes`, the table shows the servers with an info page; with `Info page is No`, those without one.
+- **US-B66.** As a visitor, when I apply the condition `Complaints address is Yes`, the table shows the servers whose page gives a *Complaints address* (US-B40); with `Complaints address is No`, those whose page reads "Not specified", the servers before their first check among them.
 - **US-B16.** As a visitor, when I choose *Location* in the list of fields, I see the locations of the catalog's servers, each to tick, with a search over them, *Search…*.
 - **US-B17.** As a visitor, when I apply the condition `Location is not 🇩🇪 Germany`, the table shows the servers that are not in Germany.
 - **US-B18.** As a visitor, when I apply the condition `Location is any of 🇩🇪 Germany, 🇫🇷 France`, the table shows the servers in either.
