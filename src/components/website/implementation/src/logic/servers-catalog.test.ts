@@ -50,7 +50,21 @@ describe('the conditions, as the database is asked for them', () => {
     // US-B15
     it('of the info page', async () => {
         expect(await askedOf(is('info', 'is', 'yes'))).toEqual({ field: 'info_page_available', asked: 'is', values: [true] });
-        expect(await askedOf(is('info', 'not', 'yes', 'no'))).toEqual({ field: 'info_page_available', asked: 'not', values: [true, false] });
+        expect(await askedOf(is('info', 'is', 'no'))).toEqual({ field: 'info_page_available', asked: 'is', values: [false] });
+    });
+
+    // US-B66
+    it('of the complaints address: whether the server has one, whatever it is', async () => {
+        expect(await askedOf(is('complaints', 'is', 'yes'))).toEqual({ field: 'complaints_address', asked: 'hasdata' });
+        expect(await askedOf(is('complaints', 'is', 'no'))).toEqual({ field: 'complaints_address', asked: 'nodata' });
+    });
+
+    // US-B66, US-E5b
+    it('of the complaints address beside others, in its group alone', async () => {
+        expect(await askedFor([[is('status', 'is', 'online'), is('complaints', 'is', 'no')], [is('complaints', 'is', 'yes')]])).toEqual([
+            [{ field: 'status', asked: 'is', values: ['online'] }, { field: 'complaints_address', asked: 'nodata' }],
+            [{ field: 'complaints_address', asked: 'hasdata' }],
+        ]);
     });
 
     // US-B17, US-B18, US-B25, US-B26

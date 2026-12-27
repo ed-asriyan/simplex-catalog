@@ -114,11 +114,13 @@ describe('the conditions the servers are narrowed by, as PostgREST reads them', 
         return filters;
     };
 
-    // US-B11…US-B21, US-E5: what has no value in a field meets `not`, `lacks` and `nodata` alone
+    // US-B11…US-B21, US-B66, US-E5: what has no value in a field meets `not`, `lacks` and `nodata` alone
     it.each<[string, ServerCondition, string]>([
         ['a status', { field: 'status', asked: 'is', values: ['offline', 'unknown'] }, 'or(status.is.false,status.is.null)'],
         ['not a status', { field: 'status', asked: 'not', values: ['online'] }, 'and(status.not.is.true)'],
         ['no info page', { field: 'info_page_available', asked: 'is', values: [false] }, 'or(info_page_available.is.false)'],
+        ['a complaints address', { field: 'complaints_address', asked: 'hasdata' }, 'complaints_address.not.is.null'],
+        ['no complaints address', { field: 'complaints_address', asked: 'nodata' }, 'complaints_address.is.null'],
         ['a type', { field: 'protocol', asked: 'is', values: ['xftp'] }, 'protocol.in.("xftp")'],
         ['locations', { field: 'country', asked: 'is', values: ['DE', 'TOR'] }, 'country.in.("DE","TOR")'],
         ['not a location', { field: 'country', asked: 'not', values: ['DE'] }, 'or(country.is.null,country.not.in.("DE"))'],
