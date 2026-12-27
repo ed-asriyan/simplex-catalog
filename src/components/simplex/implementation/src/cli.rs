@@ -15,7 +15,7 @@ use futures::StreamExt as _;
 use log::{error, warn};
 use simploxide_client::{
     prelude::*,
-    types::{ChatBotCommand, ConnectionPlan, ContactAddressPlan},
+    types::{ChatBotCommand, ConnectionPlan, ContactAddressPlan, PlanResolveMode},
     ws::{Client, EventStream},
 };
 use tokio::sync::{Mutex, OnceCell};
@@ -185,6 +185,7 @@ impl Inbound for SimplexCli {
                 NewUser::builder()
                     .past_timestamp(false)
                     .user_chat_relay(false)
+                    .client_service(false)
                     .build(),
             )
             .await;
@@ -204,9 +205,9 @@ impl Inbound for SimplexCli {
             .client
             .api_connect_plan(
                 ApiConnectPlan::builder()
-                    .connection_link(address.to_string())
+                    .connect_target(address.to_string())
                     .user_id(visitor.0)
-                    .resolve_known(false)
+                    .resolve_mode(PlanResolveMode::Unknown)
                     .build(),
             )
             .await;
