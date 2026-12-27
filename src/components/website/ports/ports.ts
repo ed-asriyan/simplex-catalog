@@ -60,6 +60,12 @@ export interface Time {
     days: number;
 }
 
+/** What has a value in the field, `hasdata`, or has none, `nodata`, whatever the value is (US-B66). */
+export interface Presence<Field extends string> {
+    field: Field;
+    asked: 'hasdata' | 'nodata';
+}
+
 /**
  * What a list is narrowed to: what meets every condition of at least one group; with no group, everything. What has
  * no value in a condition's field meets it only when it asks `not`, `lacks` or `nodata`.
@@ -117,6 +123,8 @@ export type ServerCondition =
     /** The locations as `Server.country` has them. */
     | OneOf<'country', string>
     | OneOf<'info_page_available', boolean>
+    /** `Server.complaintsAddress`: a server has none before its first check, and one that stopped answering keeps the one it gave (US-B66). */
+    | Presence<'complaints_address'>
     | Text<'host' | 'identity'>
     | Uptime
     | Time;
