@@ -61,6 +61,7 @@ export const serverFields = (countries: string[]): Field[] => [
     { id: 'host', name: 'Host', group: 'About', kind: 'text', hint: 'smp.example.com' },
     { id: 'identity', name: 'Identity', group: 'About', kind: 'text', hint: '64jc_Sfg93KT…' },
     { id: 'info', name: 'Info page', group: 'About', kind: 'one-of', options: options('Yes', 'No') },
+    { id: 'complaints', name: 'Complaints address', group: 'About', kind: 'one-of', options: options('Yes', 'No') },
     { id: 'label', name: 'Label', group: 'Mine', kind: 'one-of', options: options('Added', 'Ignored', 'None') },
     ...COMMON,
 ];
