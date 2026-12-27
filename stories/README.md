@@ -107,7 +107,8 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 
 ### Filters
 - **US-B10.** As a visitor, when I open `/#/servers`, above the table are its filters (epic E), and a condition can be on:
-  - *Status*: *Online*, *Offline*, *Unknown*; *Type*: *SMP*, *XFTP*; *Location*: the locations of the catalog's servers, `🧅 Tor`, `🌿 Yggdrasil` and `🧄 I2P` first, then the countries by name; *Info page*: *Yes*, *No*; *Complaints address*: *Yes*, *No*;
+  - *Status*: *Online*, *Offline*, *Unknown*; *Type*: *SMP*, *XFTP*; *Location*: the locations of the catalog's servers, `🧅 Tor`, `🌿 Yggdrasil` and `🧄 I2P` first, then the countries by name; *Info page*: *Yes*, *No*;
+  - *Complaints address*: *Yes*, *No*;
   - *Host* and *Identity*, texts;
   - *Label*: *Added*, *Ignored*, *None*;
   - *Uptime 7d*, *Uptime 30d* and *Uptime 90d*, percents; *Last check* and *Added*, times.
