@@ -187,7 +187,7 @@ export function withConditions(groups: VisitorGroups, ...conditions: VisitorCond
 
 /** The catalog's names of the fields it names otherwise than the address. */
 const CATALOG_FIELD: Record<string, string> = {
-    type: 'protocol', location: 'country', info: 'info_page_available', checked: 'last_check', added: 'created_at', address: 'url',
+    type: 'protocol', location: 'country', info: 'info_page_available', complaints: 'complaints_address', checked: 'last_check', added: 'created_at', address: 'url',
 };
 
 const catalogValues = (field: string, values: string[]): (string | boolean)[] => {
@@ -198,6 +198,8 @@ const catalogValues = (field: string, values: string[]): (string | boolean)[] =>
 
 function forCatalog({ field: name, asked, values }: VisitorCondition) {
     const field = CATALOG_FIELD[name] ?? name;
+    // The catalog has the address itself, or nothing (US-B66).
+    if (name === 'complaints') return { field, asked: values[0] === 'yes' ? 'hasdata' : 'nodata' };
     switch (asked) {
         case 'nodata': return { field, asked };
         case 'min': case 'below': return { field, asked, percent: +values[0] };
@@ -207,15 +209,6 @@ function forCatalog({ field: name, asked, values }: VisitorCondition) {
     }
 }
 
-/**
- * STUB (US-B66): the catalog cannot be asked for the complaints address yet, so a condition on it narrows nothing:
- * it is met by every server, and a group of nothing else finds them all.
- */
-function withoutComplaints(groups: VisitorGroups): VisitorGroups {
-    const asked = groups.map(group => group.filter(({ field }) => field !== 'complaints'));
-    return asked.some(group => group.length === 0) ? [] : asked;
-}
-
 /** The conditions as the catalog is asked for them, `Condition` those of the list the groups are of. */
 export const groupsForCatalog = <Condition>(groups: VisitorGroups): Groups<Condition> =>
-    withoutComplaints(groups).map(group => group.map(condition => forCatalog(condition) as Condition));
+    groups.map(group => group.map(condition => forCatalog(condition) as Condition));
