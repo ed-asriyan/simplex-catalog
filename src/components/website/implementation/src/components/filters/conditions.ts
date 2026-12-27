@@ -18,7 +18,7 @@ export interface Field {
     name: string;
     group: 'About' | 'Mine' | 'Availability' | 'Dates';
     kind: Kind;
-    /** What a `one-of` can be. */
+    /** What a `one-of` or a `yes-no` can be. */
     options?: Option[];
     /** What the field for its value reads while it is empty. */
     hint?: string;
@@ -30,6 +30,7 @@ export type Groups = VisitorGroups;
 /** What can be asked of a field of each kind, the first chosen when the field is. */
 export const ASKED: Record<Kind, { id: string; name: string }[]> = {
     'one-of': [{ id: 'is', name: 'is' }, { id: 'not', name: 'is not' }],
+    'yes-no': [{ id: 'is', name: 'is' }],
     text: [{ id: 'contains', name: 'contains' }, { id: 'lacks', name: "doesn't contain" }],
     percent: [{ id: 'min', name: 'at least' }, { id: 'below', name: 'below' }, { id: 'nodata', name: 'has no data' }],
     time: [{ id: 'last', name: 'in the last' }, { id: 'older', name: 'more than' }],
@@ -60,8 +61,8 @@ export const serverFields = (countries: string[]): Field[] => [
     { id: 'location', name: 'Location', group: 'About', kind: 'one-of', options: locations(countries) },
     { id: 'host', name: 'Host', group: 'About', kind: 'text', hint: 'smp.example.com' },
     { id: 'identity', name: 'Identity', group: 'About', kind: 'text', hint: '64jc_Sfg93KT…' },
-    { id: 'info', name: 'Info page', group: 'About', kind: 'one-of', options: options('Yes', 'No') },
-    { id: 'complaints', name: 'Complaints address', group: 'About', kind: 'one-of', options: options('Yes', 'No') },
+    { id: 'info', name: 'Info page', group: 'About', kind: 'yes-no', options: options('Yes', 'No') },
+    { id: 'complaints', name: 'Complaints address', group: 'About', kind: 'yes-no', options: options('Yes', 'No') },
     { id: 'label', name: 'Label', group: 'Mine', kind: 'one-of', options: options('Added', 'Ignored', 'None') },
     ...COMMON,
 ];

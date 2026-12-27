@@ -450,6 +450,7 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 | Field | Asked | Value |
 |---|---|---|
 | one of several (*Status*, *Location*) | *is*, *is not* | one or more of them; `is any of` and `is not any of` with more than one |
+| a yes or no (*Info page*, *Complaints address*) | *is* | *Yes* or *No* |
 | a text (*Host*, *Name*) | *contains*, *doesn't contain* | a text, in any case |
 | a percent (*Uptime 7d*) | *at least*, *below*, *has no data* | 0 to 100; none for *has no data* |
 | a time (*Last check*, *Added*) | *in the last*, *more than* | a whole number of days, from 1: `Added in the last 7 days`, `Last check more than 2 days ago` |
@@ -462,7 +463,7 @@ What has no value in a field, the uptime of a server with no check in the last 9
   A condition with more than two values names the first and counts the rest: `Location is not any of 🧅 Tor +2`.
 - **US-E2.** As a visitor, when I click **Add filter**, **And** or **Or**, a list of the fields opens, in groups, *About*, *Mine*, *Availability* and *Dates*, with a search, *Filter by…*, ready to type in.
 - **US-E3.** As a visitor, when I type `up` in *Filter by…*, the list holds the fields whose name has it, *Uptime 7d*, *Uptime 30d* and *Uptime 90d*; with none, "No such field."
-- **US-E4.** As a visitor, when I choose a field, I see its name, what can be asked of it, the first chosen, its values to tick or a field to type one in, and **Apply**, disabled until there is a value; and *Back to fields*, which returns to the list.
+- **US-E4.** As a visitor, when I choose a field, I see its name; what can be asked of it, the first chosen, unless that is *is* alone; its values to tick, *Yes* and *No* to choose one of, or a field to type one in; and **Apply**, disabled until there is a value; and *Back to fields*, which returns to the list.
 - **US-E5.** As a visitor, when I click **Apply**, or press Enter where I type the value, the condition joins the group whose **And** I clicked, and the list shows what it finds.
 - **US-E5b.** As a visitor, when I click **Apply** after **Or**, the condition is a new group, after an *or*, and the list shows also what it finds.
 - **US-E6.** As a visitor, when I press Escape, or click beside it, before **Apply**, it closes, and the conditions stay as they were.

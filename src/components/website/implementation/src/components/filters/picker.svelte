@@ -51,7 +51,7 @@
     const choose = ({ id, kind }: Field) => {
         wanted = '';
         draft = condition(id, ASKED[kind][0].id);
-        void tick().then(() => editor?.querySelector<HTMLElement>('input, [role=checkbox]')?.focus());
+        void tick().then(() => editor?.querySelector<HTMLElement>('input, [role=checkbox], [role=radio]')?.focus());
     };
     const flip = (option: string) => {
         if (draft) draft.values = draft.values.includes(option) ? draft.values.filter(chosen => chosen !== option) : [...draft.values, option];
@@ -95,12 +95,14 @@
                 {/if}
                 <span class="px-1 text-sm font-medium">{field.name}</span>
             </div>
-            <div class="p-2">
-                <ToggleGroup.Root type="single" variant="outline" size="sm" spacing={0} class="w-full" aria-label="What is asked"
-                    value={draft.asked} onValueChange={(asked: string) => { if (asked && draft) draft.asked = asked; }}>
-                    {#each ASKED[field.kind] as { id, name } (id)}<ToggleGroup.Item value={id} class="flex-1 max-md:h-11">{name}</ToggleGroup.Item>{/each}
-                </ToggleGroup.Root>
-            </div>
+            {#if ASKED[field.kind].length > 1}
+                <div class="p-2">
+                    <ToggleGroup.Root type="single" variant="outline" size="sm" spacing={0} class="w-full" aria-label="What is asked"
+                        value={draft.asked} onValueChange={(asked: string) => { if (asked && draft) draft.asked = asked; }}>
+                        {#each ASKED[field.kind] as { id, name } (id)}<ToggleGroup.Item value={id} class="flex-1 max-md:h-11">{name}</ToggleGroup.Item>{/each}
+                    </ToggleGroup.Root>
+                </div>
+            {/if}
             <div bind:this={editor}>
             {#if field.kind === 'one-of'}
                 {@const options = field.options ?? []}
@@ -117,6 +119,13 @@
                             </button>
                         {:else}<p class="py-4 text-center text-sm">Nothing found.</p>{/each}
                     </div>
+                </div>
+            {:else if field.kind === 'yes-no'}
+                <div class="p-2">
+                    <ToggleGroup.Root type="single" variant="outline" size="sm" spacing={0} class="w-full" aria-label={field.name}
+                        value={draft.values[0] ?? ''} onValueChange={(chosen: string) => { if (chosen && draft) draft.values = [chosen]; }}>
+                        {#each field.options ?? [] as { value: option, label } (option)}<ToggleGroup.Item value={option} class="flex-1 max-md:h-11">{label}</ToggleGroup.Item>{/each}
+                    </ToggleGroup.Root>
                 </div>
             {:else if draft.asked !== 'nodata'}
                 <div class="flex items-center gap-2 px-2 pb-2">

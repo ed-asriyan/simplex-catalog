@@ -4,10 +4,11 @@
 
 import type { Groups, ListName, VisitorCondition, VisitorGroups } from '../ports';
 
-export type Kind = 'one-of' | 'text' | 'percent' | 'time';
+export type Kind = 'one-of' | 'yes-no' | 'text' | 'percent' | 'time';
 
 const ASKED: Record<Kind, string[]> = {
     'one-of': ['is', 'not'],
+    'yes-no': ['is'],
     text: ['contains', 'lacks'],
     percent: ['min', 'below', 'nodata'],
     time: ['last', 'older'],
@@ -15,7 +16,7 @@ const ASKED: Record<Kind, string[]> = {
 
 interface Known {
     kind: Kind;
-    /** What a `one-of` can be; without it, anything. */
+    /** What a `one-of` or a `yes-no` can be; without it, anything. */
     values?: string[];
 }
 
@@ -35,8 +36,8 @@ const KNOWN: Record<ListName, Record<string, Known>> = {
         location: { kind: 'one-of' },
         host: { kind: 'text' },
         identity: { kind: 'text' },
-        info: { kind: 'one-of', values: ['yes', 'no'] },
-        complaints: { kind: 'one-of', values: ['yes', 'no'] },
+        info: { kind: 'yes-no', values: ['yes', 'no'] },
+        complaints: { kind: 'yes-no', values: ['yes', 'no'] },
         label: { kind: 'one-of', values: ['added', 'ignored', 'none'] },
     },
     bots: COMMON,
