@@ -140,7 +140,7 @@ test('Add filter, And and Or open the list of the fields, in groups, its search 
   for (const by of ['And', 'Or']) {
     await button(page, by).click();
     await expect(search(page)).toBeFocused();
-    await expect(picker(page).getByRole('option')).toHaveCount(12);
+    await expect(picker(page).getByRole('option')).toHaveCount(13);
     if (by === 'And') await looks(page, 'filter-fields', masked(page), true);
     await page.keyboard.press('Escape');
     await expect(picker(page)).toBeHidden();
@@ -195,6 +195,28 @@ test('a field chosen shows what can be asked of it, the first chosen, and Apply 
       await expect(picker(page).getByRole('spinbutton')).toHaveCount(0);
       await expect(apply(page)).toBeEnabled();
     }
+    await picker(page).getByRole('button', { name: 'Back to fields' }).click();
+    await expect(search(page)).toBeVisible();
+  }
+});
+
+// US-E4
+test('a yes or no chosen asks nothing but which of the two it is, one of them, and Apply once one is', async ({ page }) => {
+  await list(page, 'servers', `host:contains:${DEAD}`);
+  await button(page, 'And').click();
+  for (const field of ['Info page', 'Complaints address']) {
+    await chooseField(page, field);
+    await expect(picker(page).getByText(field, { exact: true })).toBeVisible();
+    await expect(picker(page).getByRole('radio')).toHaveText(['Yes', 'No']);
+    await expect(picker(page).getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(picker(page).getByRole('checkbox')).toHaveCount(0);
+    await expect(apply(page)).toBeDisabled();
+    for (const chosen of ['Yes', 'No'] as const) {
+      await fillCondition(page, { field, chosen });
+      await expect(picker(page).getByRole('radio', { checked: true })).toHaveText([chosen]);
+      await expect(apply(page)).toBeEnabled();
+    }
+    if (field === 'Complaints address') await looks(page, 'filter-condition-yes-no', masked(page), true);
     await picker(page).getByRole('button', { name: 'Back to fields' }).click();
     await expect(search(page)).toBeVisible();
   }
@@ -274,6 +296,19 @@ test('a condition clicked opens with its question and values, and Apply puts wha
   await page.keyboard.press('Enter');
   await reads(page, `Status is Offline and Host contains ${LAPSED} And Or Clear all`);
   await shows(page, LAPSED, 1);
+});
+
+// US-E7
+test('a yes or no clicked opens with the one it is, and Apply puts the one chosen in its place', async ({ page }) => {
+  for (const field of ['Info page', 'Complaints address']) {
+    await list(page);
+    await filterBy(page, 'Add filter', { field, chosen: 'Yes' });
+    await condition(page, `${field} is Yes`).click();
+    await expect(picker(page).getByRole('radio', { checked: true })).toHaveText(['Yes']);
+    await fillCondition(page, { field, chosen: 'No' });
+    await apply(page).click();
+    await reads(page, `${field} is No And Or Clear all`);
+  }
 });
 
 // US-E8

@@ -54,6 +54,8 @@ export interface Condition {
   /** What is asked, `is not`; what is chosen when the field is, when absent. */
   asked?: string;
   ticked?: string[];
+  /** The one of a yes or no. */
+  chosen?: 'Yes' | 'No';
   typed?: string;
 }
 
@@ -67,11 +69,11 @@ export const picker = (page: Page) => page.getByRole('dialog');
 /** Chooses the field of a new condition, once its list is open. */
 export async function chooseField(page: Page, field: string) {
   await picker(page).getByRole('option', { name: field, exact: true }).click();
-  await expect(picker(page).getByRole('group', { name: 'What is asked' })).toBeVisible();
+  await expect(picker(page).getByRole('button', { name: 'Back to fields' })).toBeVisible();
 }
 
 /** Says what is asked of the field that is open and its values; those ticked before and not named are unticked. */
-export async function fillCondition(page: Page, { field, asked, ticked, typed }: Condition) {
+export async function fillCondition(page: Page, { field, asked, ticked, chosen, typed }: Condition) {
   const open = picker(page);
   if (asked) await open.getByRole('radio', { name: asked, exact: true }).click();
   if (ticked) {
@@ -80,6 +82,7 @@ export async function fillCondition(page: Page, { field, asked, ticked, typed }:
     for (let left = await before.count(); left > 0; left--) await before.first().click();
     for (const value of ticked) await values.getByRole('checkbox', { name: value, exact: true }).click();
   }
+  if (chosen) await open.getByRole('group', { name: field, exact: true }).getByRole('radio', { name: chosen, exact: true }).click();
   if (typed !== undefined) await open.getByRole('textbox', { name: field, exact: true }).or(open.getByRole('spinbutton', { name: field, exact: true })).fill(typed);
 }
 

@@ -7,7 +7,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
-    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, OneOf, Page, PageOf, Protocol, Relay, RelayCheck,
+    Bot, BotCheck, BotCondition, BotDetails, CountryCount, Groups, OneOf, Page, PageOf, Presence, Protocol, Relay, RelayCheck,
     RelayCondition, RelaysSortField, Result, Server, ServerCheck, ServerCondition, ServersSortField, Sort, Text, Time, Uptime,
 } from '../../../components/website/ports/ports';
 import { attempt, err, ok, rangeOf } from './result';
@@ -44,7 +44,7 @@ const sorted = <Field extends string>(query: Query, { field, order }: Sort<Field
 
 // ---- Conditions
 
-type Condition = OneOf<string, string | boolean> | Text<string> | Uptime | Time;
+type Condition = OneOf<string, string | boolean> | Text<string> | Uptime | Time | Presence<string>;
 
 /** The day in milliseconds, and the most days a date can go back by. */
 const DAY = 24 * 60 * 60 * 1000;
@@ -98,6 +98,8 @@ function term(condition: Condition, columns: Columns): string {
             return `${column}.lt.${(condition.percent - 0.5) / 100}`;
         case 'nodata':
             return `${column}.is.null`;
+        case 'hasdata':
+            return `${column}.not.is.null`;
         case 'last':
         case 'older': {
             const since = new Date(Date.now() - Math.min(condition.days, MAX_DAYS) * DAY).toISOString();

@@ -4,10 +4,11 @@
 
 import type { Groups, ListName, VisitorCondition, VisitorGroups } from '../ports';
 
-export type Kind = 'one-of' | 'text' | 'percent' | 'time';
+export type Kind = 'one-of' | 'yes-no' | 'text' | 'percent' | 'time';
 
 const ASKED: Record<Kind, string[]> = {
     'one-of': ['is', 'not'],
+    'yes-no': ['is'],
     text: ['contains', 'lacks'],
     percent: ['min', 'below', 'nodata'],
     time: ['last', 'older'],
@@ -15,7 +16,7 @@ const ASKED: Record<Kind, string[]> = {
 
 interface Known {
     kind: Kind;
-    /** What a `one-of` can be; without it, anything. */
+    /** What a `one-of` or a `yes-no` can be; without it, anything. */
     values?: string[];
 }
 
@@ -35,7 +36,8 @@ const KNOWN: Record<ListName, Record<string, Known>> = {
         location: { kind: 'one-of' },
         host: { kind: 'text' },
         identity: { kind: 'text' },
-        info: { kind: 'one-of', values: ['yes', 'no'] },
+        info: { kind: 'yes-no', values: ['yes', 'no'] },
+        complaints: { kind: 'yes-no', values: ['yes', 'no'] },
         label: { kind: 'one-of', values: ['added', 'ignored', 'none'] },
     },
     bots: COMMON,
@@ -185,7 +187,7 @@ export function withConditions(groups: VisitorGroups, ...conditions: VisitorCond
 
 /** The catalog's names of the fields it names otherwise than the address. */
 const CATALOG_FIELD: Record<string, string> = {
-    type: 'protocol', location: 'country', info: 'info_page_available', checked: 'last_check', added: 'created_at', address: 'url',
+    type: 'protocol', location: 'country', info: 'info_page_available', complaints: 'complaints_address', checked: 'last_check', added: 'created_at', address: 'url',
 };
 
 const catalogValues = (field: string, values: string[]): (string | boolean)[] => {
@@ -196,6 +198,8 @@ const catalogValues = (field: string, values: string[]): (string | boolean)[] =>
 
 function forCatalog({ field: name, asked, values }: VisitorCondition) {
     const field = CATALOG_FIELD[name] ?? name;
+    // The catalog has the address itself, or nothing (US-B66).
+    if (name === 'complaints') return { field, asked: values[0] === 'yes' ? 'hasdata' : 'nodata' };
     switch (asked) {
         case 'nodata': return { field, asked };
         case 'min': case 'below': return { field, asked, percent: +values[0] };

@@ -32,6 +32,16 @@ describe('the address', () => {
         expect(read('bots', 'uptime7:nodata')?.groups).toEqual(groups);
     });
 
+    // US-B22, US-B15, US-B66
+    it('holds which of a yes or no it is', () => {
+        for (const field of ['info', 'complaints']) {
+            for (const value of ['yes', 'no']) {
+                expect(toAddress([[is(field, 'is', value)]])).toBe(`${field}:is:${value}`);
+                expect(read('servers', `${field}:is:${value}`)?.groups).toEqual([[is(field, 'is', value)]]);
+            }
+        }
+    });
+
     // US-B22
     it('gives back a text whatever its characters are', () => {
         for (const text of ['a,b', 'a:b', 'a;b|c', '100%', '%2C', 'a b+c', 'a&b=c#d', 'Привет', '[::1]']) {
@@ -63,6 +73,10 @@ describe('what the address says that is no condition of the list', () => {
         ['a field of another list', 'bots', 'host:contains:a'],
         ['a question of another kind of field', 'servers', 'status:min:90'],
         ['no question', 'servers', 'type'],
+        ['a yes or no asked what it is not', 'servers', 'info:not:yes'],
+        ['a complaints address asked what it is not', 'servers', 'complaints:not:no'],
+        ['neither yes nor no', 'servers', 'complaints:is:maybe'],
+        ['a complaints address of bots', 'bots', 'complaints:is:yes'],
         ['no value', 'servers', 'type:is:'],
         ['a value the field has not', 'servers', 'type:is:ftp'],
         ['a status relays have not', 'relays', 'status:not:unknown'],

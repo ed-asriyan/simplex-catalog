@@ -388,11 +388,12 @@ test('what a condition on the servers can be on', async ({ page }) => {
   await servers(page);
   await filters(page).getByRole('button', { name: 'Add filter' }).click();
   await expect(picker(page).getByRole('option')).toHaveText([
-    'Status', 'Type', 'Location', 'Host', 'Identity', 'Info page', 'Label', 'Uptime 7d', 'Uptime 30d', 'Uptime 90d', 'Last check', 'Added',
+    'Status', 'Type', 'Location', 'Host', 'Identity', 'Info page', 'Complaints address', 'Label', 'Uptime 7d', 'Uptime 30d', 'Uptime 90d', 'Last check', 'Added',
   ]);
-  for (const [field, choices] of [['Status', ['Online', 'Offline', 'Unknown']], ['Type', ['SMP', 'XFTP']], ['Info page', ['Yes', 'No']], ['Label', ['Added', 'Ignored', 'None']]] as const) {
+  for (const [field, choices] of [['Status', ['Online', 'Offline', 'Unknown']], ['Type', ['SMP', 'XFTP']], ['Info page', ['Yes', 'No']], ['Complaints address', ['Yes', 'No']], ['Label', ['Added', 'Ignored', 'None']]] as const) {
     await chooseField(page, field);
-    const boxes = picker(page).getByRole('group', { name: field, exact: true }).getByRole('checkbox');
+    const values = picker(page).getByRole('group', { name: field, exact: true });
+    const boxes = values.getByRole('checkbox').or(values.getByRole('radio'));
     await expect(boxes).toHaveCount(choices.length);
     for (const [i, choice] of choices.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(choice);
     await picker(page).getByRole('button', { name: 'Back to fields' }).click();
@@ -436,11 +437,11 @@ test('Status is finds the servers online, offline, or not checked yet', async ({
 // US-B15
 test('Info page is finds the servers with an info page, or without one', async ({ page }) => {
   await servers(page);
-  await filterBy(page, 'Add filter', { field: 'Info page', ticked: ['Yes'] });
+  await filterBy(page, 'Add filter', { field: 'Info page', chosen: 'Yes' });
   await expect(row(page, INFORMING.host).first()).toBeVisible();
   await hides(page, catalog.online.host);
   await servers(page);
-  await filterBy(page, 'Add filter', { field: 'Info page', ticked: ['No'] });
+  await filterBy(page, 'Add filter', { field: 'Info page', chosen: 'No' });
   await shows(page, catalog.online.host);
   await hides(page, INFORMING.host);
 });
@@ -1440,9 +1441,19 @@ test.describe('a server\'s address for complaints', () => {
     }
   });
 
+  // US-B66
+  test('Complaints address is finds the servers whose page gives one, or those whose page reads Not specified', async ({ page }) => {
+    const [giving, silent] = [[complaining.https, complaining.simplex], [complaining.none, catalog.online, catalog.xftp, catalog.down, catalog.unchecked]];
+    await finds(page, { field: 'Complaints address', chosen: 'Yes' }, 'Complaints address is Yes', giving, silent);
+    await finds(page, { field: 'Complaints address', chosen: 'No' }, 'Complaints address is No', silent, giving);
+    // One before its first check reads so too.
+    await openServerPage(page, catalog.unchecked);
+    await expect(await complaints(page)).toHaveText('Not specified');
+  });
+
   // The last two take a server down and check again, which every server's last check shows.
 
-  // US-B56c, US-B48
+  // US-B56c, US-B48, US-B66
   test('after a check that finds a server not answering its page shows the address the check before read', async ({ page }) => {
     test.setTimeout(900_000);
     await openServerPage(page, complaining.leaving);
@@ -1454,6 +1465,9 @@ test.describe('a server\'s address for complaints', () => {
     await expect(await addressLink(page, COMPLAINTS.https)).toBeVisible();
     await expect(changes(page)).toHaveCount(2);
     await expect(changes(page).first()).toContainText('Offline');
+    // Its page gives an address, so it is found as one that does.
+    await finds(page, { field: 'Complaints address', chosen: 'Yes' }, 'Complaints address is Yes', [complaining.leaving], [complaining.none]);
+    await finds(page, { field: 'Complaints address', chosen: 'No' }, 'Complaints address is No', [complaining.none], [complaining.leaving]);
     // The server that answers still gives it, and a check that found what the one before did is no change.
     await openServerPage(page, complaining.https);
     await status(page, 'Online');

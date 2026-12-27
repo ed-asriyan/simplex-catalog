@@ -108,6 +108,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 ### Filters
 - **US-B10.** As a visitor, when I open `/#/servers`, above the table are its filters (epic E), and a condition can be on:
   - *Status*: *Online*, *Offline*, *Unknown*; *Type*: *SMP*, *XFTP*; *Location*: the locations of the catalog's servers, `🧅 Tor`, `🌿 Yggdrasil` and `🧄 I2P` first, then the countries by name; *Info page*: *Yes*, *No*;
+  - *Complaints address*: *Yes*, *No*;
   - *Host* and *Identity*, texts;
   - *Label*: *Added*, *Ignored*, *None*;
   - *Uptime 7d*, *Uptime 30d* and *Uptime 90d*, percents; *Last check* and *Added*, times.
@@ -117,6 +118,7 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B14.** As a visitor, when I apply the condition `Status is Offline`, the table shows the servers offline at their latest check.
 - **US-B14b.** As a visitor, when I apply the condition `Status is Unknown`, the table shows the servers no check has reached yet.
 - **US-B15.** As a visitor, when I apply the condition `Info page is Yes`, the table shows the servers with an info page; with `Info page is No`, those without one.
+- **US-B66.** As a visitor, when I apply the condition `Complaints address is Yes`, the table shows the servers whose page gives a *Complaints address* (US-B40); with `Complaints address is No`, those whose page reads "Not specified", the servers before their first check among them.
 - **US-B16.** As a visitor, when I choose *Location* in the list of fields, I see the locations of the catalog's servers, each to tick, with a search over them, *Search…*.
 - **US-B17.** As a visitor, when I apply the condition `Location is not 🇩🇪 Germany`, the table shows the servers that are not in Germany.
 - **US-B18.** As a visitor, when I apply the condition `Location is any of 🇩🇪 Germany, 🇫🇷 France`, the table shows the servers in either.
@@ -448,6 +450,7 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 | Field | Asked | Value |
 |---|---|---|
 | one of several (*Status*, *Location*) | *is*, *is not* | one or more of them; `is any of` and `is not any of` with more than one |
+| a yes or no (*Info page*, *Complaints address*) | *is* | *Yes* or *No* |
 | a text (*Host*, *Name*) | *contains*, *doesn't contain* | a text, in any case |
 | a percent (*Uptime 7d*) | *at least*, *below*, *has no data* | 0 to 100; none for *has no data* |
 | a time (*Last check*, *Added*) | *in the last*, *more than* | a whole number of days, from 1: `Added in the last 7 days`, `Last check more than 2 days ago` |
@@ -460,7 +463,7 @@ What has no value in a field, the uptime of a server with no check in the last 9
   A condition with more than two values names the first and counts the rest: `Location is not any of 🧅 Tor +2`.
 - **US-E2.** As a visitor, when I click **Add filter**, **And** or **Or**, a list of the fields opens, in groups, *About*, *Mine*, *Availability* and *Dates*, with a search, *Filter by…*, ready to type in.
 - **US-E3.** As a visitor, when I type `up` in *Filter by…*, the list holds the fields whose name has it, *Uptime 7d*, *Uptime 30d* and *Uptime 90d*; with none, "No such field."
-- **US-E4.** As a visitor, when I choose a field, I see its name, what can be asked of it, the first chosen, its values to tick or a field to type one in, and **Apply**, disabled until there is a value; and *Back to fields*, which returns to the list.
+- **US-E4.** As a visitor, when I choose a field, I see its name; what can be asked of it, the first chosen, unless that is *is* alone; its values to tick, *Yes* and *No* to choose one of, or a field to type one in; and **Apply**, disabled until there is a value; and *Back to fields*, which returns to the list.
 - **US-E5.** As a visitor, when I click **Apply**, or press Enter where I type the value, the condition joins the group whose **And** I clicked, and the list shows what it finds.
 - **US-E5b.** As a visitor, when I click **Apply** after **Or**, the condition is a new group, after an *or*, and the list shows also what it finds.
 - **US-E6.** As a visitor, when I press Escape, or click beside it, before **Apply**, it closes, and the conditions stay as they were.
