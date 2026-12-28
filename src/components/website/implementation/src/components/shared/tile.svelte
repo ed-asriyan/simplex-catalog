@@ -1,5 +1,5 @@
 <script lang="ts">
-    // A tile of a page (design/DESIGN.md, *Layout*); none is in another.
+    // A tile of a page (ui/README.md, *Layout*); none is in another.
     import type { Snippet } from 'svelte';
     import * as Card from '@/components/ui/card';
 
