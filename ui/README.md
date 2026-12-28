@@ -108,8 +108,8 @@ components:
     typography: "{typography.data}"
 ---
 
-# How the website looks
-The rules every page of the website keeps. The values above are the whole choice: the website's theme defines each under the same name, and a page uses the names, never a colour, a size or a distance of its own. What a page says and does is the stories'; where they say how something looks, they win.
+# User interface
+How the website looks: the rules every page of it keeps. The values above are the whole choice: the website's theme defines each under the same name, and a page uses the names, never a colour, a size or a distance of its own. What a page says and does is the stories'; where they say how something looks, they win.
 
 ## Overview
 A catalog is read by scanning: a person looks for the one server, bot or relay that suits them among many. So the data is the loudest thing on the page and everything around it is quiet: greys, one typeface, thin lines, no decoration. What is as it should be is quiet too; only what is wrong stands out.

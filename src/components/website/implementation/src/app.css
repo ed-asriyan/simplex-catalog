@@ -7,7 +7,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* The website's colours, each under its name in design/DESIGN.md, and under those shadcn-svelte's components read. */
+/* The website's colours, each under its name in ui/README.md, and under those shadcn-svelte's components read. */
 :root {
 	color-scheme: light;
 	--radius: 0.625rem;

@@ -8,6 +8,7 @@ The root holds the project's projections, each a view of the same catalog:
 |---|---|
 | `stories/` | how the catalog should behave, as the people who use it see it |
 | `design/` | how it is built: its components, what each is responsible for, how they talk |
+| `ui/` | how the website looks, on every page: its colours, type, layout and components |
 | `e2e/` | the end-to-end tests: the stories played against the whole running catalog |
 | [`src/`](src) | the code: how it works in fact |
 
