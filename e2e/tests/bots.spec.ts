@@ -718,3 +718,42 @@ test('after a check a bot no longer shows a command its profile does not list, a
   await expect(page.getByRole('heading', { name: 'Commands' })).toHaveCount(0);
   await expect(commands(page)).toHaveCount(0);
 });
+
+// US-C27 and US-C27b come after US-C22 for the same reason: they add bots of their own and check twice more.
+
+// US-C27, US-C27b, US-C12
+test('after a check the first message is the welcome message of the bot\'s address, and without one what the bot wrote', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  const welcome = 'Welcome!\nRead this before you connect.';
+  const written = 'Hello after connecting.';
+  const talking = await Bot.create({ name: 'Welcoming Bot {}', welcome, greeting: written });
+  const silent = await Bot.create({ name: 'Silent Welcome Bot {}', welcome });
+  const down = await Bot.create({ name: 'Closed Welcome Bot {}', welcome });
+  await down.goOffline();
+  const made = [talking, silent, down];
+  await bots(page);
+  for (const bot of made) expect(await add(page, 'bot', bot.address)).toBe(SUBMITTED);
+  for (const bot of made) await approveBot(bot.address);
+
+  await validate('bots');
+  // The welcome message, whatever the bot writes, and whether or not it accepts the catalog.
+  for (const [bot, found] of [[talking, 'Online'], [silent, 'Online'], [down, 'Offline']] as const) {
+    await openBotPage(page, bot);
+    await status(page, found);
+    await firstMessage(page, welcome);
+    await expect(main(page)).not.toContainText(written);
+  }
+
+  const changed = 'A new welcome.';
+  await talking.setWelcome(undefined);
+  await silent.setWelcome(undefined);
+  await down.setWelcome(changed);
+  await validate('bots');
+  // Without a welcome message: what the bot wrote, or, when it writes nothing, what an earlier check found.
+  await openBotPage(page, talking);
+  await firstMessage(page, written);
+  await openBotPage(page, silent);
+  await firstMessage(page, welcome);
+  await openBotPage(page, down);
+  await firstMessage(page, changed);
+});

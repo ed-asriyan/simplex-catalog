@@ -5,7 +5,7 @@ The requirements baseline for the catalog. The design, the contracts, the schema
 This is a living document: it always describes the current intended behaviour, and stories are rewritten or removed as that changes. Story ids (`US-<epic><n>`) are what the code and its tests cite, so a change here that renumbers stories updates the references there in the same commit.
 
 ## Overview
-The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it writes first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
+The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it says first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
 
 ## Roles
 - **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (the filters they last used, the columns they hid, light or dark, their labels) stays in that browser.
@@ -277,7 +277,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%;
   - *Description*: its description, or "Empty. Read the first message to understand how the bot works."; *Added*, `3 days ago`;
   - the QR code of its address, "Scan it in SimpleX";
-  - **First message**, when it wrote one: what it wrote first to whoever connected to it, line breaks kept;
+  - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, line breaks kept;
   - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
   - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
 - **US-C32.** As a visitor, when I click **← Bots** on a bot's page, I am on `/#/bots`, its search and filters, its sort and its page as I left them, at the place in the list I left it at.
@@ -339,7 +339,10 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 
   The catalog connects incognito, and deletes the contact once the check is over.
 - **US-C26.** As a visitor, when the catalog's check finds that a bot's address does not exist, the bot shows what the check before it found, its status, name, description and first message, and its *Checked* is that check's time: nothing new is recorded for it.
-- **US-C27.** As a visitor, when the catalog's check finds what a bot wrote first after accepting the contact, within the time limit, **First message** is that message; when the bot wrote nothing, it is the message an earlier check found, or none.
+- **US-C27.** As a visitor, when the catalog's check finds no welcome message at a bot's address, and finds what the bot wrote first after accepting the contact, within the time limit, **First message** is that message; when the bot wrote nothing, it is the message an earlier check found, or none.
+- **US-C27b.** As a visitor, when the catalog's check finds a welcome message at a bot's address, **First message** is that message, whatever the bot writes after accepting the contact.
+
+  The welcome message is the one SimpleX shows before connecting. The check takes it whether or not the bot accepts the contact, which alone decides *Online* or *Offline* (US-C25).
 - **US-C28.** As a visitor, when the catalog's check of a bot is over, the bot's uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is a change in its **Availability history** when it found another status than the one before.
 
 ## D. Relays

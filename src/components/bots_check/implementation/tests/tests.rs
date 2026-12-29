@@ -1,7 +1,10 @@
 //! The bots check, through its `Inbound`, on an in-memory fake of its `Outbound` that keeps a log of what it
 //! was asked.
 
-#![allow(clippy::unwrap_used, reason = "a test fails where what it reads is not there")]
+#![allow(
+    clippy::unwrap_used,
+    reason = "a test fails where what it reads is not there"
+)]
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -15,6 +18,7 @@ use bots_check::ports::{
 
 const TIME_LIMIT: Duration = Duration::from_secs(42);
 const GREETING: &str = "Hello, I am a bot";
+const WELCOME: &str = "Welcome!\nRead this before you connect.";
 
 /// What the fakes were asked, in the order they were asked it.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,6 +68,7 @@ impl Try {
         Self {
             look_up: Some(BotAddress {
                 profile,
+                welcome_message: None,
                 link: link_of(address),
             }),
             connect: Some(Connection::Accepted(contact())),
@@ -76,6 +81,18 @@ impl Try {
 /// What every bot answers unless a test says otherwise: it has a profile, accepts, and writes a greeting.
 fn answers(address: &str) -> Try {
     Try::of(address, Some(profile()))
+}
+
+/// `answers`, of a bot whose address has a welcome message.
+fn welcomes(address: &str) -> Try {
+    let answered = answers(address);
+    Try {
+        look_up: answered.look_up.map(|found| BotAddress {
+            welcome_message: Some(WELCOME.into()),
+            ..found
+        }),
+        ..answered
+    }
 }
 
 #[derive(Default)]
@@ -458,6 +475,59 @@ async fn a_bot_that_accepted_but_wrote_nothing_is_online_and_its_greeting_is_lef
     assert!(
         world.log().iter().any(|e| matches!(e, Event::Delete(..))),
         "the contact is deleted"
+    );
+}
+
+// US-C27b
+#[tokio::test]
+async fn the_welcome_message_of_the_address_is_the_first_message_whatever_the_bot_writes() {
+    for written in [FirstMessage::Wrote(GREETING.into()), FirstMessage::Silent] {
+        let world = World::with_bots(1);
+        world.script(
+            "bot1",
+            vec![Try {
+                first_message: Some(written.clone()),
+                ..welcomes("bot1")
+            }],
+        );
+
+        world.app().check_bots(0).await.unwrap();
+
+        let greetings: Vec<Event> = world
+            .writes()
+            .into_iter()
+            .filter(|e| matches!(e, Event::ReplaceGreeting(..)))
+            .collect();
+        assert_eq!(
+            greetings,
+            vec![Event::ReplaceGreeting("id1".into(), WELCOME.into())],
+            "the bot: {written:?}"
+        );
+        assert!(is_online(&world.checks()[0].1));
+    }
+}
+
+// US-C25, US-C27b
+#[tokio::test]
+async fn the_welcome_message_of_a_bot_that_did_not_accept_is_written_and_it_is_offline() {
+    let world = World::with_bots(1);
+    world.script(
+        "bot1",
+        vec![Try {
+            connect: Some(Connection::NotAccepted),
+            ..welcomes("bot1")
+        }],
+    );
+
+    world.app().check_bots(0).await.unwrap();
+
+    assert_eq!(
+        world.writes(),
+        vec![
+            Event::ReplaceProfile("id1".into(), profile()),
+            Event::ReplaceGreeting("id1".into(), WELCOME.into()),
+            Event::CreateCheck("id1".into(), BotCheck::Offline),
+        ]
     );
 }
 

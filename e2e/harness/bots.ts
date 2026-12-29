@@ -2,9 +2,10 @@
 // e2e/docker-compose.yml), with a bot's profile — its name, its description,
 // its commands — and an address that accepts whoever connects, whom the bot
 // then greets, as a bot built on SimpleX does: the address's own auto-reply is
-// not sent by this CLI. The bots validator finds out about a bot through its
-// address, as it does in production: what the address's link shows, and what
-// the bot says first.
+// not sent by this CLI. An address may have a welcome message, its auto-reply,
+// which SimpleX shows from the link before connecting. The bots validator finds
+// out about a bot through its address, as it does in production: what the
+// address's link shows, and what the bot says first.
 //
 // The CLI hands each event to one of its websocket clients only, so the bots
 // share a single connection.
@@ -49,6 +50,8 @@ export interface BotProfile {
   commands?: Command[];
   /** What it says to whoever connects to its address; nothing when absent. */
   greeting?: string;
+  /** The welcome message of its address, shown before connecting; none when absent. */
+  welcome?: string;
 }
 
 /** What of a bot is kept for the rest of a run (harness/fixture.ts). */
@@ -58,6 +61,7 @@ export interface SavedBot {
   address: string;
   greeting?: string;
   profile?: Record<string, unknown>;
+  welcome?: string;
 }
 
 export class Bot {
@@ -71,16 +75,17 @@ export class Bot {
     private greeting?: string,
     /** Its profile as the CLI was last given it, for `setCommands` to change the commands of. */
     private profile: Record<string, unknown> = {},
+    private welcome?: string,
   ) {}
 
   toJSON(): SavedBot {
-    return { name: this.name, userId: this.userId, address: this.address, greeting: this.greeting, profile: this.profile };
+    return { name: this.name, userId: this.userId, address: this.address, greeting: this.greeting, profile: this.profile, welcome: this.welcome };
   }
 
   /** A bot made earlier in the run, answering whoever connects again. */
   static async revive(saved: SavedBot): Promise<Bot> {
     const c = await shared();
-    const bot = new Bot(c, saved.name, saved.userId, saved.address, c.listen(saved.userId), saved.greeting, saved.profile);
+    const bot = new Bot(c, saved.name, saved.userId, saved.address, c.listen(saved.userId), saved.greeting, saved.profile, saved.welcome);
     void bot.answer(saved.greeting);
     return bot;
   }
@@ -105,12 +110,8 @@ export class Bot {
     };
     await expect(c.commandAs(userId, `/_profile ${userId} ${JSON.stringify(full)}`), 'userProfileUpdated', name);
     const address = await expect(c.commandAs(userId, `/_address ${userId}`), 'userContactLinkCreated', name);
-    await expect(
-      c.commandAs(userId, `/_address_settings ${userId} ${JSON.stringify({ businessAddress: false, autoAccept: { acceptIncognito: false } })}`),
-      'userContactLinkUpdated',
-      name,
-    );
-    const bot = new Bot(c, name, userId, address.connLinkContact.connShortLink, events, profile.greeting, full);
+    const bot = new Bot(c, name, userId, address.connLinkContact.connShortLink, events, profile.greeting, full, profile.welcome);
+    await bot.setAddress(true);
     void bot.answer(profile.greeting);
     return bot;
   }
@@ -123,6 +124,22 @@ export class Bot {
     const full = { ...this.profile, preferences: { commands: commands.map((c) => ({ type: 'command', ...c })) } };
     await expect(this.cli.commandAs(this.userId, `/_profile ${this.userId} ${JSON.stringify(full)}`), 'userProfileUpdated', this.name);
     this.profile = full;
+  }
+
+  /** Puts this welcome message on its address, or none; the address itself stays. */
+  async setWelcome(welcome: string | undefined) {
+    this.welcome = welcome;
+    await this.setAddress(true);
+  }
+
+  /** The settings of its address: whether it accepts whoever connects, and its welcome message. */
+  private async setAddress(accepting: boolean) {
+    const settings = {
+      businessAddress: false,
+      ...(accepting ? { autoAccept: { acceptIncognito: false } } : {}),
+      ...(this.welcome ? { autoReply: { type: 'text', text: this.welcome } } : {}),
+    };
+    await expect(this.cli.commandAs(this.userId, `/_address_settings ${this.userId} ${JSON.stringify(settings)}`), 'userContactLinkUpdated', this.name);
   }
 
   /** Greets whoever connects, for as long as the run lasts. */
@@ -146,11 +163,7 @@ export class Bot {
    * unanswered, as when a bot's program is down.
    */
   async goOffline() {
-    await expect(
-      this.cli.commandAs(this.userId, `/_address_settings ${this.userId} ${JSON.stringify({ businessAddress: false })}`),
-      'userContactLinkUpdated',
-      this.name,
-    );
+    await this.setAddress(false);
   }
 }
 

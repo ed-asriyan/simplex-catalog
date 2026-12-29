@@ -86,10 +86,15 @@ fn simplex_contact(Contact(id): Contact) -> simplex_ports::Contact {
 }
 
 fn bot_address(
-    simplex_ports::BotAddress { profile, link }: simplex_ports::BotAddress,
+    simplex_ports::BotAddress {
+        profile,
+        welcome_message,
+        link,
+    }: simplex_ports::BotAddress,
 ) -> BotAddress {
     BotAddress {
         profile: bot_profile(profile),
+        welcome_message,
         link,
     }
 }
