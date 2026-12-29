@@ -103,6 +103,8 @@ A server is its type, its identity, its host and its port. The host is a host na
   *Copy address* and the check box show on the row the pointer or the keyboard's focus is on, and always on a touch screen; once a server is ticked, every row shows its check box. The table's head, with a check box of its own (US-B53), stays in sight as the rows scroll.
 - **US-B6.** As a visitor, when I click *Copy address* beside a server's host, the server's whole address, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, is copied, and I am told "Address copied".
 - **US-B7.** As a visitor, when I click *Open info page* in a server's row, its info page opens in a new tab: `https://smp.example.com`, or `http://` for a server reached over Tor, I2P or Yggdrasil.
+
+  The info page is at the server's port, written after the host only when it is not the default: that of a server on port 5224 is `https://smp.example.com:5224`.
 - **US-B8.** As a visitor, when I click a server's row anywhere but its check box, its labels and its icons, I am on the server's page, `/#/servers/<id>` (US-B40).
 - **US-B59.** As a visitor on a screen narrower than 768 px, when I open `/#/servers`, each server is a card: its check box, its mark and its host, *Added* and *Ignored* (US-B30), its status, type and location, `30d 97%`, its uptime over the last 30 days, and `checked 2 hours ago`.
 - **US-B9.** As a visitor, when I click [How to deploy your own server?](/#/faq) on `/#/servers`, I am on `/#/faq` (US-A14).
@@ -231,6 +233,8 @@ A server is its type, its identity, its host and its port. The host is a host na
 - **US-B48.** As a visitor, when the catalog's check, which runs every 12 hours, finds a server answering as a SMP or XFTP server at its address, the server shows *Online*, and when it finds it not answering, even after a few tries, *Offline*; its *Checked* is the check's time, and the check is a change in its **Availability history** (US-B40) when it found another status than the one before.
 - **US-B49.** As a visitor, when the catalog's check finds where a server's host is, the server's *Location* is the country of its host's address, or *Tor*, *Yggdrasil* or *I2P* for a host on one of them.
 - **US-B50.** As a visitor, when the catalog's check finds a server's host answering over HTTPS (HTTP for a host on Tor, I2P or Yggdrasil) within 5 seconds with a page that mentions SimpleX, the server has an info page.
+
+  The check asks at the server's port, `https://smp.example.com:5224`, and, when it is the default, with no port in the address, `https://smp.example.com`.
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
 
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server with no check in the last 90 days has `N/A` for each of the three.
