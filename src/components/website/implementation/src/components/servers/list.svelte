@@ -15,7 +15,7 @@
     import Mark from '../shared/mark.svelte';
     import Status from '../shared/status.svelte';
     import TableList, { MIDDLE } from '../shared/table-list.svelte';
-    import { addressOf, infoPageOf, shortHost } from './address';
+    import { addressOf, hostOf, infoPageOf, shortHost } from './address';
     import BulkDialog from './bulk-dialog.svelte';
     import Labels from './labels.svelte';
     import LabelsMenu from './labels-menu.svelte';
@@ -71,11 +71,11 @@
 
 <TableList list="servers" noun="server" state={listed} {fields} first={{ id: 'host', name: 'Server', class: 'w-[28%]' }}
     own={[{ id: 'protocol', name: 'Type', room: MIDDLE }, { id: 'country', name: 'Location' }]} status="status" sizes={[5, 10, 20, 50, 100]}
-    nameOf={server => server.host} {picked} pick={next => picked = next}>
+    nameOf={hostOf} {picked} pick={next => picked = next}>
     {#snippet lead(server)}<Mark of={server.identity} />{/snippet}
     {#snippet name(server)}
         <span class="flex items-center gap-1">
-            <a class="truncate rounded-sm font-medium underline-offset-4 max-lg:max-w-48 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/servers/{encodeURIComponent(server.uuid)}" title={server.host}>{shortHost(server)}</a>
+            <a class="truncate rounded-sm font-medium underline-offset-4 max-lg:max-w-48 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" href="/#/servers/{encodeURIComponent(server.uuid)}" title={hostOf(server)}>{shortHost(server)}</a>
             {#if server.infoPageAvailable}
                 <Button variant="ghost" size="icon-xs" class="text-muted-foreground" href={infoPageOf(server)} target="_blank" rel="noopener noreferrer" aria-label="Open info page" title="Open info page"><InfoPage /></Button>
             {/if}

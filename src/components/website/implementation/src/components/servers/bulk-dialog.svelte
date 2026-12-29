@@ -11,7 +11,7 @@
     import Qr from '../shared/qr.svelte';
     import Status from '../shared/status.svelte';
     import Uptimes from '../shared/uptimes.svelte';
-    import { addressOf, shortHost } from './address';
+    import { addressOf, hostOf, shortHost } from './address';
 
     let { open = $bindable(), servers }: { open: boolean; servers: Server[] } = $props();
     const { ports, labels } = useWebsite();
@@ -34,7 +34,7 @@
     <Dialog.Content class="max-h-[95dvh] overflow-y-auto">
         {#if server}
             <Dialog.Header>
-                <Dialog.Title class="flex items-center gap-2"><Mark of={server.identity} /><span class="wrap-anywhere" title={server.host}>{shortHost(server)}</span></Dialog.Title>
+                <Dialog.Title class="flex items-center gap-2"><Mark of={server.identity} /><span class="wrap-anywhere" title={hostOf(server)}>{shortHost(server)}</span></Dialog.Title>
                 <Dialog.Description>{at + 1} of {servers.length}</Dialog.Description>
             </Dialog.Header>
             <div class="mx-auto w-56"><Qr address={addressOf(server)} /></div>
