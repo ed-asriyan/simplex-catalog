@@ -211,16 +211,18 @@ A server is its type, its identity, its host and its port. The host is a host na
 
   - **Scheme:** `smp` for a SMP server, `xftp` for a XFTP server, in lower case.
   - **Username:** the server certificate's fingerprint, 32 bytes in base64url, which is the server's identity, and, optionally, after a `:`, the server's password, printable ASCII without whitespace, `@`, `:` or `/`.
-  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host, and each with a port of its own.
-  - **Port:** optional, after the host and a `:`, digits only, at most 65535; without it, the default port.
+  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host.
+  - **Port:** optional, one for all the hosts, after the last of them and a `:`, digits only, at most 65535; without it, the default port.
   - **Forbidden hosts:** `localhost`, and the loopback, private and link-local addresses: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`. None of the hosts may be one (US-B47).
   - **Path, query and fragment:** none.
 
   For example `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, or `xftp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com:443`.
-- **US-B45.** As a visitor, when I add an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity.
+- **US-B45.** As a visitor, when I add an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity and the same port.
+
+  With `:5224` at its end, `…@smp.example.com,abcdefghijklmnop.onion:5224`, they are `smp.example.com:5224` and `abcdefghijklmnop.onion:5224`.
 - **US-B46.** As a visitor, when I add an address the catalog has already, I am told the same, and nothing changes.
 - **US-B47.** As a visitor, when I add an address that is not a SMP or XFTP server's address, I am told why, under the field, and nothing is added; the dialog stays open, with what I entered:
-  - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
+  - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a port after a host that is not the last, `…@smp.example.com:5224,abcdefghijklmnop.onion`, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
   - on a forbidden host, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@localhost` or `…@192.168.0.5`, or naming one among its hosts, `…@smp.example.com,10.0.0.1`: "Hostname is not allowed".
 - **US-B47b.** As a visitor, when I add an address and the catalog cannot be reached, I am told "The server could not be added. Check your connection and try again." under the field, and the dialog stays open, with what I entered.
 - **US-B54.** As a visitor, when I click **Cancel** in the dialog, or press Escape, it closes, and nothing is added.
