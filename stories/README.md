@@ -339,12 +339,10 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 
   The catalog connects incognito, and deletes the contact once the check is over.
 - **US-C26.** As a visitor, when the catalog's check finds that a bot's address does not exist, the bot shows what the check before it found, its status, name, description and first message, and its *Checked* is that check's time: nothing new is recorded for it.
-- **US-C27.** As a visitor, when the catalog's check finds a welcome message at a bot's address, **First message** is that message, whatever the bot writes after accepting the contact.
+- **US-C27.** As a visitor, when the catalog's check finds no welcome message at a bot's address, and finds what the bot wrote first after accepting the contact, within the time limit, **First message** is that message; when the bot wrote nothing, it is the message an earlier check found, or none.
+- **US-C27b.** As a visitor, when the catalog's check finds a welcome message at a bot's address, **First message** is that message, whatever the bot writes after accepting the contact.
 
   The welcome message is the one SimpleX shows before connecting. The check takes it whether or not the bot accepts the contact, which alone decides *Online* or *Offline* (US-C25).
-- **US-C27b.** As a visitor, when the catalog's check finds no welcome message at a bot's address and the bot writes after accepting the contact, within the time limit, **First message** is what it wrote first.
-
-  When it writes nothing, **First message** is the message an earlier check found, or none.
 - **US-C28.** As a visitor, when the catalog's check of a bot is over, the bot's uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is a change in its **Availability history** when it found another status than the one before.
 
 ## D. Relays
