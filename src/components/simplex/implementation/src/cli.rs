@@ -152,19 +152,42 @@ fn received_text(event: &Event, user_id: i64) -> Option<String> {
         let CIContent::RcvMsgContent { msg_content, .. } = &chat_item.chat_item.content else {
             return None;
         };
-        match msg_content {
-            MsgContent::Chat { text, .. }
-            | MsgContent::File { text, .. }
-            | MsgContent::Text { text, .. }
-            | MsgContent::Link { text, .. }
-            | MsgContent::Image { text, .. }
-            | MsgContent::Video { text, .. }
-            | MsgContent::Voice { text, .. }
-            | MsgContent::Report { text, .. }
-            | MsgContent::Unknown { text, .. } => Some(text.clone()),
-            _ => None,
-        }
+        text_of(msg_content).map(str::to_owned)
     })
+}
+
+/// The text of a message, of any kind of message that has one.
+fn text_of(content: &MsgContent) -> Option<&str> {
+    match content {
+        MsgContent::Chat { text, .. }
+        | MsgContent::File { text, .. }
+        | MsgContent::Text { text, .. }
+        | MsgContent::Link { text, .. }
+        | MsgContent::Image { text, .. }
+        | MsgContent::Video { text, .. }
+        | MsgContent::Voice { text, .. }
+        | MsgContent::Report { text, .. }
+        | MsgContent::Unknown { text, .. } => Some(text),
+        _ => None,
+    }
+}
+
+/// The text of the welcome message in the link data of a contact address; `None` when there is none, or it
+/// has no text (US-C27b).
+fn welcome_of(plan: &ConnectionPlan) -> Option<String> {
+    let ConnectionPlan::ContactAddress {
+        contact_address_plan:
+            ContactAddressPlan::Ok {
+                contact_s_link_data: Some(link_data),
+                ..
+            },
+        ..
+    } = plan
+    else {
+        return None;
+    };
+    let text = text_of(link_data.message.as_ref()?)?;
+    (!text.is_empty()).then(|| text.to_owned())
 }
 
 impl Inbound for SimplexCli {
@@ -213,7 +236,7 @@ impl Inbound for SimplexCli {
         match plan {
             Ok(plan) => Some(BotAddress {
                 profile: profile_of(&plan.connection_plan),
-                welcome_message: None,
+                welcome_message: welcome_of(&plan.connection_plan),
                 link: plan.conn_link.conn_full_link.clone(),
             }),
             Err(e) => {

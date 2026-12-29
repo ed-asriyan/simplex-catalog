@@ -17,6 +17,8 @@ const PAGE_SIZE: u32 = 1000;
 struct Found {
     /// The profile its address gave, which is written whatever the check found.
     profile: Option<BotProfile>,
+    /// The welcome message of its address, which is written whatever the check found (US-C27b).
+    welcome_message: Option<String>,
     check: BotCheck,
 }
 
@@ -110,6 +112,7 @@ impl<O: Outbound> BotsCheck<O> {
         let Some(profile) = address.profile else {
             return Some(Found {
                 profile: None,
+                welcome_message: address.welcome_message,
                 check: BotCheck::Offline,
             });
         };
@@ -136,6 +139,7 @@ impl<O: Outbound> BotsCheck<O> {
         };
         Some(Found {
             profile: Some(profile),
+            welcome_message: address.welcome_message,
             check,
         })
     }
@@ -146,10 +150,11 @@ impl<O: Outbound> BotsCheck<O> {
         if let Some(profile) = &found.profile {
             self.outbound.replace_bot_profile(&bot.id, profile).await?;
         }
-        if let BotCheck::Online {
-            first_message: Some(text),
-        } = &found.check
-        {
+        let written = match &found.check {
+            BotCheck::Online { first_message } => first_message.as_ref(),
+            BotCheck::Offline => None,
+        };
+        if let Some(text) = found.welcome_message.as_ref().or(written) {
             self.outbound
                 .replace_bot_first_message(&bot.id, text)
                 .await?;
