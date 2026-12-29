@@ -56,6 +56,9 @@ pub struct Visitor(pub i64);
 pub struct BotAddress {
     /// The profile in the address's link data; `None` when it has none.
     pub profile: Option<BotProfile>,
+    /// The text of the welcome message in the address's link data, which SimpleX shows before connecting;
+    /// `None` when the link data has none, or one with no text (US-C27, US-C27b).
+    pub welcome_message: Option<String>,
     /// The link a contact is asked through.
     pub link: String,
 }
@@ -144,7 +147,8 @@ pub trait Outbound {
         profile: &BotProfile,
     ) -> impl Future<Output = Option<()>>;
 
-    /// Puts the text in place of the bot's first message (US-C27).
+    /// Puts the text in place of the bot's first message: the welcome message of its address (US-C27b), or what
+    /// it wrote first (US-C27).
     fn replace_bot_first_message(
         &self,
         bot_id: &str,

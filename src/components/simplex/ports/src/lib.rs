@@ -68,6 +68,9 @@ pub struct BotProfile {
 pub struct BotAddress {
     /// The profile in the address's link data; `None` when it has none.
     pub profile: Option<BotProfile>,
+    /// The text of the welcome message in the address's link data, which SimpleX shows before connecting;
+    /// `None` when the link data has none, or one with no text (US-C27, US-C27b).
+    pub welcome_message: Option<String>,
     /// The link a contact is asked through.
     pub link: String,
 }
