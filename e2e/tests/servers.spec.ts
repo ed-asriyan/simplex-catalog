@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
-  informingServer, downServer, i2pServer, onionServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
+  informingServer, downServer, i2pServer, onionServer, portServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
 } from '../harness/hosts';
 import { serverAdded } from '../harness/maintainer';
 import {
@@ -316,6 +316,8 @@ test('Copy address copies the server\'s whole address, and says so', async ({ pa
 const INFORMING_ONE = `filter=host:contains:${INFORMING.host};identity:contains:${INFORMING.identity}`;
 
 // US-B7. A server reached over Tor, I2P or Yggdrasil has no info page here: none of those networks is in the stack.
+// Nor has a server on a port that is not the default: no check the tests can cause finds an info page (US-B50), so
+// the port in its address is left to the unit tests.
 test('Open info page opens the server\'s info page in a new tab', async ({ page }) => {
   await servers(page, INFORMING_ONE);
   await expect(found(page)).toHaveText('1 server');
@@ -1194,7 +1196,7 @@ test('a SMP or XFTP address is added in every form: with a port, a password, sev
   const forms: [string, string[]][] = [
     [`xftp://${fingerprint()}@${a}:443`, [a]],
     [`smp://${fingerprint()}:pa55w0rd!@${b}`, [b]],
-    [`smp://${fingerprint()}@${c}:5223,${d}:443`, [c, d]],
+    [`smp://${fingerprint()}@${c},${d}:5224`, [c, d]],
     [`smp://${fingerprint()}@203.0.113.7`, ['203.0.113.7']],
     [`smp://${fingerprint()}@[2001:db8::1]:5223`, ['2001:db8::1']],
     // public addresses next to the private ranges, on both sides
@@ -1256,6 +1258,8 @@ test('an address that is not a SMP or XFTP server\'s address is refused with the
       (forbidden): [string, string] => [`smp://${id}@${forbidden}`, 'Hostname is not allowed'],
     ),
     [`xftp://${id}@${host},10.0.0.1`, 'Hostname is not allowed'],
+    // one port for all the hosts, at the end
+    [`smp://${id}@${host}:5224,other.${host}`, 'Invalid URI format'],
   ];
   await servers(page, NOTHING);
   for (const [address, reason] of refused) {
@@ -1324,7 +1328,7 @@ test('after a check the location of a server is the country of its host, or the 
 
 // US-B50: a server's info page is found by asking its host over HTTPS for a page that mentions SimpleX, through the
 // stack's gateway; the stack has no HTTPS server whose certificate the validator trusts, so a check that finds one is
-// not caused from outside: left to the unit tests.
+// not caused from outside: left to the unit tests, the port it asks at with it.
 
 // US-B51
 test('after a check a server\'s uptime is the share of the hours it was Online', async ({ page }) => {
@@ -1473,5 +1477,115 @@ test.describe('a server\'s address for complaints', () => {
     await status(page, 'Online');
     await expect(await addressLink(page, COMPLAINTS.https)).toBeVisible();
     await expect(changes(page)).toHaveCount(1);
+  });
+});
+
+// ---- A server's port
+//
+// Its servers are added and checked here, after the screens above are compared.
+
+/** The row, and the link to the server's page, of the server written exactly so, its port and all. */
+const writtenLink = (page: Page, written: string) => page.getByRole('row').getByRole('link', { name: written, exact: true });
+const writtenRow = (page: Page, written: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name: written, exact: true }) });
+
+interface Ports {
+  smp: Address; // added with SMP's default port written
+  xftp: Address; // added with XFTP's default port written
+  other: Address; // added on port 5224, and without a port: two servers
+}
+
+test.describe('a server\'s port', () => {
+  let ports: Ports;
+
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(900_000);
+    ports = await once<Ports, Ports>(
+      'server-ports',
+      async () => {
+        const page = await browser.newPage();
+        const p: Ports = { smp: portServer(), xftp: portServer('xftp'), other: portServer() };
+        await open(page, '/#/servers?filter=none');
+        for (const uri of [`${p.smp.uri}:5223`, `${p.xftp.uri}:443`, `${p.other.uri}:5224`, p.other.uri]) {
+          expect(await add(page, 'server', uri), uri).toBe(ADDED);
+        }
+        await validate('servers');
+        await page.close();
+        return { value: p, save: p };
+      },
+      (saved) => saved,
+    );
+  });
+
+  // US-B5, US-B44, US-B48
+  test('the table writes a server\'s port only when it is not the default, and the check asks at it', async ({ page }) => {
+    const { smp, xftp, other } = ports;
+    for (const written of [smp.host, xftp.host]) {
+      await servers(page, `filter=host:contains:${written}`);
+      await expect(found(page)).toHaveText('1 server');
+      await expect(writtenLink(page, written)).toBeVisible();
+      await expect(await cell(writtenRow(page, written), 'Status')).toHaveText('Online');
+    }
+    // The same host on another port is another server.
+    await servers(page, `filter=host:contains:${other.host}`);
+    await expect(found(page)).toHaveText('2 servers');
+    for (const written of [other.host, `${other.host}:5224`]) {
+      await expect(await cell(writtenRow(page, written), 'Status')).toHaveText('Online');
+    }
+  });
+
+  // US-B6
+  test('Copy address copies the port only when it is not the default', async ({ page, context }) => {
+    await allowClipboard(context);
+    const { smp, xftp, other } = ports;
+    for (const [written, address] of [
+      [smp.host, smp.uri], [xftp.host, xftp.uri], [`${other.host}:5224`, `${other.uri}:5224`],
+    ]) {
+      await servers(page, `filter=host:contains:${written.split(':')[0]}`);
+      await writtenRow(page, written).hover();
+      await writtenRow(page, written).getByRole('button', { name: 'Copy address' }).click();
+      await expect(messages(page)).toHaveText('Address copied');
+      await expect.poll(() => clipboard(page)).toBe(address);
+    }
+  });
+
+  // US-B40, US-B6
+  test('a server\'s page writes its port, and has it in its address, only when it is not the default', async ({ page, context }) => {
+    await allowClipboard(context);
+    const { smp, other } = ports;
+    for (const [written, address] of [[smp.host, smp.uri], [`${other.host}:5224`, `${other.uri}:5224`]]) {
+      await servers(page, `filter=host:contains:${written.split(':')[0]}`);
+      await writtenLink(page, written).click();
+      await expect(page.getByRole('heading', { level: 1, name: written, exact: true })).toBeVisible();
+      await expect(page).toHaveTitle(`${written} · SimpleX Catalog`);
+      expect(await qrText(qr(page))).toBe(address);
+      await page.getByRole('button', { name: 'Copy address' }).click();
+      await expect.poll(() => clipboard(page)).toBe(address);
+    }
+  });
+
+  // US-B46, US-B44
+  test('an address with the default port and one without are the same server', async ({ page }) => {
+    for (const [protocol, port] of [['smp', 5223], ['xftp', 443]] as const) {
+      const identity = fingerprint();
+      for (const [first, second] of [['', `:${port}`], [`:${port}`, '']]) {
+        const host = `same-${token()}.nowhere.test`;
+        await servers(page, `filter=host:contains:${host}`);
+        for (const written of [first, second]) expect(await add(page, 'server', `${protocol}://${identity}@${host}${written}`)).toBe(ADDED);
+        await servers(page, `filter=host:contains:${host}`);
+        await expect(found(page), `${protocol} ${first} then ${second}`).toHaveText('1 server');
+        await expect(writtenLink(page, host)).toBeVisible();
+      }
+    }
+  });
+
+  // US-B45
+  test('the port at the end of an address with several hosts is the port of each', async ({ page }) => {
+    const identity = fingerprint();
+    // Short enough to be written whole.
+    const [first, second] = [`a${token()}.test`, `b${token()}.test`];
+    await servers(page, `filter=identity:contains:${identity}`);
+    expect(await add(page, 'server', `smp://${identity}@${first},${second}:5224`)).toBe(ADDED);
+    await expect(found(page)).toHaveText('2 servers');
+    for (const host of [first, second]) await expect(writtenLink(page, `${host}:5224`)).toBeVisible();
   });
 });
