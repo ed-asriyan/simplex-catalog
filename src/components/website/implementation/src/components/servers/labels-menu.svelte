@@ -1,5 +1,5 @@
 <script lang="ts">
-    // Taking the visitor's labels to a file and back (US-B31…US-B33, US-B60).
+    // Taking the visitor's labels to a file and back (US-F2…US-F5).
     import More from '@lucide/svelte/icons/ellipsis';
     import { toast } from 'svelte-sonner';
     import type { Labels } from '@/ports';

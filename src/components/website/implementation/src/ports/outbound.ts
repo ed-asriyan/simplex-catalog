@@ -86,7 +86,7 @@ export interface Clipboard {
     copy(text: string): Promise<Result<void>>;
 }
 
-/** The files a visitor saves and opens (US-B31, US-B32). */
+/** The files a visitor saves and opens (US-F2, US-F3). */
 export interface Files {
     /** Makes the browser save the contents as a file of that name and type. */
     save(name: string, contents: string, type: string): void;
@@ -101,7 +101,7 @@ export interface WorldMap {
     countries(): Promise<Result<WorldTopology>>;
 }
 
-/** Where the website is served from, and what time it is there: they name the file the labels are saved to (US-B31). */
+/** Where the website is served from, and what time it is there: they name the file the labels are saved to (US-F2). */
 export interface Environment {
     /** The host the website is served from. */
     host: string;

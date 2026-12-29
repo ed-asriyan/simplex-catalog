@@ -8,14 +8,14 @@ const FILE_TYPE = 'application/json';
 const isServerList = (value: unknown): value is string[] =>
     Array.isArray(value) && value.every(uuid => typeof uuid === 'string');
 
-/** What a labels file holds, when it holds labels: an object with one of them at least, its every value a list of servers' ids (US-B32b). */
+/** What a labels file holds, when it holds labels: an object with one of them at least, its every value a list of servers' ids (US-F3b). */
 const asLabels = (value: unknown): Labels | null => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
     return KNOWN.some(label => label in value) && Object.values(value).every(isServerList) ? value as Labels : null;
 };
 
 /**
- * The labels `added` and `ignored` a visitor gives servers (US-B30…US-B33, US-B38). They are kept in memory and
+ * The labels `added` and `ignored` a visitor gives servers (US-B30, US-F2…US-F5, US-B38). They are kept in memory and
  * saved in the browser with every toggle, addition and replacement. The browser keeps them under the key and in
  * the shape earlier visits left them in (`VisitorStorage`), so a returning visitor finds them; what it does not let
  * be read or kept leaves the labels on the page as they are.

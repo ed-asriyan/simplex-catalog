@@ -777,7 +777,7 @@ async function exportLabels(page: Page): Promise<[string, string]> {
 }
 const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import labels' });
 
-// US-B31, US-B32, US-B60
+// US-F2, US-F3, US-F4
 test('labels exported from one browser and imported in another are its labels, once it has confirmed', async ({ page, browser }) => {
   await servers(page, OURS);
   for (const a of [catalog.online, catalog.xftp, catalog.jp]) await label(page, a, 'Mark as added');
@@ -812,7 +812,7 @@ test('labels exported from one browser and imported in another are its labels, o
   await other.close();
 });
 
-// US-B32b
+// US-F3b
 test('a file that is not one of labels is refused, and my labels stay', async ({ page }) => {
   await servers(page, OURS);
   await label(page, catalog.online, 'Mark as added');
@@ -826,7 +826,7 @@ test('a file that is not one of labels is refused, and my labels stay', async ({
   await labelled(page, catalog.online, 'Added');
 });
 
-// US-B33
+// US-F5
 test('Cancel, or Escape, leaves my labels as they were', async ({ page }) => {
   await servers(page, OURS);
   await label(page, catalog.online, 'Mark as added');

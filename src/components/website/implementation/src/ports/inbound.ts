@@ -75,7 +75,7 @@ export interface Adding {
     addRelay(url: string): Promise<Result<void>>;
 }
 
-/** The labels a visitor gives servers (US-B30…US-B33, US-B38). */
+/** The labels a visitor gives servers (US-B30, US-F2…US-F5, US-B38). */
 export interface ServerLabels {
     /** The labels as they are now on the page. */
     current(): Labels;
@@ -86,13 +86,13 @@ export interface ServerLabels {
     /** Sets the `added` label on the server, and saves all the labels in the browser (US-B38). */
     markAdded(serverUuid: string): void;
 
-    /** Makes the browser save the labels as `<host>_labels_<time>.json` (US-B31). */
+    /** Makes the browser save the labels as `<host>_labels_<time>.json` (US-F2). */
     export(): void;
 
-    /** Lets the visitor choose a labels file, and gives what it holds; `null` when none is chosen, an error when it cannot be read (US-B32). */
+    /** Lets the visitor choose a labels file, and gives what it holds; `null` when none is chosen, an error when it cannot be read (US-F3). */
     read(): Promise<Result<Labels | null>>;
 
-    /** Puts these labels in place of the visitor's, and saves them (US-B32). */
+    /** Puts these labels in place of the visitor's, and saves them (US-F3). */
     replace(labels: Labels): void;
 }
 

@@ -8,7 +8,7 @@ This is a living document: it always describes the current intended behaviour, a
 The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it says first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
 
 ## Roles
-- **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (the filters they last used, the columns they hid, light or dark, their labels) stays in that browser.
+- **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (their saved filters, the filters they last used, the columns they hid, light or dark, their labels) stays in that browser, and goes to another one only as a file they export and import (epic F).
 - **Maintainer** — the person who runs the catalog. They approve the bots visitors add, in the catalog's Supabase project, not on the website.
 - **Bot's owner** — whoever runs a bot the catalog lists, and sees what the bot sees in SimpleX. The catalog is one of the bot's contacts while it checks the bot.
 
@@ -23,8 +23,8 @@ How a visitor gets from page to page: the website's root, the header and its men
 
 ### The header and the menu
 - **US-A1.** As a visitor, when I open the website at its root, `/` or `/#/`, I am taken to `/#/servers`.
-- **US-A2.** As a visitor, when I open any page on a computer, its header, which stays in sight as the page scrolls, shows the logo **SimpleX Catalog** and the menu **Servers**, **Bots**, **Relays**, **Groups**, **Channels**, **Themes**, **FAQ**, each with its icon, the item of the page I am on marked; on its right, on a wide computer, the sponsor buttons of US-A13, and on every computer the link **Join the chat** (hover: *Join the group chat @ SimpleX!*) and the icons *View source on GitHub* and *Switch theme*.
-- **US-A3.** As a visitor, when I open any page on a phone, its header, which stays in sight as the page scrolls, shows a button, *Open menu*, the logo **SimpleX Catalog**, and the icons *View source on GitHub* and *Switch theme*.
+- **US-A2.** As a visitor, when I open any page on a computer, its header, which stays in sight as the page scrolls, shows the logo **SimpleX Catalog** and the menu **Servers**, **Bots**, **Relays**, **Groups**, **Channels**, **Themes**, **FAQ**, each with its icon, the item of the page I am on marked; on its right, on a wide computer, the sponsor buttons of US-A13, and on every computer the link **Join the chat** (hover: *Join the group chat @ SimpleX!*) and the icons *Import and export*, *View source on GitHub* and *Switch theme*.
+- **US-A3.** As a visitor, when I open any page on a phone, its header, which stays in sight as the page scrolls, shows a button, *Open menu*, the logo **SimpleX Catalog**, and the icons *Import and export*, *View source on GitHub* and *Switch theme*.
 - **US-A4.** As a visitor, when I tap *Open menu* on a phone, the menu slides in at the side: **Servers**, **Bots**, **Relays**, **Groups**, **Channels**, **Themes**, **FAQ**, each with its icon, then **Join the chat**, then the sponsor buttons of US-A13, and its ✕, *Close menu*.
 - **US-A15.** As a visitor, when I tap the menu's ✕ (*Close menu*) on a phone, or tap beside the menu, it closes.
 - **US-A5.** As a visitor, when I click **Servers** in the menu, I am on `/#/servers` (US-B1), the item marked.
@@ -83,7 +83,7 @@ A server is its type, its identity, its host and its port. The host is a host na
   >
   > 12 online · 3 on Tor · 5 countries
 
-  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57) and the menu *More actions*, which holds **Import labels** and **Export labels** (US-B31); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
+  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
 
   The counts are computed from the servers found online at their latest check:
   - **online** — the total number of servers online at their latest check;
@@ -159,16 +159,6 @@ A server is its type, its identity, its host and its port. The host is a host na
 - **US-B30.** As a visitor, when I click *Mark as added* or *Mark as ignored* among a server's *Labels*, the label is set, its hover *Added* or *Ignored*; when I click it again, it is cleared.
 
   A label that is set always shows; one that is not shows on the row the pointer or the keyboard's focus is on, and always on a touch screen. My labels are saved in my browser, for me only, and are there when I come back.
-- **US-B31.** As a visitor, when I click **Export labels** in *More actions*, my browser saves my labels as `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`.
-- **US-B32.** As a visitor, when I click **Import labels** in *More actions* and choose such a file, a dialog, **Import labels**, asks me, with **Cancel** and **Replace labels**:
-
-  > The current labels in this browser will be replaced by the import:
-  >
-  > Label "added": 3 servers
-  > Label "ignored": 1 server
-- **US-B32b.** As a visitor, when I choose a file that is not one of labels, or has neither "added" nor "ignored" in it, I am told "The file is not a labels file", and my labels stay as they were.
-- **US-B60.** As a visitor, when I click **Replace labels** in that dialog, my labels are those of the file, in the table and saved in my browser, and I am told "Labels replaced".
-- **US-B33.** As a visitor, when I click **Cancel** in that dialog, or press Escape, my labels stay as they were.
 
 ### Bulk mode
 - **US-B34.** As a visitor, when I tick a server's check box, **Bulk mode (1)** and **Deselect** are above the table.
@@ -481,7 +471,7 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 What has no value in a field, the uptime of a server with no check in the last 90 days, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
 
 ### Adding conditions
-- **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or** and **Clear all** at the end of the last.
+- **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or**, **Clear all** and **Save filter** (US-E12) at the end of the last; and, when I have saved a filter of this list, **Saved filters** (US-E14).
 
   A condition with more than two values names the first and counts the rest: `Location is not any of 🧅 Tor +2`.
 - **US-E2.** As a visitor, when I click **Add filter**, **And** or **Or**, a list of the fields opens, in groups, *About*, *Mine*, *Availability* and *Dates*, with a search, *Filter by…*, ready to type in.
@@ -499,3 +489,53 @@ What has no value in a field, the uptime of a server with no check in the last 9
   What I left is remembered: when I open the list again, there is still no condition.
 - **US-E10.** As a visitor, when the conditions of the servers' or the relays' list find nothing, I read `0 servers` and "No servers match these filters", with **Clear all filters**.
 - **US-E11.** As a visitor, when I click **Clear all filters**, there is no condition, and the list shows everything.
+
+### Saved filters
+- **US-E12.** As a visitor, when I click **Save filter** beside the conditions of a list, a dialog opens, **Save filter**, with a field, **Name**, **Cancel**, and **Save filter**, disabled while the name is empty.
+- **US-E13.** As a visitor, when I type `Reliable in Germany` there and click **Save filter**, the dialog closes, I am told "Filter saved", and **Saved filters** of this list holds it.
+
+  A saved filter is a name and the conditions of the list, in their groups; not the sort, the page or the bots' search. Each list has its own, saved in my browser, for me only, and there when I come back. A name is kept without the spaces around it.
+- **US-E13b.** As a visitor, when I save a filter under a name that another saved filter of the list has, in any case, I am told "A filter with this name already exists" under the field, the dialog stays open, and nothing is saved.
+- **US-E14.** As a visitor, when I click **Saved filters** on a list, it opens the names of the filters I saved of that list, `A` to `Z`, each with a menu, *Actions for Reliable in Germany*, which holds **Rename**, **Replace with current filters** and **Delete**.
+- **US-E15.** As a visitor, when I click `Reliable in Germany` in **Saved filters**, its conditions are the list's, in place of those it had.
+
+  They apply as conditions I add do: from the first page, into the page's address, and remembered.
+- **US-E16.** As a visitor, when I click **Rename** of a saved filter, a dialog opens, **Rename filter**, with **Name** holding its name, **Cancel**, and **Rename**, disabled while the name is empty.
+- **US-E17.** As a visitor, when I type `Germany` there and click **Rename**, the dialog closes, I am told "Filter renamed", and the filter is listed under that name.
+- **US-E17b.** As a visitor, when I rename a filter to the name another saved filter of the list has, in any case, I am told "A filter with this name already exists" under the field, and the dialog stays open.
+- **US-E18.** As a visitor, when I click **Replace with current filters** of a saved filter, a dialog, **Replace filter**, asks me, with **Cancel** and **Replace filter**:
+
+  > The conditions saved as "Reliable in Germany" will be replaced by those of the list.
+
+  **Replace with current filters** is disabled while the list has no condition.
+- **US-E19.** As a visitor, when I click **Replace filter** in that dialog, the saved filter has the list's conditions, and I am told "Filter replaced".
+- **US-E20.** As a visitor, when I click **Delete** of a saved filter, a dialog, **Delete filter**, asks me, with **Cancel** and **Delete filter**:
+
+  > "Reliable in Germany" will be deleted.
+- **US-E21.** As a visitor, when I click **Delete filter** in that dialog, the filter is no longer saved, and I am told "Filter deleted"; the list's conditions stay, and with no saved filter left there is no **Saved filters**.
+- **US-E22.** As a visitor, when I click **Cancel** in a dialog of a saved filter, or press Escape, it closes, and my saved filters stay as they were.
+
+## F. Moving to another device
+How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters and the filters they last used of each list, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
+
+### Export
+- **US-F1.** As a visitor, when I click *Import and export* in the header of any page, it opens **Export** and **Import**.
+- **US-F2.** As a visitor, when I click **Export** there, my browser saves everything it keeps for me as `simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json`.
+
+### Import
+- **US-F3.** As a visitor, when I click **Import** there and choose such a file, a dialog, **Import**, asks me, with **Cancel** and **Replace**:
+
+  > Everything saved in this browser will be replaced by the file's:
+  >
+  > Saved filters: 3
+  > Label "added": 3 servers
+  > Label "ignored": 1 server
+- **US-F3b.** As a visitor, when I choose a file that is not an export of the catalog, I am told "The file is not an export of SimpleX Catalog", and what my browser keeps stays as it was.
+- **US-F3c.** As a visitor, when I choose a file of labels alone, `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`, the dialog asks me to replace my labels only:
+
+  > The labels in this browser will be replaced by the file's:
+  >
+  > Label "added": 3 servers
+  > Label "ignored": 1 server
+- **US-F4.** As a visitor, when I click **Replace** in that dialog, what the file holds is what my browser keeps, the page I am on shows it, and I am told "Imported".
+- **US-F5.** As a visitor, when I click **Cancel** in that dialog, or press Escape, what my browser keeps stays as it was.

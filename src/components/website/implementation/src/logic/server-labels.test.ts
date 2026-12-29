@@ -118,7 +118,7 @@ describe('the added label', () => {
 });
 
 describe('export', () => {
-    // US-B31
+    // US-F2
     it('makes the browser save the labels as <host>_labels_<time>.json', () => {
         labels.toggle('a', 'added');
         labels.export();
@@ -127,7 +127,7 @@ describe('export', () => {
         expect(files.saved[0].type).toBe('application/json');
     });
 
-    // US-B31
+    // US-F2
     it('saves the labels as a file that holds them, and imports back as they were', async () => {
         labels.toggle('a', 'added');
         labels.toggle('b', 'ignored');
@@ -138,7 +138,7 @@ describe('export', () => {
         expect(unwrap(await labels.read())).toEqual({ added: ['a'], ignored: ['b'] });
     });
 
-    // US-B31
+    // US-F2
     it('names the file by the time of the export', () => {
         let now = new Date('2026-11-25T10:00:00.000Z');
         const clock = new ServerLabels(storage, files, { host: 'h.example', now: () => now });
@@ -151,7 +151,7 @@ describe('export', () => {
         ]);
     });
 
-    // US-B31
+    // US-F2
     it('exports the label marked as added too, though it is not saved', () => {
         labels.markAdded('a');
         labels.export();
@@ -160,7 +160,7 @@ describe('export', () => {
 });
 
 describe('import', () => {
-    // US-B32
+    // US-F3
     it('gives the labels of the file the visitor chooses, changing none yet', async () => {
         labels.toggle('x', 'added');
         files.chosen = ok(JSON.stringify({ added: ['a', 'b', 'c'], ignored: ['d'] }));
@@ -169,26 +169,26 @@ describe('import', () => {
         expect(labels.current().added).toEqual(['x']);
     });
 
-    // US-B32
+    // US-F3
     it('gives null when the visitor chooses no file', async () => {
         files.chosen = ok(null);
         expect(unwrap(await labels.read())).toBeNull();
     });
 
-    // US-B32
+    // US-F3
     it('gives an error when the file cannot be read', async () => {
         files.chosen = err('Error reading file');
         expect(await labels.read()).toEqual({ ok: false, error: 'Error reading file' });
     });
 
-    // US-B32
+    // US-F3
     it('gives an error, and does not throw, for a file that is not JSON', async () => {
         files.chosen = ok('this is not json');
         const result = await labels.read();
         expect(result.ok).toBe(false);
     });
 
-    // US-B32b
+    // US-F3b
     it('says so of a file that is not one of labels, or has neither label, and changes none', async () => {
         labels.toggle('x', 'added');
         for (const contents of ['not JSON', '{}', '[]', '"added"', '{"other": ["a"]}']) {
@@ -198,7 +198,7 @@ describe('import', () => {
         expect(labels.current().added).toEqual(['x']);
     });
 
-    // US-B32
+    // US-F3
     it('gives an error for a file whose labels are not lists of servers', async () => {
         for (const contents of ['null', '[]', '"added"', '{"added": "a"}', '{"added": [1, 2]}']) {
             files.chosen = ok(contents);
@@ -206,7 +206,7 @@ describe('import', () => {
         }
     });
 
-    // US-B60
+    // US-F4
     it('puts the labels of the file in place of the visitor\'s, and saves them', () => {
         labels.toggle('x', 'added');
         labels.toggle('y', 'ignored');
@@ -215,13 +215,13 @@ describe('import', () => {
         expect(storage.labels).toEqual({ added: ['a', 'b'], ignored: [] });
     });
 
-    // US-B32
+    // US-F3
     it('has both labels after a file that holds one', () => {
         labels.replace({ added: ['a'] });
         expect(labels.current()).toEqual({ added: ['a'], ignored: [] });
     });
 
-    // US-B33
+    // US-F5
     it('leaves the labels as they were when the visitor cancels, which is not to replace', async () => {
         labels.toggle('x', 'added');
         files.chosen = ok(JSON.stringify({ added: ['a'], ignored: [] }));
@@ -230,7 +230,7 @@ describe('import', () => {
         expect(storage.labels).toEqual({ added: ['x'], ignored: [] });
     });
 
-    // US-B32
+    // US-F3
     it('still replaces the labels on the page, and does not throw, when the browser does not keep them', () => {
         storage.saveFailure = 'quota';
         expect(() => labels.replace({ added: ['a'], ignored: [] })).not.toThrow();
