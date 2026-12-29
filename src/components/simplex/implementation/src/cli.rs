@@ -213,6 +213,7 @@ impl Inbound for SimplexCli {
         match plan {
             Ok(plan) => Some(BotAddress {
                 profile: profile_of(&plan.connection_plan),
+                welcome_message: None,
                 link: plan.conn_link.conn_full_link.clone(),
             }),
             Err(e) => {
