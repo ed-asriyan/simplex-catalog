@@ -72,7 +72,7 @@ How a visitor gets from page to page: the website's root, the header and its men
 ## B. Servers
 The SMP and XFTP servers the catalog lists: their list and how to narrow, sort and label it, acting on several at once, a server's own page, adding a server, and what the catalog's checks find.
 
-A server's default port is 5223 for SMP and 443 for XFTP. A host with its server's default port is the same as that host with no port: the catalog lists one server for both, and its host, its address, the QR code of it and its info page are without the port. Any other port is part of the host: `smp.example.com:5224` is shown so, and is another server than `smp.example.com`.
+A server is its type, its identity, its host and its port. The host is a host name or an IP address, without the port. The port, when an address gives none, is the default of the server's type, 5223 for SMP and 443 for XFTP: a SMP server's address with `:5223` and the same address without a port are one server. The website writes the port, after the host, only when it is not the default: `smp.example.com:5224`, but `smp.example.com`.
 
 ### The page
 - **US-B1.** As a visitor, when I open `/#/servers`, I read:
@@ -211,15 +211,14 @@ A server's default port is 5223 for SMP and 443 for XFTP. A host with its server
 
   - **Scheme:** `smp` for a SMP server, `xftp` for a XFTP server, in lower case.
   - **Username:** the server certificate's fingerprint, 32 bytes in base64url, which is the server's identity, and, optionally, after a `:`, the server's password, printable ASCII without whitespace, `@`, `:` or `/`.
-  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host, and optionally, after a `:`, a port, digits only, at most 65535; the server's default port is taken as no port.
+  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host, and each with a port of its own.
+  - **Port:** optional, after the host and a `:`, digits only, at most 65535; without it, the default port.
   - **Forbidden hosts:** `localhost`, and the loopback, private and link-local addresses: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`. None of the hosts may be one (US-B47).
   - **Path, query and fragment:** none.
 
   For example `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, or `xftp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com:443`.
 - **US-B45.** As a visitor, when I add an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity.
-- **US-B46.** As a visitor, when I add an address the catalog has already, with its server's default port written or left out, I am told the same, and nothing changes.
-
-  With `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` in the catalog, so does `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com:5223`.
+- **US-B46.** As a visitor, when I add an address the catalog has already, I am told the same, and nothing changes.
 - **US-B47.** As a visitor, when I add an address that is not a SMP or XFTP server's address, I am told why, under the field, and nothing is added; the dialog stays open, with what I entered:
   - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
   - on a forbidden host, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@localhost` or `…@192.168.0.5`, or naming one among its hosts, `…@smp.example.com,10.0.0.1`: "Hostname is not allowed".
