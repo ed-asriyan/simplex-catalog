@@ -25,6 +25,7 @@ export const server = (uuid: string, over: Partial<Server> = {}): Server => ({
     uuid,
     protocol: 'smp',
     host: `${uuid}.example.com`,
+    port: null,
     identity: `identity-${uuid}`,
     status: true,
     country: 'DE',

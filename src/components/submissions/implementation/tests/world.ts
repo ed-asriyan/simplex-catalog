@@ -9,7 +9,7 @@ import type { Outbound } from '../../ports/ports.ts';
 export class FakeDatabase implements Outbound {
   identities = new Map<string, string>();
   hosts = new Map<string, string>();
-  servers: { protocol: Protocol; host: string; identity: string }[] = [];
+  servers: { protocol: Protocol; host: string; identity: string; port: number | null }[] = [];
   failOn: 'identity' | 'host' | 'server' | null = null;
   addresses: string[] = [];
   urls: string[] = [];
@@ -31,12 +31,14 @@ export class FakeDatabase implements Outbound {
     if (this.failOn === 'host') return Promise.resolve({ ok: false, error: 'host store down' });
     return Promise.resolve({ ok: true, value: this.id(this.hosts, host) });
   }
-  server(protocol: Protocol, hostId: string, identityId: string): Promise<Result<void>> {
+  server(protocol: Protocol, hostId: string, identityId: string, port: number | null): Promise<Result<void>> {
     if (this.failOn === 'server') return Promise.resolve({ ok: false, error: 'server store down' });
     const host = this.keyOf(this.hosts, hostId);
     const identity = this.keyOf(this.identities, identityId);
-    if (!this.servers.some((s) => s.protocol === protocol && s.host === host && s.identity === identity)) {
-      this.servers.push({ protocol, host, identity });
+    const same = (s: FakeDatabase['servers'][number]) =>
+      s.protocol === protocol && s.host === host && s.identity === identity && s.port === port;
+    if (!this.servers.some(same)) {
+      this.servers.push({ protocol, host, identity, port });
     }
     return Promise.resolve({ ok: true, value: undefined });
   }

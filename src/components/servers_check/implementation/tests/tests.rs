@@ -18,8 +18,7 @@ struct Written {
 
 #[derive(Default)]
 struct State {
-    /// (is XFTP, id, identity, host)
-    servers: Vec<(bool, String, String, String)>,
+    servers: Vec<Server>,
     unreadable: bool,
     rejects_writes: bool,
     pages_asked: Vec<Page>,
@@ -34,6 +33,7 @@ struct State {
     /// The info pages that answer.
     pages: HashSet<String>,
     countries_asked: Vec<String>,
+    info_pages_asked: Vec<String>,
 }
 
 /// The outside of the check: the database, the SimpleX network, the GeoIP database and the web.
@@ -56,7 +56,9 @@ impl Outbound for World {
     }
 
     async fn available(&self, url: &str) -> bool {
-        self.0.borrow().pages.contains(url)
+        let mut state = self.0.borrow_mut();
+        state.info_pages_asked.push(url.to_string());
+        state.pages.contains(url)
     }
 
     async fn read_servers(&self, page: Page) -> Option<PageOf<Server>> {
@@ -71,12 +73,7 @@ impl Outbound for World {
             .iter()
             .skip(from)
             .take(page.size as usize)
-            .map(|(xftp, id, identity, host)| Server {
-                id: id.clone(),
-                protocol: if *xftp { Protocol::Xftp } else { Protocol::Smp },
-                identity: identity.clone(),
-                host: host.clone(),
-            })
+            .cloned()
             .collect();
         Some(PageOf {
             items,
@@ -115,7 +112,37 @@ impl World {
         self.0.borrow().asked.iter().filter(|u| *u == url).count()
     }
 
-    /// A server of the catalog, with what each of its checks answers; its info page is
+    /// The urls tested, in alphabetical order.
+    fn urls_tested(&self) -> Vec<String> {
+        let mut urls = self.0.borrow().asked.clone();
+        urls.sort();
+        urls
+    }
+
+    /// The urls asked for an info page, in alphabetical order.
+    fn info_pages_asked(&self) -> Vec<String> {
+        let mut urls = self.0.borrow().info_pages_asked.clone();
+        urls.sort();
+        urls
+    }
+
+    /// The hosts asked for their country, in alphabetical order.
+    fn countries_asked(&self) -> Vec<String> {
+        let mut hosts = self.0.borrow().countries_asked.clone();
+        hosts.sort();
+        hosts
+    }
+
+    fn locate(&self, host: &str, country: &str) {
+        self.0.borrow_mut().countries.insert(host.to_string(), country.to_string());
+    }
+
+    /// A page that answers and mentions SimpleX.
+    fn page(&self, url: &str) {
+        self.0.borrow_mut().pages.insert(url.to_string());
+    }
+
+    /// A server of the catalog on the default port, with what each of its checks answers; its info page is
     /// `https://<host>`, as for a host on the clearnet.
     fn server(
         &self,
@@ -126,33 +153,32 @@ impl World {
         country: Option<&str>,
         info_page: bool,
     ) {
-        self.server_with_page(xftp, id, host, tests, country, info_page.then(|| format!("https://{host}")));
+        self.server_on_port(xftp, id, host, None, tests);
+        if let Some(country) = country {
+            self.locate(host, country);
+        }
+        if info_page {
+            self.page(&format!("https://{host}"));
+        }
     }
 
-    fn server_with_page(
-        &self,
-        xftp: bool,
-        id: &str,
-        host: &str,
-        tests: &[Option<ServerTest>],
-        country: Option<&str>,
-        info_page: Option<String>,
-    ) {
+    /// A server of the catalog on `port`, `None` for the default of its protocol; its tests answer at the url
+    /// that names that port.
+    fn server_on_port(&self, xftp: bool, id: &str, host: &str, port: Option<u16>, tests: &[Option<ServerTest>]) {
         let identity = format!("identity-{id}");
         let scheme = if xftp { "xftp" } else { "smp" };
+        let suffix = port.map(|port| format!(":{port}")).unwrap_or_default();
         let mut state = self.0.borrow_mut();
         state
-            .servers
-            .push((xftp, id.to_string(), identity.clone(), host.to_string()));
-        state
             .script
-            .insert(format!("{scheme}://{identity}@{host}"), tests.to_vec());
-        if let Some(country) = country {
-            state.countries.insert(host.to_string(), country.to_string());
-        }
-        if let Some(page) = info_page {
-            state.pages.insert(page);
-        }
+            .insert(format!("{scheme}://{identity}@{host}{suffix}"), tests.to_vec());
+        state.servers.push(Server {
+            id: id.to_string(),
+            protocol: if xftp { Protocol::Xftp } else { Protocol::Smp },
+            identity,
+            host: host.to_string(),
+            port,
+        });
     }
 
     async fn run_result(&self, retry_count: u32) -> Result<(), RunError> {
@@ -316,6 +342,78 @@ async fn servers_are_tested_by_their_protocol_identity_and_host() {
     );
 }
 
+// US-B48: a server on a port that is not the default of its protocol is tested at that port, written after its
+// host, whatever the host is; 443 is the default of XFTP only and 5223 of SMP only.
+#[tokio::test]
+async fn a_server_on_another_port_is_tested_at_that_port() {
+    let world = World::new();
+    world.server_on_port(false, "a", "a.example", Some(5224), &[ONLINE]);
+    world.server_on_port(false, "b", "192.0.2.1", Some(443), &[ONLINE]);
+    world.server_on_port(true, "c", "[2001:db8::1]", Some(5223), &[ONLINE]);
+    world.server_on_port(false, "d", "d.onion", Some(5224), &[ONLINE]);
+    world.server_on_port(true, "e", "e.b32.i2p", Some(8443), &[ONLINE]);
+    world.server_on_port(false, "f", "[200:abcd::1]", Some(5224), &[ONLINE]);
+
+    world.run(0).await;
+
+    assert_eq!(
+        world.urls_tested(),
+        vec![
+            "smp://identity-a@a.example:5224",
+            "smp://identity-b@192.0.2.1:443",
+            "smp://identity-d@d.onion:5224",
+            "smp://identity-f@[200:abcd::1]:5224",
+            "xftp://identity-c@[2001:db8::1]:5223",
+            "xftp://identity-e@e.b32.i2p:8443",
+        ]
+    );
+}
+
+// US-B48: a server on the default port of its protocol is tested with no port in its address.
+#[tokio::test]
+async fn a_server_on_the_default_port_is_tested_without_a_port() {
+    let world = World::new();
+    world.server_on_port(false, "a", "192.0.2.1", None, &[ONLINE]);
+    world.server_on_port(true, "b", "[2001:db8::1]", None, &[ONLINE]);
+    world.server_on_port(false, "c", "c.onion", None, &[ONLINE]);
+
+    world.run(0).await;
+
+    assert_eq!(
+        world.urls_tested(),
+        vec![
+            "smp://identity-a@192.0.2.1",
+            "smp://identity-c@c.onion",
+            "xftp://identity-b@[2001:db8::1]",
+        ]
+    );
+}
+
+// US-B48: servers of one host on two ports are two servers, each written as it answered at its own port.
+#[tokio::test]
+async fn servers_of_one_host_on_two_ports_are_checked_each_at_its_own() {
+    let world = World::new();
+    world.server_on_port(false, "a", "a.example", None, &[ONLINE]);
+    world.server_on_port(false, "b", "a.example", Some(5224), &[OFFLINE]);
+    world.locate("a.example", "DE");
+
+    world.run(0).await;
+
+    assert_eq!(
+        world.writes(),
+        vec![
+            Written {
+                server_id: "a".into(),
+                availability: Availability::Online,
+            },
+            Written {
+                server_id: "b".into(),
+                availability: Availability::Offline,
+            },
+        ]
+    );
+}
+
 // US-B48: a server that did not answer, even after the tries, is written Offline.
 #[tokio::test]
 async fn offline_server_is_written_offline_after_every_try() {
@@ -412,48 +510,131 @@ async fn server_with_no_country_has_nothing_written() {
     assert_eq!(world.countries(), vec!["JP"]);
 }
 
-// US-B49: a host on Tor, I2P or Yggdrasil has that network as its location, and no country is looked up.
+// US-B49: a host on Tor, I2P or Yggdrasil has that network as its location, whatever the server's port, and no
+// country is looked up.
 #[tokio::test]
 async fn hidden_network_location_is_written_as_given() {
     let world = World::new();
     world.server(false, "a", "a.onion", &[ONLINE], None, false);
-    world.server(true, "b", "b.b32.i2p:443", &[ONLINE], None, false);
+    world.server_on_port(true, "b", "b.b32.i2p", Some(8443), &[ONLINE]);
     world.server(false, "c", "c.ygg", &[ONLINE], None, false);
-    world.server(false, "d", "[200:abcd::1]:5223", &[ONLINE], None, false);
+    world.server_on_port(false, "d", "[200:abcd::1]", Some(5224), &[ONLINE]);
 
     world.run(1).await;
 
     assert_eq!(world.countries(), vec!["TOR", "I2P", "YGGDRASIL", "YGGDRASIL"]);
-    assert!(world.0.borrow().countries_asked.is_empty());
+    assert!(world.countries_asked().is_empty());
 }
 
-// US-B49: a host on the clearnet is looked up by its name or address, without its port.
+// US-B49: a host on the clearnet is looked up by its name or address alone, an IPv6 address without its
+// brackets.
+#[tokio::test]
+async fn clearnet_country_is_looked_up_by_the_host() {
+    let world = World::new();
+    world.server(false, "a", "a.example", &[ONLINE], None, false);
+    world.server(false, "b", "192.0.2.1", &[ONLINE], None, false);
+    world.server(false, "c", "[2001:db8::1]", &[ONLINE], None, false);
+    world.locate("a.example", "JP");
+    world.locate("192.0.2.1", "DE");
+    world.locate("2001:db8::1", "BR");
+
+    world.run(1).await;
+
+    assert_eq!(world.countries_asked(), vec!["192.0.2.1", "2001:db8::1", "a.example"]);
+    assert_eq!(world.countries(), vec!["JP", "DE", "BR"]);
+}
+
+// US-B49: the port of a server is no part of the host that is looked up.
 #[tokio::test]
 async fn clearnet_country_is_looked_up_without_the_port() {
     let world = World::new();
-    world.server(false, "a", "a.example:5223", &[ONLINE], None, false);
-    world.0.borrow_mut().countries.insert("a.example".into(), "JP".into());
-    world.server(false, "b", "[2001:db8::1]:443", &[ONLINE], None, false);
-    world.0.borrow_mut().countries.insert("2001:db8::1".into(), "BR".into());
+    world.server_on_port(false, "a", "a.example", Some(5224), &[ONLINE]);
+    world.server_on_port(true, "b", "[2001:db8::1]", Some(8443), &[ONLINE]);
+    world.locate("a.example", "JP");
+    world.locate("2001:db8::1", "BR");
 
     world.run(1).await;
 
+    assert_eq!(world.countries_asked(), vec!["2001:db8::1", "a.example"]);
     assert_eq!(world.countries(), vec!["JP", "BR"]);
 }
 
-// US-B50: the info page is asked by `https` on the clearnet and by `http` on an overlay network, with the
-// host's port, an IPv6 address in brackets.
+// US-B50: the info page is asked by `https` on the clearnet and by `http` on an overlay network, with no port
+// for a server on its default port, an IPv6 address in brackets.
 #[tokio::test]
 async fn info_page_is_asked_by_the_scheme_of_the_hosts_network() {
     let world = World::new();
-    world.server_with_page(false, "a", "a.example:8443", &[ONLINE], None, Some("https://a.example:8443".into()));
-    world.0.borrow_mut().countries.insert("a.example".into(), "DE".into());
-    world.server_with_page(false, "b", "b.onion", &[ONLINE], None, Some("http://b.onion".into()));
-    world.server_with_page(false, "c", "[200:abcd::1]:5223", &[ONLINE], None, Some("http://[200:abcd::1]:5223".into()));
+    let hosts = [
+        "a.example",
+        "192.0.2.1",
+        "[2001:db8::1]",
+        "d.onion",
+        "e.b32.i2p",
+        "f.ygg",
+        "[200:abcd::1]",
+    ];
+    for (i, host) in hosts.iter().enumerate() {
+        world.server(false, &format!("s{i}"), host, &[ONLINE], Some("DE"), false);
+    }
+    world.locate("2001:db8::1", "DE");
 
     world.run(1).await;
 
-    assert_eq!(world.info_pages(), vec![true, true, true]);
+    assert_eq!(
+        world.info_pages_asked(),
+        vec![
+            "http://[200:abcd::1]",
+            "http://d.onion",
+            "http://e.b32.i2p",
+            "http://f.ygg",
+            "https://192.0.2.1",
+            "https://[2001:db8::1]",
+            "https://a.example",
+        ]
+    );
+}
+
+// US-B50: the info page of a server on another port is asked at that port.
+#[tokio::test]
+async fn info_page_is_asked_at_the_servers_port() {
+    let world = World::new();
+    world.server_on_port(false, "a", "a.example", Some(5224), &[ONLINE]);
+    world.server_on_port(true, "b", "192.0.2.1", Some(8443), &[ONLINE]);
+    world.server_on_port(false, "c", "[2001:db8::1]", Some(443), &[ONLINE]);
+    world.server_on_port(false, "d", "d.onion", Some(5224), &[ONLINE]);
+    world.server_on_port(true, "e", "e.b32.i2p", Some(8443), &[ONLINE]);
+    world.server_on_port(false, "f", "[200:abcd::1]", Some(5224), &[ONLINE]);
+    for host in ["a.example", "192.0.2.1", "2001:db8::1"] {
+        world.locate(host, "DE");
+    }
+
+    world.run(1).await;
+
+    assert_eq!(
+        world.info_pages_asked(),
+        vec![
+            "http://[200:abcd::1]:5224",
+            "http://d.onion:5224",
+            "http://e.b32.i2p:8443",
+            "https://192.0.2.1:8443",
+            "https://[2001:db8::1]:443",
+            "https://a.example:5224",
+        ]
+    );
+}
+
+// US-B50: servers of one host on two ports each have the info page found at their own port.
+#[tokio::test]
+async fn servers_of_one_host_on_two_ports_each_have_their_own_info_page() {
+    let world = World::new();
+    world.server_on_port(false, "a", "a.example", None, &[ONLINE]);
+    world.server_on_port(false, "b", "a.example", Some(5224), &[ONLINE]);
+    world.locate("a.example", "DE");
+    world.page("https://a.example:5224");
+
+    world.run(1).await;
+
+    assert_eq!(world.info_pages(), vec![false, true]);
 }
 
 // US-B50: the info page is written as available or not, per host, and does not keep the check from being written.

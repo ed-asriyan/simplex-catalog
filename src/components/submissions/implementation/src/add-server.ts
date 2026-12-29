@@ -53,7 +53,7 @@ export class AddServerLogic {
     for (const host of hosts) {
       const hostId = await this.database.host(host);
       if (!hostId.ok) return failed(4, hostId.error);
-      const server = await this.database.server(protocol, hostId.value, identityId.value);
+      const server = await this.database.server(protocol, hostId.value, identityId.value, null);
       if (!server.ok) return failed(5, server.error);
     }
     return { http: 204 };

@@ -3,7 +3,7 @@
 -- was online, what a check found holding from its hour until the next check's, the latest's until
 -- now; null (shown N/A) while it has no check in the last 90 days.
 begin;
-select plan(32);
+select plan(36);
 
 -- the hour the view counts from, and the nth server of this test
 create function public.h() returns timestamp language sql as $$ select date_trunc('hour', now()::timestamp) $$;
@@ -49,7 +49,7 @@ insert into server_statuses (uuid, server_uuid, status, created_at) values
 -- 13 is an XFTP server on the host of 2, which has a location and an info page; no check has reached 13
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0001-000000000013', 'views-identity-13');
 insert into servers (uuid, protocol, host_uuid, identity_uuid) values (public.sid(13), 2, 'a1000000-0000-0000-0001-000000000002', 'a2000000-0000-0000-0001-000000000013');
-update server_hosts set country = 'DE', info_page_available = true where host = 'views-2.test';
+update server_hosts set country = 'DE' where host = 'views-2.test';
 update servers set created_at = public.h() - interval '40 days', complaints_address = 'https://smp.example.com/a#views' where uuid = public.sid(2);
 
 set local role anon;
@@ -102,20 +102,47 @@ select results_eq(
   $$ select protocol, host, identity, status, last_check, created_at, complaints_address from v_server_summaries where server_uuid = public.sid(2) $$,
   $$ values ('smp', 'views-2.test', 'views-identity-2', true, public.h() - interval '2 hours', public.h() - interval '40 days', 'https://smp.example.com/a#views') $$,
   'a server is given with its host, its identity and its latest check');
--- US-B49, US-B50: the location and the info page are the host's, so every server on it has them
-select results_eq(
-  $$ select protocol, country, info_page_available from v_server_summaries where host = 'views-2.test' order by protocol $$,
-  $$ values ('smp', 'DE', true), ('xftp', 'DE', true) $$,
-  'the servers of a host have its location and its info page');
-select results_eq(
-  $$ select status, last_check, country, info_page_available from v_server_summaries where server_uuid = public.sid(1) $$,
-  $$ values (null::boolean, null::timestamp, null::text, false) $$,
-  'a server on a host no check has reached has no status, no last check, no location and no info page');
 select is((select status from v_server_summaries where server_uuid = public.sid(10)), true, 'the status is the one of the latest check, not of the last inserted');
 
 -- one row per server
 select is((select count(*)::int from v_server_summaries where server_uuid = public.sid(9)), 1, 'a server has one row, however many checks');
 select is((select count(*)::int from v_server_summaries where server_uuid in (select public.sid(n) from generate_series(1, 12) n)), 12, 'every server has a row');
+
+
+-- 14 is a SMP server with the host and the identity of 2, on port 5224; 2 has an info page, 13 and 14 have none
+reset role;
+insert into servers (uuid, protocol, host_uuid, identity_uuid, port)
+  values (public.sid(14), 1, 'a1000000-0000-0000-0001-000000000002', 'a2000000-0000-0000-0001-000000000002', 5224);
+update servers set info_page_available = true where uuid = public.sid(2);
+set local role anon;
+
+-- US-B44: the port is the server's, null for the protocol's default
+select results_eq(
+  $$ select host, port from v_server_summaries where server_uuid = public.sid(2) $$,
+  $$ values ('views-2.test', null::int) $$,
+  'a server on its protocol''s default port has no port');
+-- US-B7, US-B44: two ports of a host are two servers, each listed with its own
+select results_eq(
+  $$ select host, port from v_server_summaries where server_uuid = public.sid(14) $$,
+  $$ values ('views-2.test', 5224) $$,
+  'a server on another port is given with its host, without the port, and its port');
+-- US-B49: the location is the host's, so every server on it has it
+select results_eq(
+  $$ select protocol, port, country from v_server_summaries where host = 'views-2.test' order by protocol, port nulls first $$,
+  $$ values ('smp', null::int, 'DE'), ('smp', 5224, 'DE'), ('xftp', null::int, 'DE') $$,
+  'the servers of a host have its location');
+-- US-B50: the info page is asked at the server's port, so it is the server's, not the host's
+select results_eq(
+  $$ select protocol, port, info_page_available from v_server_summaries where host = 'views-2.test' order by protocol, port nulls first $$,
+  $$ values ('smp', null::int, true), ('smp', 5224, false), ('xftp', null::int, false) $$,
+  'an info page found for a server is not one of the other servers on its host');
+-- US-B48, US-B49, US-B50: what no check has reached
+select results_eq(
+  $$ select status, last_check, country, info_page_available from v_server_summaries where server_uuid = public.sid(1) $$,
+  $$ values (null::boolean, null::timestamp, null::text, false) $$,
+  'a server no check has reached has no status, no last check, no location and no info page');
+-- US-B44: a server of its own uptime, whatever the other ports of its host were found
+select is((select uptime7 from v_server_summaries where server_uuid = public.sid(14)), null, 'the checks of a server are not those of the same host on another port');
 
 select * from finish();
 rollback;
