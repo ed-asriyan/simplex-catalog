@@ -1,12 +1,16 @@
 /**
- * A message's formatting as SimpleX writes it, which is not CommonMark's: `*text*` is bold (US-C12).
- * The result is data for the page to draw, so nothing a bot wrote is ever read as HTML, and the only
- * addresses that become links are `http`, `https` and `simplex:` ones (US-C34). Formats do not nest,
- * as in SimpleX.
+ * A message's formatting as SimpleX writes it, read by `marked` and bent to SimpleX where CommonMark
+ * differs: `*text*` is bold (US-C12). The result is data for the page to draw, so nothing a bot wrote is
+ * ever read as HTML, and what the page has no drawing for is kept as written. The only addresses that become
+ * links are `http`, `https` and `simplex:` ones a browser can open, with no user name before the host, which
+ * would read as the host (US-C34). The characters that reorder text are dropped, so an address reads as it is.
  */
+import { Marked, type Token, type Tokens } from 'marked';
+
+type Format = 'text' | 'bold' | 'italic' | 'strike' | 'code';
 
 export type Span =
-    | { kind: 'text' | 'bold' | 'italic' | 'strike' | 'code'; text: string }
+    | { kind: Format; text: string }
     | { kind: 'link'; text: string; url: string };
 
 export type Block =
@@ -14,105 +18,141 @@ export type Block =
     | { kind: 'list'; ordered: boolean; start: number; items: Span[][] }
     | { kind: 'code'; text: string };
 
-const SCHEME = String.raw`(?:https?:\/\/|simplex:\/)`;
-/** Text between two marks: on one line, with no space just inside them. */
-const inside = (mark: string) => String.raw`(?!\s)[^${mark}\n]+(?<!\s)`;
-
-const INLINE = new RegExp([
-    String.raw`\\(?<escaped>[!-\/:-@\[-\x60{-~])`,
-    '`(?<code>[^`\\n]+)`',
-    String.raw`\[(?<label>[^\[\]\n]+)\]\((?<target>${SCHEME}(?:[^\s()]|\([^\s()]*\))+)\)`,
-    String.raw`(?<bare>${SCHEME}[^\s<>]+)`,
-    String.raw`\*\*(?<bold2>${inside('*')})\*\*`,
-    String.raw`(?<![\p{L}\p{N}_])__(?<bold3>${inside('_')})__(?![\p{L}\p{N}_])`,
-    String.raw`~~(?<strike2>${inside('~')})~~`,
-    String.raw`(?<!\*)\*(?<bold>${inside('*')})\*(?!\*)`,
-    String.raw`(?<![\p{L}\p{N}_])_(?<italic>${inside('_')})_(?![\p{L}\p{N}_])`,
-    String.raw`(?<!~)~(?<strike>${inside('~')})~(?!~)`,
-].join('|'), 'gu');
+const SCHEME = /^<?(?:https?:\/\/|simplex:\/)/i;
+const BIDI = /[\u202A-\u202E\u2066-\u2069]/g;
+const CLOSED_FENCE = /^ {0,3}(`{3,}|~{3,})[^\n]*\n(?:[^\n]*\n)*? {0,3}\1[`~]*[ \t]*(?:\n|$)/;
 
 /** The punctuation that ends a sentence, and a bracket the address did not open, are not the address's. */
 function addressIn(found: string): string {
-    let url = found.replace(/[.,;:!?'"*_~]+$/, '');
-    while (url.endsWith(')') && url.split('(').length < url.split(')').length) url = addressIn(url.slice(0, -1));
-    return url;
+    let unopened = found.split(')').length - found.split('(').length;
+    let end = found.length;
+    for (; end > 0; end--) {
+        const last = found[end - 1]!;
+        if (last === ')' && unopened > 0) unopened--;
+        else if (!'.,;:!?\'"*_~'.includes(last)) break;
+    }
+    return found.slice(0, end);
 }
 
-function spansOf(line: string): Span[] {
+const marked = new Marked({
+    gfm: true,
+    tokenizer: {
+        // A line under another does not make it a heading in SimpleX.
+        lheading: () => undefined,
+        // Backticks that are never closed are text, not a block to the end of the message.
+        fences: src => (CLOSED_FENCE.test(src) ? false : undefined),
+    },
+    // `marked` finds bare web addresses itself, and not SimpleX's.
+    extensions: [{
+        name: 'simplex',
+        level: 'inline',
+        start: src => { const at = src.indexOf('simplex:/'); return at < 0 ? undefined : at; },
+        tokenizer(src) {
+            const found = /^simplex:\/[^\s<>]+/.exec(src);
+            if (!found) return undefined;
+            const url = addressIn(found[0]);
+            return { type: 'link', raw: url, href: url, text: url, tokens: [{ type: 'text', raw: url, text: url }] };
+        },
+    }],
+});
+
+function canOpen({ raw, href }: Tokens.Link): boolean {
+    // `[text](url)` names its address; a bare one is a link only when written with its scheme.
+    if (!SCHEME.test(href) || (!raw.startsWith('[') && !SCHEME.test(raw)) || !URL.canParse(href)) return false;
+    const { username, password } = new URL(href);
+    return !username && !password;
+}
+
+/** The address as the browser will open it, a look-alike letter in its host spelled out (US-C34). */
+export function addressOf(url: string): string {
+    const { href } = new URL(url);
+    return href.endsWith('/') && !url.endsWith('/') ? href.slice(0, -1) : href;
+}
+
+function spansOf(tokens: Token[]): Span[] {
     const spans: Span[] = [];
-    let plain = '';
-    let from = 0;
-    const flush = () => {
-        if (plain) spans.push({ kind: 'text', text: plain });
-        plain = '';
+    const add = (kind: Format, text: string) => {
+        const last = spans.at(-1);
+        if (kind === 'text' && last?.kind === 'text') last.text += text;
+        else if (text) spans.push({ kind, text });
     };
-    for (const match of line.matchAll(INLINE)) {
-        const g = match.groups!;
-        plain += line.slice(from, match.index);
-        from = match.index + match[0].length;
-        if (g.escaped !== undefined) {
-            plain += g.escaped;
-            continue;
+    const read = (tokens: Token[], format: Format) => {
+        const inside = (token: Token, as: Format) => read((token as Tokens.Strong).tokens, format === 'text' ? as : format);
+        for (const token of tokens) {
+            switch (token.type) {
+                case 'strong': inside(token, 'bold'); break;
+                case 'em': inside(token, token.raw.startsWith('*') ? 'bold' : 'italic'); break;
+                case 'del': inside(token, 'strike'); break;
+                case 'codespan': add('code', (token as Tokens.Codespan).text); break;
+                case 'br': add(format, '\n'); break;
+                case 'escape': add(format, (token as Tokens.Escape).text); break;
+                case 'link': {
+                    const link = token as Tokens.Link;
+                    if (canOpen(link)) spans.push({ kind: 'link', text: link.text, url: link.href });
+                    else add(format, link.raw);
+                    break;
+                }
+                case 'text': {
+                    const { tokens: children, text } = token as Tokens.Text;
+                    if (children) read(children, format);
+                    else add(format, text);
+                    break;
+                }
+                default: add(format, token.raw);
+            }
         }
-        flush();
-        if (g.label !== undefined) spans.push({ kind: 'link', text: g.label, url: g.target! });
-        else if (g.bare !== undefined) {
-            const url = addressIn(g.bare);
-            spans.push({ kind: 'link', text: url, url });
-            plain = g.bare.slice(url.length);
-        }
-        else if (g.code !== undefined) spans.push({ kind: 'code', text: g.code });
-        else if (g.italic !== undefined) spans.push({ kind: 'italic', text: g.italic });
-        else if ((g.strike ?? g.strike2) !== undefined) spans.push({ kind: 'strike', text: (g.strike ?? g.strike2)! });
-        else spans.push({ kind: 'bold', text: (g.bold ?? g.bold2 ?? g.bold3)! });
-    }
-    plain += line.slice(from);
-    flush();
+    };
+    read(tokens, 'text');
     return spans;
 }
 
-const FENCE = /^\s*```/;
-const HEADING = /^#{1,6}[ \t]+(.+)$/;
-const ITEM = /^\s*(?:[-*+]|(\d{1,9})[.)])[ \t]+(.+)$/;
-const QUOTE = /^>[ \t]?(.*)$/;
+/** The spans of what a quote or a list's item holds, its blocks each on a line of its own. */
+function linesOf(tokens: Token[]): Span[] {
+    const spans: Span[] = [];
+    for (const block of tokens.flatMap(blockOf)) {
+        if (spans.length) spans.push({ kind: 'text', text: '\n' });
+        if (block.kind === 'code') spans.push({ kind: 'code', text: block.text });
+        else spans.push(...(block.kind === 'list' ? block.items.flatMap((item, i) => (i ? [{ kind: 'text' as const, text: '\n' }, ...item] : item)) : block.spans));
+    }
+    return spans;
+}
+
+/** A list's items, those of the lists inside them after the item that holds them. */
+function itemsOf(list: Tokens.List): Span[][] {
+    return list.items.flatMap(item => [
+        // A task's box is not drawn: it is kept as written, on the item's first line.
+        [
+            ...item.tokens.filter(token => token.type === 'checkbox').map(token => ({ kind: 'text' as const, text: token.raw })),
+            ...linesOf(item.tokens.filter(token => token.type !== 'list' && token.type !== 'checkbox')),
+        ],
+        ...item.tokens.filter(token => token.type === 'list').flatMap(token => itemsOf(token as Tokens.List)),
+    ]);
+}
+
+function blockOf(token: Token): Block[] {
+    switch (token.type) {
+        case 'space': return [];
+        case 'paragraph': return [{ kind: 'paragraph', spans: spansOf((token as Tokens.Paragraph).tokens) }];
+        case 'text': return [{ kind: 'paragraph', spans: spansOf([token]) }];
+        case 'heading': return [{ kind: 'heading', spans: spansOf((token as Tokens.Heading).tokens) }];
+        case 'blockquote': return [{ kind: 'quote', spans: linesOf((token as Tokens.Blockquote).tokens) }];
+        case 'list': {
+            const list = token as Tokens.List;
+            return [{ kind: 'list', ordered: list.ordered, start: list.start === '' ? 1 : list.start, items: itemsOf(list) }];
+        }
+        case 'code':
+            // Indented text is not code in SimpleX.
+            if ((token as Tokens.Code).codeBlockStyle !== 'indented') return [{ kind: 'code', text: (token as Tokens.Code).text }];
+    }
+    return [{ kind: 'paragraph', spans: [{ kind: 'text', text: token.raw.replace(/\n+$/, '') }] }];
+}
 
 export function blocksOf(message: string): Block[] {
-    const lines = message.replace(/\r\n?/g, '\n').split('\n');
-    const blocks: Block[] = [];
-    let paragraph: string[] = [];
-    const end = () => {
-        const text = paragraph.join('\n').replace(/^\n+|\n+$/g, '');
-        if (text) blocks.push({ kind: 'paragraph', spans: spansOf(text) });
-        paragraph = [];
-    };
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]!;
-        const closing = FENCE.test(line) ? lines.findIndex((l, j) => j > i && FENCE.test(l)) : -1;
-        const heading = HEADING.exec(line);
-        const item = ITEM.exec(line);
-        const quote = QUOTE.exec(line);
-        if (closing >= 0) {
-            end();
-            blocks.push({ kind: 'code', text: lines.slice(i + 1, closing).join('\n') });
-            i = closing;
-        } else if (heading) {
-            end();
-            blocks.push({ kind: 'heading', spans: spansOf(heading[1]!) });
-        } else if (item) {
-            end();
-            const ordered = item[1] !== undefined;
-            const last = blocks.at(-1);
-            if (last?.kind === 'list' && last.ordered === ordered) last.items.push(spansOf(item[2]!));
-            else blocks.push({ kind: 'list', ordered, start: Number(item[1] ?? 1), items: [spansOf(item[2]!)] });
-        } else if (quote) {
-            end();
-            const quoted = [quote[1]!];
-            while (QUOTE.test(lines[i + 1] ?? '')) quoted.push(QUOTE.exec(lines[++i]!)![1]!);
-            blocks.push({ kind: 'quote', spans: spansOf(quoted.join('\n')) });
-        } else {
-            paragraph.push(line);
-        }
+    const text = message.replace(BIDI, '');
+    try {
+        return marked.lexer(text).flatMap(blockOf);
+    } catch {
+        // Nesting deep enough overflows the reader's stack: the message is then shown as written.
+        return [{ kind: 'paragraph', spans: [{ kind: 'text', text }] }];
     }
-    end();
-    return blocks;
 }
