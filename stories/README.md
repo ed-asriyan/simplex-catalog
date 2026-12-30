@@ -13,7 +13,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 
 ## Conventions
 - A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server**, the **Status** filter), and one that is an icon alone by its name, in italics, which it reads on hover (*Copy address*); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
-- What the website asks is in a dialog over the page, named by its title; what it tells of something just done is a message at the bottom of the page, which goes by itself after a few seconds. What either says is written as a quote. Times are shown relative to now ("2 hours ago"), with the exact date and time on hover.
+- What the website asks is in a dialog over the page, named by its title, but for the question before a link of a bot's first message opens (US-C35), which the browser asks in its own dialog; what it tells of something just done is a message at the bottom of the page, which goes by itself after a few seconds. What either says is written as a quote. Times are shown relative to now ("2 hours ago"), with the exact date and time on hover.
 - A screen is a *computer* when it is at least 1200 px wide, a *wide computer* from 1600 px, and a *phone* below 1200 px. Below 768 px, a table is a list of cards; from 768 to 1200 px, it leaves out the columns that have no room: *Uptime 7d*, *90d* and *Added*, and below 1024 px also *Type*, *Address* and *Checked*.
 - The examples use the SMP server `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com` in Germany, the XFTP server `xftp://xyz1_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com`, the bot **Echo Bot** at `https://smp.example.com/a#lW0aZ7sMhEoQXxqk2ZRVrbq2yCwYrJkqM1gYbJcJbG0`, and the relay **Relay One** at `https://smp.example.com/r#nH3m0Y3f3kz2lQ9w5o6mE0b7cU1xR4tS8vJ2aK6dLfQ`.
 
@@ -277,9 +277,44 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%;
   - *Description*: its description, or "Empty. Read the first message to understand how the bot works."; *Added*, `3 days ago`;
   - the QR code of its address, "Scan it in SimpleX";
-  - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, line breaks kept;
+  - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, formatted as SimpleX formats a message (US-C12b), line breaks kept;
   - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
   - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-C12b.** As a visitor, when I open the page of a bot whose first message has SimpleX's formatting, **First message** shows it formatted, without the marks:
+
+  | The bot wrote | I see |
+  |---|---|
+  | `*text*`, `**text**`, `__text__` | bold |
+  | `_text_` | italic |
+  | `~text~`, `~~text~~` | struck through |
+  | `` `text` `` | in a fixed-width font, its marks kept as written |
+  | `#text#` | hidden, until I click it (US-C34) |
+  | `!1 text!` to `!6 text!`, or `!red text!` | in colour: 1 red, 2 green, 3 blue, 4 yellow, 5 cyan, 6 magenta |
+  | `!- text!` | small and grey |
+  | `# Title` to `###### Title`, at the start of a line | a heading |
+  | lines starting with `- `, `* `, `+ ` or `1. ` | a list, bulleted or numbered |
+  | lines starting with `> ` | a quote |
+  | lines between two lines of ```` ``` ```` | a block of code, kept as written |
+  | rows of cells between `\|`, the second a row of dashes | a table |
+  | a line of `---` | a dividing line |
+  | `[text](https://example.com/path)` | `text`, a link (US-C35) |
+  | `https://example.com/path`, or a `simplex:/` link | itself, a link (US-C35) |
+
+  A mark that does not make a pair, or has a space just inside it, is shown as written, and so are the underscores inside a word, `snake_case_name`, and a mark after `\`, `\*`, without the `\`.
+
+  Only an `http`, `https` or SimpleX address makes a link: `[text](javascript:alert(1))` is shown as written. So is a link whose text has punctuation other than `-` and `_` and is not its address, with or without `https://`: `[example.com](https://other.example.org)`. Commands, `/help`, e-mail addresses and phone numbers are plain text.
+- **US-C34.** As a visitor, when I click a hidden text in a bot's **First message**, I read it.
+- **US-C35.** As a visitor, when I click a link in a bot's **First message**, the browser asks me, with **OK** and **Cancel** of its own:
+
+  ```text
+  Open this link in a new tab?
+
+  https://example.com/path
+  ```
+
+  The question shows the whole address the link leads to, whatever the link's text reads. There is no other way to open it: a middle click, a click with Ctrl or ⌘, and the browser's menu of the link open nothing.
+- **US-C36.** As a visitor, when I click **OK** in the question about a link, its address opens in a new tab.
+- **US-C37.** As a visitor, when I click **Cancel** in the question about a link, or press Escape, nothing opens, and I stay on the bot's page.
 - **US-C32.** As a visitor, when I click **← Bots** on a bot's page, I am on `/#/bots`, its search and filters, its sort and its page as I left them, at the place in the list I left it at.
 - **US-C33.** As a visitor, when I click **Show all 7** in the **Availability history** of a bot, I see every change of its status in the last 90 days.
 - **US-C13.** As a visitor, when I click **Open the bot**, the bot's address opens in a new tab, for SimpleX to connect to it.
