@@ -70,7 +70,7 @@ flowchart LR
 **Stateful:** Yes. The browser's `localStorage` of the visitor, as JSON text: the filters a list was last left with under `serversFilter`, `botsFilter` and `relaysFilter`, the servers' labels, by server, under `labels_servers_uuid`, the theme chosen, and the columns hidden in the servers' and the relays' tables. Each is read as earlier visits left it; the database keeps nothing of a visitor: the ids of the servers labelled reach it in a request that has a condition on the labels, some 200 of them at most, and are not stored.
 
 ### submissions
-**Responsible for:** what a request to a function means: its method (`OPTIONS` answered, anything but `POST` refused), its JSON, whether it holds an address of its kind (a server's with its identity and hosts, a bot's, a relay's, short links included), the answer the visitor gets (accepted, or refused with the words the website shows as they are), and storing what it accepts. An address with several hosts is several servers of one identity.
+**Responsible for:** what a request to a function means: its method (`OPTIONS` answered, anything but `POST` refused), its JSON, whether it holds an address of its kind (a server's with its identity, hosts and port, a bot's, a relay's, short links included), the answer the visitor gets (accepted, or refused with the words the website shows as they are), and storing what it accepts. An address with several hosts is several servers of one identity and one port; a server's default port (5223 for SMP, 443 for XFTP) is no port.
 
 **Not responsible for:** whether an item works (the validators); approving a bot (the maintainer); what the website shows of the answer (`website`).
 
@@ -79,14 +79,14 @@ flowchart LR
 
 **Outbound:**
 - `identity(fingerprint)`, `host(host)`: the id of each, found or inserted
-- `server(protocol, hostId, identityId)`
+- `server(protocol, hostId, identityId, port)`
 - `insertBot(address)`: not approved
 - `insertRelay(url)`
 
 **Stateful:** No.
 
 ### servers_check
-**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page answers; the address a server that answered gives for complaints, none when it is not a SimpleX address; writing the check, and what it found of the server, its profile, in place of the one the server has: the location, the info page and, when it answered, the address for complaints. A server whose location is not found has nothing written.
+**Responsible for:** each server the database lists, once a run, in a random order: testing it, again up to the number of retries while it does not answer; the kind of network its host is on (clearnet, Tor, I2P, Yggdrasil), which gives an overlay host its location (`TOR`, `I2P`, `YGGDRASIL`) and the scheme its info page is asked by (`https` on clearnet, `http` on an overlay); a clearnet host's country; whether its info page, at the server's port, answers; the address a server that answered gives for complaints, none when it is not a SimpleX address; writing the check, and what it found of the server, its profile, in place of the one the server has: the location, the info page and, when it answered, the address for complaints. A server whose location is not found has nothing written.
 
 **Not responsible for:** which servers are listed; uptime; removing a server that stays offline; showing the address (`website`).
 
@@ -173,11 +173,11 @@ flowchart LR
 
 **Inbound:** PostgREST's API of its tables and views:
 - as `anon`: reading the tables and the views the policies let it. The lists are views, which run with the caller's rights, so the policies hold in them, and which PostgREST's own filters narrow, joined by `and` and `or`; an uptime over a period with no check is null in them:
-  - `v_server_summaries`: `server_uuid`, `protocol` (`smp`, `xftp`), `host`, `identity`, `country`, `info_page_available`, `status`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`, `complaints_address`
+  - `v_server_summaries`: `server_uuid`, `protocol` (`smp`, `xftp`), `host`, `port` (null for the protocol's default), `identity`, `country`, `info_page_available`, `status`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`, `complaints_address`
   - `v_bot_summaries`: `uuid`, `address`, `name`, `description`, `photo`, `is_online`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`
   - `v_relays_summaries`: `uuid`, `url`, `name`, `photo`, `is_online`, `last_check`, `uptime7`, `uptime30`, `uptime90`, `created_at`
 - as `service_role`: reading and writing the tables
 
 **Outbound:** none.
 
-**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a host with an identity, with the address it gave for complaints when it last answered (`complaints_address`, text, null for none) and its checks, each a status and its time; a host has its location (`country`, text, null until a check has found it) and whether it has an info page (`info_page_available`, boolean, false until a check has found one), as the latest check of a server on it found them; a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; an item's latest check and its uptime are not stored, but computed as they are read.
+**Stateful:** Yes. Supabase's Postgres, made by the migrations: a server is a protocol, a host, an identity and a port (`port`, integer, null for the protocol's default), no two the same in all four, null being equal to null, with whether it has an info page (`info_page_available`, boolean, false until a check has found one), the address it gave for complaints when it last answered (`complaints_address`, text, null for none) and its checks, each a status and its time; a host is a name or an address without a port, with its location (`country`, text, null until a check has found it), as the latest check of a server on it found it; a bot has its approval, its profile with its commands, its first message and its checks; a relay has its profile and its checks; an item's latest check and its uptime are not stored, but computed as they are read.

@@ -30,8 +30,10 @@ pub struct Server {
     pub protocol: Protocol,
     /// Its certificate fingerprint.
     pub identity: String,
-    /// Its host, as its address names it, with its port when it has one.
+    /// Its host, a name or an address as its address names it, without a port.
     pub host: String,
+    /// Its port; `None` for the default of its protocol (US-B44).
+    pub port: Option<u16>,
 }
 
 /// Whether a server answered its test (US-B48).
@@ -55,7 +57,7 @@ pub struct ServerTest {
 pub struct ServerProfile {
     /// The location of its host: a country's ISO code, or `TOR`, `I2P` or `YGGDRASIL`.
     pub country: String,
-    /// Whether its host has an info page.
+    /// Whether it has an info page, at its port (US-B50).
     pub info_page_available: bool,
     /// Its address for complaints, `Some(None)` for none (US-B56b); `None` when the server did not answer, and
     /// keeps the one it has (US-B56c).
@@ -79,15 +81,16 @@ pub trait Inbound {
 }
 
 pub trait Outbound {
-    /// Tests the server at `url` (`smp://<identity>@<host>`, `xftp://…`) over the SimpleX network (US-B48,
-    /// US-B56).
+    /// Tests the server at `url` (`smp://<identity>@<host>`, `xftp://…`, `:<port>` after the host when the
+    /// server has one) over the SimpleX network (US-B48, US-B56).
     fn test_server(&self, url: &str) -> impl Future<Output = Option<ServerTest>>;
 
     /// The ISO code of the country of a host on the clearnet, a name or an address; `None` when none is
     /// found (US-B49).
     fn country(&self, host: &str) -> impl Future<Output = Option<String>>;
 
-    /// Whether the page at `url` answers and mentions SimpleX (US-B50).
+    /// Whether the page at `url` (the server's host, and its port when it has one) answers and mentions SimpleX
+    /// (US-B50).
     fn available(&self, url: &str) -> impl Future<Output = bool>;
 
     /// The page of the servers the catalog lists, by when they were added.

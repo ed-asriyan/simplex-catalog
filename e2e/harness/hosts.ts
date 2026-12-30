@@ -18,7 +18,7 @@ export type Country = 'DE' | 'JP' | 'BR';
 
 /** The names of each kind the stack has (e2e/docker-compose.yml). */
 const NAMES: Record<string, number> = {
-  de: 16, jp: 8, br: 8, down: 16, complaints: 4, 'complaints-simplex': 4, leaving: 4, 'no-complaints': 4,
+  de: 16, port: 4, jp: 8, br: 8, down: 16, complaints: 4, 'complaints-simplex': 4, leaving: 4, 'no-complaints': 4,
 };
 
 function taken(): Record<string, number> {
@@ -68,6 +68,12 @@ function address(protocol: 'smp' | 'xftp', host: string): Address {
 export const smpServer = (country: Country = 'DE'): Address => address('smp', nextName(country.toLowerCase()));
 /** An XFTP server of its own that answers, in `country`. */
 export const xftpServer = (country: Country = 'DE'): Address => address('xftp', nextName(country.toLowerCase()));
+
+/**
+ * A server of its own that answers, in Germany, on the default port of its protocol and, an SMP one, on port 5224
+ * too. Its address names no port: a test writes the one it is about after it.
+ */
+export const portServer = (protocol: 'smp' | 'xftp' = 'smp'): Address => address(protocol, nextName('port'));
 
 /** The kind of names of each SMP server that gives an address for complaints (e2e/docker-compose.yml). */
 const INFORMING_NAMES: Record<InformingServer, string> = {

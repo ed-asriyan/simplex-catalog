@@ -72,6 +72,8 @@ How a visitor gets from page to page: the website's root, the header and its men
 ## B. Servers
 The SMP and XFTP servers the catalog lists: their list and how to narrow, sort and label it, acting on several at once, a server's own page, adding a server, and what the catalog's checks find.
 
+A server is its type, its identity, its host and its port. The host is a host name or an IP address, without the port. The port, when an address gives none, is the default of the server's type, 5223 for SMP and 443 for XFTP: a SMP server's address with `:5223` and the same address without a port are one server. The website writes the port, after the host, only when it is not the default: `smp.example.com:5224`, but `smp.example.com`.
+
 ### The page
 - **US-B1.** As a visitor, when I open `/#/servers`, I read:
 
@@ -101,6 +103,8 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
   *Copy address* and the check box show on the row the pointer or the keyboard's focus is on, and always on a touch screen; once a server is ticked, every row shows its check box. The table's head, with a check box of its own (US-B53), stays in sight as the rows scroll.
 - **US-B6.** As a visitor, when I click *Copy address* beside a server's host, the server's whole address, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, is copied, and I am told "Address copied".
 - **US-B7.** As a visitor, when I click *Open info page* in a server's row, its info page opens in a new tab: `https://smp.example.com`, or `http://` for a server reached over Tor, I2P or Yggdrasil.
+
+  The info page is at the server's port, written after the host only when it is not the default: that of a server on port 5224 is `https://smp.example.com:5224`.
 - **US-B8.** As a visitor, when I click a server's row anywhere but its check box, its labels and its icons, I am on the server's page, `/#/servers/<id>` (US-B40).
 - **US-B59.** As a visitor on a screen narrower than 768 px, when I open `/#/servers`, each server is a card: its check box, its mark and its host, *Added* and *Ignored* (US-B30), its status, type and location, `30d 97%`, its uptime over the last 30 days, and `checked 2 hours ago`.
 - **US-B9.** As a visitor, when I click [How to deploy your own server?](/#/faq) on `/#/servers`, I am on `/#/faq` (US-A14).
@@ -209,15 +213,18 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 
   - **Scheme:** `smp` for a SMP server, `xftp` for a XFTP server, in lower case.
   - **Username:** the server certificate's fingerprint, 32 bytes in base64url, which is the server's identity, and, optionally, after a `:`, the server's password, printable ASCII without whitespace, `@`, `:` or `/`.
-  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host, and optionally, after a `:`, a port, digits only, at most 65535.
+  - **Host:** one or more hosts, separated by `,`, each a host name, an IPv4 address, or an IPv6 address in brackets, other than a forbidden host.
+  - **Port:** optional, one for all the hosts, after the last of them and a `:`, digits only, at most 65535; without it, the default port.
   - **Forbidden hosts:** `localhost`, and the loopback, private and link-local addresses: `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`. None of the hosts may be one (US-B47).
   - **Path, query and fragment:** none.
 
   For example `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com`, or `xftp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@xftp.example.com:443`.
-- **US-B45.** As a visitor, when I add an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity.
+- **US-B45.** As a visitor, when I add an address with several hosts, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@smp.example.com,abcdefghijklmnop.onion`, I am told the same, and the catalog has a server for each host, with the same identity and the same port.
+
+  With `:5224` at its end, `…@smp.example.com,abcdefghijklmnop.onion:5224`, they are `smp.example.com:5224` and `abcdefghijklmnop.onion:5224`.
 - **US-B46.** As a visitor, when I add an address the catalog has already, I am told the same, and nothing changes.
 - **US-B47.** As a visitor, when I add an address that is not a SMP or XFTP server's address, I am told why, under the field, and nothing is added; the dialog stays open, with what I entered:
-  - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
+  - not of the form of US-B44: `https://smp.example.com`, one without its identity, `smp://smp.example.com`, or one with an identity that is not 32 bytes in base64url, a port above 65535, a port after a host that is not the last, `…@smp.example.com:5224,abcdefghijklmnop.onion`, a host that cannot be read, or a path, query or fragment: "Invalid URI format";
   - on a forbidden host, `smp://64jc_Sfg93KT6jSkJV7slVswcWNyNpz5uQ_gQlwQp5E@localhost` or `…@192.168.0.5`, or naming one among its hosts, `…@smp.example.com,10.0.0.1`: "Hostname is not allowed".
 - **US-B47b.** As a visitor, when I add an address and the catalog cannot be reached, I am told "The server could not be added. Check your connection and try again." under the field, and the dialog stays open, with what I entered.
 - **US-B54.** As a visitor, when I click **Cancel** in the dialog, or press Escape, it closes, and nothing is added.
@@ -226,6 +233,8 @@ The SMP and XFTP servers the catalog lists: their list and how to narrow, sort a
 - **US-B48.** As a visitor, when the catalog's check, which runs every 12 hours, finds a server answering as a SMP or XFTP server at its address, the server shows *Online*, and when it finds it not answering, even after a few tries, *Offline*; its *Checked* is the check's time, and the check is a change in its **Availability history** (US-B40) when it found another status than the one before.
 - **US-B49.** As a visitor, when the catalog's check finds where a server's host is, the server's *Location* is the country of its host's address, or *Tor*, *Yggdrasil* or *I2P* for a host on one of them.
 - **US-B50.** As a visitor, when the catalog's check finds a server's host answering over HTTPS (HTTP for a host on Tor, I2P or Yggdrasil) within 5 seconds with a page that mentions SimpleX, the server has an info page.
+
+  The check asks at the server's port, `https://smp.example.com:5224`, and, when it is the default, with no port in the address, `https://smp.example.com`.
 - **US-B51.** As a visitor, when the catalog's check of a server is over, the server's uptime over 7, 30 and 90 days is the share of the hours of those last days it was *Online*.
 
   What a check found holds from its hour until the hour of the next check, the latest check's until now, and the hours before its first check do not count; a server with no check in the last 90 days has `N/A` for each of the three.

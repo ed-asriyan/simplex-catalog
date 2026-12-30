@@ -1,7 +1,7 @@
 // The half of the glue to the database that is in the functions: `submissions`' outbound port, each function
-// one request of the project's client, with the secret key; `server` is two, as the key of `servers` has no
-// protocol: an insert that ignored a duplicate would take a server of the other protocol for this one. What is
-// stored already is no error, as the unique keys of the tables tell. None throws: the database's error, and
+// one request of the project's client, with the secret key. What is stored already is no error, as the unique
+// keys of the tables tell; that of `servers` is its protocol, host, identity and port, no port being equal to no
+// port. None throws: the database's error, and
 // anything thrown behind it, is the message of an error `Result`, and is logged with the database's code,
 // details and hint.
 
@@ -47,11 +47,10 @@ export class Database implements Outbound {
       this.db.from('server_hosts').upsert({ host }, { onConflict: 'host' }).select('uuid').single()));
   }
 
-  async server(protocol: Protocol, hostId: string, identityId: string): Promise<Result<void>> {
-    const row = { protocol, host_uuid: hostId, identity_uuid: identityId };
-    const found = await answered('servers', this.db.from('servers').select('uuid').match(row).maybeSingle());
-    if (!found.ok || found.value) return done(found);
-    return done(await answered('servers', this.db.from('servers').insert(row)));
+  async server(protocol: Protocol, hostId: string, identityId: string, port: number | null): Promise<Result<void>> {
+    const row = { protocol, host_uuid: hostId, identity_uuid: identityId, port };
+    return done(await answered('servers',
+      this.db.from('servers').upsert(row, { onConflict: 'protocol,host_uuid,identity_uuid,port', ignoreDuplicates: true })));
   }
 
   async insertBot(address: string): Promise<Result<void>> {

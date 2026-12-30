@@ -1,7 +1,7 @@
 -- US-B1, US-C1, US-D1 and design rule 2: as `anon` (the public key) a visitor reads
 -- what the website reads: the tables and views its queries use, with an approved bot.
 begin;
-select plan(25);
+select plan(26);
 
 insert into server_hosts (uuid, host, country) values ('a1000000-0000-0000-0000-000000000001', 'anon-reads.test', 'DE');
 insert into server_identities (uuid, identity) values ('a2000000-0000-0000-0000-000000000001', 'anon-reads-identity');
@@ -34,6 +34,8 @@ select is((select count(*)::int from server_hosts where uuid = 'a1000000-0000-00
 select is((select count(*)::int from server_identities where uuid = 'a2000000-0000-0000-0000-000000000001'), 1, 'anon reads server_identities');
 select is((select count(*)::int from server_statuses where uuid = 'a4000000-0000-0000-0000-000000000001'), 1, 'anon reads server_statuses');
 select is((select count(*)::int from v_server_summaries where server_uuid = 'a3000000-0000-0000-0000-000000000001'), 1, 'anon reads v_server_summaries');
+-- US-B44, US-B7: the website writes a server's port and links its info page at it
+select lives_ok($$ select port, info_page_available from v_server_summaries where server_uuid = 'a3000000-0000-0000-0000-000000000001' $$, 'anon reads a server''s port and info page');
 
 select is((select count(*)::int from bots where uuid = 'b1000000-0000-0000-0000-000000000001'), 1, 'anon reads an approved bot');
 select is((select count(*)::int from bot_profiles where uuid = 'b2000000-0000-0000-0000-000000000001'), 1, 'anon reads its profile');
@@ -51,7 +53,7 @@ select is((select count(*)::int from v_relays_summaries where uuid = 'c1000000-0
 reset role;
 select columns_are('public', 'v_server_summaries',
   array['server_uuid', 'server_host_uuid', 'server_identity_uuid', 'last_server_status_uuid', 'uptime7', 'uptime30', 'uptime90',
-    'status', 'last_check', 'protocol', 'created_at', 'complaints_address', 'identity', 'host', 'country', 'info_page_available'],
+    'status', 'last_check', 'protocol', 'created_at', 'complaints_address', 'identity', 'host', 'port', 'country', 'info_page_available'],
   'v_server_summaries has the columns the website reads');
 select columns_are('public', 'server_statuses', array['uuid', 'server_uuid', 'status', 'created_at'],
   'a check of a server has its status alone');

@@ -36,13 +36,14 @@ export interface Inbound {
    * were there; 400 `{ error: 'Missing uri' }` without a `uri`; 400 `{ status: 1, error: 'Invalid URI format' }`
    * for an address that is not, in this order, `smp` or `xftp` in lower case, `://`, a certificate fingerprint of
    * 32 bytes in base64url with, optionally, a `:` and a password, `@`, and hosts separated by `,`, each a host
-   * name, an IPv4 address or an IPv6 address in brackets, with an optional port up to 65535, and nothing after
-   * them (US-B44, US-B47); 400 `{ status: 4, error: 'Hostname is not allowed' }` for an address one of whose
+   * name, an IPv4 address or an IPv6 address in brackets, then, optionally, a `:` and one port up to 65535, the
+   * port of all the hosts, and nothing after it (US-B44, US-B45, US-B47); 400 `{ status: 4, error: 'Hostname is not allowed' }` for an address one of whose
    * hosts is a forbidden host, when it stores none of them (US-B47); and 500 `{ status: 3 | 4 | 5, error }` with
    * the database's message when the identity, a host or a server could not be stored.
    *
-   * An address of several hosts is a server for each, of one identity: the fingerprint alone, as the password
-   * is never kept (US-B45).
+   * An address of several hosts is a server for each, of one identity, the fingerprint alone, as the password
+   * is never kept, and of one port (US-B45). The default port of the protocol, 5223 for SMP and 443 for XFTP,
+   * is stored as no port, so an address with it and one without are the same servers (US-B46).
    */
   addServer(request: Request): Promise<Answer>;
 
@@ -79,10 +80,10 @@ export interface Inbound {
 export interface Outbound {
   /** The id of the identity: a certificate fingerprint, without any password (US-B44). */
   identity(fingerprint: string): Promise<Result<string>>;
-  /** The id of the host, as the address names it: a name, an IPv4 address or an IPv6 address in brackets, and its port when it has one (US-B44). */
+  /** The id of the host, as the address names it: a name, an IPv4 address or an IPv6 address in brackets, without a port (US-B44). */
   host(host: string): Promise<Result<string>>;
-  /** Stores the server of that protocol, host and identity. */
-  server(protocol: Protocol, hostId: string, identityId: string): Promise<Result<void>>;
+  /** Stores the server of that protocol, host, identity and port, `null` for the protocol's default (US-B44, US-B46). */
+  server(protocol: Protocol, hostId: string, identityId: string, port: number | null): Promise<Result<void>>;
   /** Stores the bot's address, not approved. */
   insertBot(address: string): Promise<Result<void>>;
   /** Stores the relay's address. */

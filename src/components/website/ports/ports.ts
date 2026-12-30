@@ -76,17 +76,20 @@ export type Groups<Condition> = Condition[][];
 
 export type Protocol = 'smp' | 'xftp';
 
-/** A server as the table and its page show it: the server, what the checks found of its host, its latest check folded in, and its uptime. */
+/** A server as the table and its page show it: the server, what the checks found of it and its host, its latest check folded in, and its uptime. */
 export interface Server {
     uuid: string;
     protocol: Protocol;
+    /** Its host, without a port (US-B5, US-B11). */
     host: string;
+    /** Its port, written after its host; `null` for the default of its protocol, which is not written (US-B5…US-B7, US-B40). */
+    port: number | null;
     identity: string;
     /** At its latest check: online, offline, or `null` before its first check. */
     status: boolean | null;
     /** The location of its host (`DE`, `TOR`, `I2P`, `YGGDRASIL`); empty until a check has found it (US-B49). */
     country: string;
-    /** Whether the latest check of its host found an info page (US-B50). */
+    /** Whether the latest check of it found an info page at its port (US-B50). */
     infoPageAvailable: boolean;
     /** The share of the hours of the period the server was online, 0 to 1; `null` when it was not checked in the last 90 days (US-B51). */
     uptime7: number | null;

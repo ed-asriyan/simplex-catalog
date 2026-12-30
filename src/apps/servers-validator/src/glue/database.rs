@@ -1,6 +1,7 @@
 //! The half of the glue to the database that is in this app: each function is one request to PostgREST, with
 //! the secret key, and gives what it answered in `servers_check`'s values. In a dry run a write is logged and
-//! not sent. A server's profile is in two tables, the host's and the server's own, so it is replaced by two.
+//! not sent. A server's profile is in two tables, the host's (its location) and the server's own, so it is
+//! replaced by two.
 //!
 //! PostgREST gives a page by `Range`, and how many rows there are in all in `Content-Range` when asked for
 //! the exact count. A check is only ever inserted: no role may change or delete one.
@@ -26,6 +27,7 @@ struct IdentityRow {
 struct ServerRow {
     uuid: String,
     protocol: i64,
+    port: Option<u16>,
     server_identities: IdentityRow,
     server_hosts: HostRow,
 }
@@ -39,12 +41,14 @@ struct ServerStatusRow<'a> {
 #[derive(Serialize, Debug)]
 struct HostRowUpdate<'a> {
     country: &'a str,
-    info_page_available: bool,
 }
 
 #[derive(Serialize, Debug)]
 struct ServerRowUpdate<'a> {
-    complaints_address: Option<&'a str>,
+    info_page_available: bool,
+    /// Left out, the server keeps the one it has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    complaints_address: Option<Option<&'a str>>,
 }
 
 pub struct Database {
@@ -71,7 +75,7 @@ impl Database {
         let response = self
             .client
             .from("servers")
-            .select("uuid,protocol,server_identities(identity),server_hosts(host)")
+            .select("uuid,protocol,port,server_identities(identity),server_hosts(host)")
             .order("created_at.asc,uuid.asc")
             // exact_count() sets the Range header to 0-0 for its own sake: the page's range must come after it.
             .exact_count()
@@ -105,6 +109,7 @@ impl Database {
                     protocol,
                     identity: row.server_identities.identity,
                     host: row.server_hosts.host,
+                    port: row.port,
                 })
             })
             .collect();
@@ -134,14 +139,11 @@ impl Database {
     pub async fn replace_server_profile(&self, server: &Server, profile: &ServerProfile) -> Option<()> {
         let host = HostRowUpdate {
             country: &profile.country,
-            info_page_available: profile.info_page_available,
         };
         self.update("server_hosts", "host", &server.host, &host).await?;
-        let Some(complaints_address) = &profile.complaints_address else {
-            return Some(());
-        };
         let row = ServerRowUpdate {
-            complaints_address: complaints_address.as_deref(),
+            info_page_available: profile.info_page_available,
+            complaints_address: profile.complaints_address.as_ref().map(Option::as_deref),
         };
         self.update("servers", "uuid", &server.id, &row).await
     }

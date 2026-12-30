@@ -137,6 +137,7 @@ const parseServer = (row: Row): Server => ({
     uuid: row.server_uuid as string,
     protocol: row.protocol as Protocol,
     host: row.host as string,
+    port: row.port as number | null,
     identity: row.identity as string,
     status: row.status as boolean | null,
     country: (row.country as string | null) ?? '',

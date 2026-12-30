@@ -18,7 +18,7 @@
     import Missing from '../shared/missing.svelte';
     import Status from '../shared/status.svelte';
     import Tile from '../shared/tile.svelte';
-    import { addressOf, infoPageOf, shortHost } from './address';
+    import { addressOf, hostOf, infoPageOf, shortHost } from './address';
     import ComplaintsAddress from './complaints-address.svelte';
     import Labels from './labels.svelte';
 
@@ -52,7 +52,7 @@
         <Missing kind="server" />
     {:else}
         {@const { server, checks, others } = found}
-        <Detail list="Servers" of={server} title={shortHost(server)} hover={server.host} address={addressOf(server)}>
+        <Detail list="Servers" of={server} title={shortHost(server)} hover={hostOf(server)} address={addressOf(server)}>
             {#snippet face()}<Mark of={server.identity} size={48} />{/snippet}
             {#snippet line()}<Status status={server.status} /><span>{server.protocol.toUpperCase()}</span>{/snippet}
             {#snippet actions()}

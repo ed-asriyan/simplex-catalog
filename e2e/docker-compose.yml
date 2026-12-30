@@ -37,7 +37,8 @@ services:
   # of its own (e2e/harness/hosts.ts takes them in turn). It answers as they do.
   servers-de:
     image: alpine/socat:1.8.0.3
-    entrypoint: ["sh", "-c", "socat TCP-LISTEN:5223,fork,reuseaddr TCP:smp-server:5223 & exec socat TCP-LISTEN:443,fork,reuseaddr TCP:xftp-server:443"]
+    # It answers as the SMP server on a port that is not SMP's default, too.
+    entrypoint: ["sh", "-c", "socat TCP-LISTEN:5224,fork,reuseaddr TCP:smp-server:5223 & socat TCP-LISTEN:5223,fork,reuseaddr TCP:smp-server:5223 & exec socat TCP-LISTEN:443,fork,reuseaddr TCP:xftp-server:443"]
     depends_on: [smp-server, xftp-server]
     networks:
       default:
@@ -59,6 +60,10 @@ services:
           - de14.e2e.test
           - de15.e2e.test
           - de16.e2e.test
+          - port01.e2e.test
+          - port02.e2e.test
+          - port03.e2e.test
+          - port04.e2e.test
 
   servers-jp:
     image: alpine/socat:1.8.0.3
