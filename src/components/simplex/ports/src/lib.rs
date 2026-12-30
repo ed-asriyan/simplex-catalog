@@ -123,6 +123,7 @@ pub trait Inbound {
         within: Duration,
     ) -> impl Future<Output = Option<FirstMessage>>;
 
-    /// Deletes the contact, and tells the bot (US-C25).
+    /// Deletes the contact and the messages of its chat, and sends the bot a notice of it, on which the bot
+    /// drops the connection; `None` when it could not be deleted (US-C34).
     fn delete_contact(&self, visitor: Visitor, contact: Contact) -> impl Future<Output = Option<()>>;
 }
