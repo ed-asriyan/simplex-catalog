@@ -287,9 +287,16 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - *Uptime*: its uptime over *7 days*, *30 days* and *90 days*, `100%`, `97%`, `85%`, red when below 90%;
   - *Description*: its description, or "Empty. Read the first message to understand how the bot works."; *Added*, `3 days ago`;
   - the QR code of its address, "Scan it in SimpleX";
-  - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, line breaks kept;
+  - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, formatted as in SimpleX (bold, italic, strikethrough, code, headings, lists, quotes, links), line breaks kept;
   - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
   - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
+- **US-C34.** As a visitor, when I click a link in a bot's **First message**, `[text](https://example.com)` or a bare address, the browser asks me:
+
+  > Open https://example.com?
+
+  It opens no other way.
+- **US-C35.** As a visitor, when I click **OK** there, the address opens in a new tab.
+- **US-C36.** As a visitor, when I click **Cancel** there, nothing opens.
 - **US-C32.** As a visitor, when I click **← Bots** on a bot's page, I am on `/#/bots`, its search and filters, its sort and its page as I left them, at the place in the list I left it at.
 - **US-C33.** As a visitor, when I click **Show all 7** in the **Availability history** of a bot, I see every change of its status in the last 90 days.
 - **US-C13.** As a visitor, when I click **Open the bot**, the bot's address opens in a new tab, for SimpleX to connect to it.

@@ -73,6 +73,11 @@ typography:
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
+  code:
+    fontFamily: ui-monospace
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
 spacing:
   xs: 4px
   sm: 8px
@@ -129,13 +134,14 @@ A fourth is not added for a new kind of data: a type, a label or a category is a
 - Every page is made in both themes, light and dark, with the same names.
 
 ## Typography
-Geist alone, in five sizes and three weights: 400 to read, 500 for a control and what names a row, 600 for a title and a figure.
+Geist, but for `code`, in five sizes and three weights: 400 to read, 500 for a control and what names a row, 600 for a title and a figure.
 
 - One `title` a page; its phone size below 768px.
 - `body` is for sentences, at most 65 characters a line; tables, buttons and menus are `control` and `data`; nothing is smaller than `small`.
 - A field a person types in is 16px on a phone, or iOS zooms the page into it.
 - Numbers in a column are aligned to the right, with figures of one width (`tabular-nums`).
 - Never capitals for emphasis, never italics, never underlined but a link.
+- What someone else wrote with formatting, a bot's message, keeps it: its italics, and its code in `code`. Its headings are no bigger than its text.
 
 ## Layout
 - The page is at most 1280px wide, with 16px at its sides on a phone and 24px from 640px.
@@ -180,7 +186,7 @@ They are [shadcn-svelte](https://shadcn-svelte.com)'s, in its *nova* style on *n
   - Columns are as wide as what is in them, and the name takes the rest; those read together, the three uptimes, stand closer to each other than to the others.
   - No badge and no filled button in a row. The actions of a row are icons, shown on the row under the pointer or in focus, and always on a touch screen; one that is set, a label, always shows.
 - **Filters.** A condition is a chip that reads as a sentence, `Location is not Tor`; pressing it edits it, its ✕ removes it. They are the same on every list.
-- **Asking.** A question opens in a dialog of the page, never the browser's; what was done is said in a toast.
+- **Asking.** A question opens in a dialog of the page, never the browser's, but the one before a link someone else wrote opens: it is the browser's own. What was done is said in a toast.
 
 Each list and each form has all its states:
 

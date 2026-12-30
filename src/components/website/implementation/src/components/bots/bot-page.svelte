@@ -7,6 +7,7 @@
     import { useWebsite } from '@/store/website';
     import { idInAddress } from '@/utils';
     import Ago from '../shared/ago.svelte';
+    import Message from './message.svelte';
     import { copyAddress } from '../shared/copy';
     import Detail, { FACT } from '../shared/detail.svelte';
     import Face from '../shared/face.svelte';
@@ -62,7 +63,7 @@
             <Tile>
                 <div class="grid gap-x-12 gap-y-8 {details.greetingMessage && details.commands.length > 0 ? 'md:grid-cols-2' : ''}">
                     {#if details.greetingMessage}
-                        <div><h2 class="font-medium">First message</h2><p class="mt-4 w-fit max-w-prose rounded-xl rounded-tl-sm bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap">{details.greetingMessage}</p></div>
+                        <div><h2 class="font-medium">First message</h2><div class="mt-4 w-fit max-w-prose rounded-xl rounded-tl-sm bg-muted px-4 py-3"><Message text={details.greetingMessage} /></div></div>
                     {/if}
                     {#if details.commands.length > 0}
                         <div>

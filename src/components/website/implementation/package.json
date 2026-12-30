@@ -26,6 +26,7 @@
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.14.0",
 		"i18n-iso-countries": "^7.14.0",
+		"marked": "^18.4.5",
 		"mode-watcher": "^1.1.0",
 		"moment": "^2.31.0",
 		"nanostores": "^1.5.5",

@@ -73,6 +73,7 @@
 
 @theme inline {
 	--font-sans: 'Geist Variable', sans-serif;
+	--font-mono: ui-monospace, monospace;
 	--color-success: var(--success);
 	--color-map: var(--map);
 	--color-land: var(--land);
