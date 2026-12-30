@@ -7,9 +7,8 @@ FROM dev as base
 WORKDIR /src
 
 COPY components/website/implementation/.npmrc components/website/implementation/package.json components/website/implementation/package-lock.json components/website/implementation/
-RUN cd components/website/implementation && npm ci
-
 COPY apps/website/.npmrc apps/website/package.json apps/website/package-lock.json apps/website/
+# Its postinstall installs the component's packages too.
 RUN cd apps/website && npm ci
 
 COPY components/website components/website
