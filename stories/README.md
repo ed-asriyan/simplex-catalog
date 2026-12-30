@@ -10,6 +10,7 @@ The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) 
 ## Roles
 - **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (the filters they last used, the columns they hid, light or dark, their labels) stays in that browser.
 - **Maintainer** — the person who runs the catalog. They approve the bots visitors add, in the catalog's Supabase project, not on the website.
+- **Bot's owner** — whoever runs a bot the catalog lists, and sees what the bot sees in SimpleX. The catalog is one of the bot's contacts while it checks the bot.
 
 ## Conventions
 - A page is named by its address, the part after the website's own: `/#/servers`, `/#/servers/<id>`, `/#/bots`, `/#/bots/<id>`, `/#/relays`, `/#/relays/<id>`, `/#/faq`, where `<id>` is the catalog's id of what the page is about. A control is named as the page labels it (**Add server**, the **Status** filter), and one that is an icon alone by its name, in italics, which it reads on hover (*Copy address*); a link is written as a Markdown link, its text and where it leads (`[Official guide: SMP](https://simplex.chat/docs/server.html)`). A link to another website opens in a new tab.
@@ -337,13 +338,16 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
 - **US-C24b.** As a visitor, when the catalog's check reads the profile at an approved bot's address and the profile no longer lists a command an earlier check found, the bot's page, `/#/bots/<id>`, no longer shows that command among its **Commands**, and shows the commands the profile lists now, a new one among them; when the profile lists none, the page has no **Commands** heading.
 - **US-C25.** As a visitor, when the catalog's check finds that a bot accepted the catalog as a contact within the time limit, the bot shows *Online*, and when it finds it did not, even after a few tries, *Offline*; its *Checked* is the check's time.
 
-  The catalog connects incognito, and deletes the contact once the check is over.
+  The catalog connects incognito.
 - **US-C26.** As a visitor, when the catalog's check finds that a bot's address does not exist, the bot shows what the check before it found, its status, name, description and first message, and its *Checked* is that check's time: nothing new is recorded for it.
 - **US-C27.** As a visitor, when the catalog's check finds no welcome message at a bot's address, and finds what the bot wrote first after accepting the contact, within the time limit, **First message** is that message; when the bot wrote nothing, it is the message an earlier check found, or none.
 - **US-C27b.** As a visitor, when the catalog's check finds a welcome message at a bot's address, **First message** is that message, whatever the bot writes after accepting the contact.
 
   The welcome message is the one SimpleX shows before connecting. The check takes it whether or not the bot accepts the contact, which alone decides *Online* or *Offline* (US-C25).
 - **US-C28.** As a visitor, when the catalog's check of a bot is over, the bot's uptime over 7, 30 and 90 days is the share of the checks of those last days that found it *Online*, and the check is a change in its **Availability history** when it found another status than the one before.
+- **US-C34.** As a bot's owner, when the catalog's check of my bot is over and my bot had accepted it as a contact, my bot is told that the contact was deleted, so it holds no connection, and no queues, for the check.
+
+  The catalog deletes the contact on its side too, with the messages of the chat. It does so for every contact a check made: that of each try, and of a try whose first message could not be read.
 
 ## D. Relays
 The chat relays the catalog lists: their list, a relay's own page, adding a relay, and what the catalog's checks find.
