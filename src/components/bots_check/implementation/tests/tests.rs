@@ -335,7 +335,7 @@ async fn a_check_the_backend_did_not_take_fails_the_run_after_the_others_are_che
     assert_eq!(world.new_visitors().len(), 2);
 }
 
-// US-C25
+// US-C25, US-C34
 #[tokio::test]
 async fn each_check_is_made_as_a_new_visitor() {
     let world = World::with_bots(3);
@@ -415,7 +415,7 @@ async fn an_address_without_a_profile_is_offline_and_no_contact_is_asked() {
     );
 }
 
-// US-C24, US-C25, US-C27
+// US-C24, US-C25, US-C27, US-C34
 #[tokio::test]
 async fn a_bot_that_accepted_and_wrote_has_its_profile_and_greeting_replaced_and_is_online() {
     let world = World::with_bots(1);
@@ -442,7 +442,7 @@ async fn a_bot_that_accepted_and_wrote_has_its_profile_and_greeting_replaced_and
     assert!(log.contains(&Event::FirstMessage(visitor, contact(), TIME_LIMIT)));
 }
 
-// US-C27
+// US-C27, US-C34
 #[tokio::test]
 async fn a_bot_that_accepted_but_wrote_nothing_is_online_and_its_greeting_is_left_as_it_is() {
     let world = World::with_bots(1);
@@ -641,6 +641,57 @@ async fn a_bot_that_is_online_at_once_is_checked_once() {
         .filter(|e| matches!(e, Event::LookUp(..)))
         .count();
     assert_eq!(tries, 1);
+}
+
+// US-C34
+#[tokio::test]
+async fn the_contact_of_every_try_is_deleted_that_of_a_try_whose_first_message_could_not_be_read_too()
+ {
+    let world = World::with_bots(1);
+    let unread = Try {
+        first_message: None,
+        ..answers("bot1")
+    };
+    world.script("bot1", vec![unread.clone(), unread, answers("bot1")]);
+
+    world.app().check_bots(2).await.unwrap();
+
+    let deleted: Vec<(Visitor, Contact)> = world
+        .log()
+        .into_iter()
+        .filter_map(|e| match e {
+            Event::Delete(visitor, contact) => Some((visitor, contact)),
+            _ => None,
+        })
+        .collect();
+    let expected: Vec<(Visitor, Contact)> = world
+        .new_visitors()
+        .into_iter()
+        .map(|visitor| (visitor, contact()))
+        .collect();
+    assert_eq!(expected.len(), 3);
+    assert_eq!(
+        deleted, expected,
+        "each try's contact is deleted once, by the visitor that made it"
+    );
+}
+
+// US-C34: the story says the contact is deleted; that a try whose contact could not be deleted counts as not
+// made, as any step that could not be asked, is the check's own rule.
+#[tokio::test]
+async fn a_try_whose_contact_could_not_be_deleted_is_not_written() {
+    let world = World::with_bots(1);
+    world.script(
+        "bot1",
+        vec![Try {
+            delete: None,
+            ..answers("bot1")
+        }],
+    );
+
+    world.app().check_bots(0).await.unwrap();
+
+    assert!(world.writes().is_empty());
 }
 
 // US-C26

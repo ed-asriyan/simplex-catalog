@@ -116,7 +116,7 @@ flowchart LR
 **Stateful:** No.
 
 ### bots_check
-**Responsible for:** each approved bot the database lists, once a run, in a random order, and again up to the number of retries while it is not online, as a visitor of its own: reading the bot's profile and welcome message from its address, connecting to it, reading what it writes first within its time, deleting the contact; writing the profile, the first message and the check. The first message is the address's welcome message, whether or not the bot accepts the contact, and, without one, what the bot writes first.
+**Responsible for:** each approved bot the database lists, once a run, in a random order, and again up to the number of retries while it is not online, as a visitor of its own: reading the bot's profile and welcome message from its address, connecting to it, reading what it writes first within its time, deleting every contact it accepted and telling it so; writing the profile, the first message and the check. The first message is the address's welcome message, whether or not the bot accepts the contact, and, without one, what the bot writes first.
 
 **Not responsible for:** approving a bot; what a bot's commands do.
 
@@ -130,7 +130,7 @@ flowchart LR
 **Stateful:** No.
 
 ### simplex
-**Responsible for:** the WebSocket API of its app's SimpleX CLI: a server's test (`/_server test`) and, when the server answered, the address for complaints in the information it sent; a relay's test (`/_relay test`) and the profile it answers with; what a visitor of a bot does: a user profile of its own, the plan of a bot's address (its profile, its commands, its welcome message and the link to connect by), connecting, the first message within a time, deleting the contact.
+**Responsible for:** the WebSocket API of its app's SimpleX CLI: a server's test (`/_server test`) and, when the server answered, the address for complaints in the information it sent; a relay's test (`/_relay test`) and the profile it answers with; what a visitor of a bot does: a user profile of its own, the plan of a bot's address (its profile, its commands, its welcome message and the link to connect by), connecting, the first message within a time, deleting the contact and telling the bot so.
 
 **Not responsible for:** what a test's answer means for the catalog (the checks), whether the address a server gives for complaints is a SimpleX address; the CLI and the gateway, which are deployed with its app.
 
