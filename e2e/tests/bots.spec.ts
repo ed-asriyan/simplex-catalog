@@ -628,7 +628,7 @@ test('after a check a bot that accepted the catalog shows Online, one that did n
     await status(page, found);
     await expect(main(page).getByText(new RegExp(`^Checked ${AGO}$`))).toBeVisible();
   }
-  // That the catalog connects incognito and deletes the contact is not seen from outside.
+  // That the catalog connects incognito is not seen from outside.
 });
 
 // US-C26
@@ -665,6 +665,19 @@ test('after each check a bot\'s uptime is the share of the checks that found it 
   expect(await uptimes(page)).toEqual(['100%', '100%', '100%']);
   await expect(changes(page)).toHaveCount(1);
 });
+
+// US-C34
+test('after a check a bot that accepted the catalog is told that the contact was deleted', async () => {
+  // Both of the echo bot's checks connected to it, the silent bot's and the offline one's first check too: every
+  // contact each of them has is one the catalog made and then deleted. The notice may still be on its way.
+  for (const bot of [echo, quiet, flaky]) {
+    const made = bot === flaky ? 1 : 2;
+    await expect.poll(() => bot.contacts(), { message: bot.name, timeout: 60_000 }).toEqual(Array(made).fill('deleted'));
+  }
+});
+
+// US-C34 (the contact of a try whose first message could not be read: the check's CLI failing while it reads cannot
+// be caused from outside; left to the unit tests)
 
 // US-C33: a bot with more than 6 changes would take as many more checks of every bot, minutes each. **Show all 7** is
 // checked on a server's page (US-B65, in volume.spec.ts).

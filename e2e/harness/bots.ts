@@ -159,6 +159,15 @@ export class Bot {
   }
 
   /**
+   * The statuses of the contacts it has, as it sees them in SimpleX: `deleted` once the other side has deleted the
+   * contact and told it, `active` for as long as the bot holds the connection.
+   */
+  async contacts(): Promise<string[]> {
+    const listed = await expect(this.cli.commandAs(this.userId, `/_contacts ${this.userId}`), 'contactsList', this.name);
+    return listed.contacts.map((contact: Event) => contact.contactStatus);
+  }
+
+  /**
    * Stops accepting whoever connects: its address stays, and a request to it goes
    * unanswered, as when a bot's program is down.
    */
