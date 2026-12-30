@@ -757,3 +757,127 @@ test('after a check the first message is the welcome message of the bot\'s addre
   await openBotPage(page, down);
   await firstMessage(page, changed);
 });
+
+// ---- A formatted first message, and its links. Its bot is made here, and after the rest for the same reason as above.
+
+/** A message with every formatting of SimpleX the page shows. */
+const FORMATTED = [
+  '*Bold* and **bolder**, _slanted_, ~struck~ and `typed`.',
+  '',
+  '# Heading',
+  '',
+  '- One',
+  '- Two',
+  '',
+  '> Quoted',
+  '',
+  '```',
+  '/start *now*',
+  '```',
+  '',
+  '[Our rules](https://example.com/rules) or https://example.org/docs',
+].join('\n');
+
+/** The page of a bot whose first message is `FORMATTED`, checked once for all the tests of it. */
+async function openFormattedBot(page: Page): Promise<Bot> {
+  const bot = await once<Bot, SavedBot>(
+    'bots-formatted',
+    async () => {
+      const b = await Bot.create({ name: 'Formatting Bot {}', description: 'Writes with formatting.', welcome: FORMATTED });
+      await bots(page);
+      expect(await add(page, 'bot', b.address)).toBe(SUBMITTED);
+      await approveBot(b.address);
+      await validate('bots');
+      return { value: b, save: b.toJSON() };
+    },
+    (saved) => Bot.revive(saved),
+  );
+  await openBotPage(page, bot);
+  await expect(page.getByRole('heading', { name: 'First message' })).toBeVisible();
+  return bot;
+}
+
+/** The links of the first message, and the address each leads to. */
+const LINKS = [['Our rules', 'https://example.com/rules'], ['https://example.org/docs', 'https://example.org/docs']] as const;
+const link = (page: Page, name: string) => main(page).getByRole('link', { name, exact: true });
+
+/** Answers every question the page asks from now on; returns what it asked. */
+function answer(page: Page, ok: boolean): string[] {
+  const asked: string[] = [];
+  page.on('dialog', async (dialog) => {
+    asked.push(`${dialog.type()}: ${dialog.message()}`);
+    await (ok ? dialog.accept() : dialog.dismiss());
+  });
+  return asked;
+}
+
+/** The tabs opened from now on. */
+function tabs(page: Page): Page[] {
+  const opened: Page[] = [];
+  page.context().on('page', (tab) => opened.push(tab));
+  return opened;
+}
+
+// US-C12
+test('the first message of a bot is formatted as in SimpleX', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  await openFormattedBot(page);
+  const shown = main(page);
+  await expect(shown.getByRole('strong')).toHaveText(['Bold', 'bolder']);
+  await expect(shown.getByRole('emphasis')).toHaveText(['slanted']);
+  // What is struck through has no role of its own in every element that draws it: it is read by how it looks.
+  await expect(shown.getByText('struck', { exact: true })).toHaveCSS('text-decoration-line', 'line-through');
+  // A word of code, and a block of it, kept as written.
+  await expect(shown.getByRole('code')).toHaveText(['typed', '/start *now*']);
+  await expect(shown.getByRole('heading', { name: 'Heading', exact: true })).toBeVisible();
+  await expect(shown.getByRole('listitem')).toHaveText(['One', 'Two']);
+  await expect(shown.getByRole('blockquote')).toHaveText('Quoted');
+  for (const [name] of LINKS) await expect(link(page, name)).toBeVisible();
+  // The marks themselves are not shown.
+  for (const mark of ['**', '_slanted_', '~struck~', '`', '# Heading', '- One', '> Quoted', '](']) {
+    await expect(shown).not.toContainText(mark);
+  }
+  await looks(page, 'bot-formatted-message', botMasked(page));
+});
+
+// US-C34
+test('a link of the first message asks before it opens, and opens no other way', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  await openFormattedBot(page);
+  const asked = answer(page, false);
+  const opened = tabs(page);
+  for (const [name, url] of LINKS) {
+    await link(page, name).click();
+    await expect.poll(() => asked.splice(0)).toEqual([`confirm: Open ${url}?`]);
+  }
+  for (const [name] of LINKS) {
+    await link(page, name).click({ button: 'middle' });
+    await link(page, name).click({ modifiers: ['ControlOrMeta'] });
+  }
+  // A tab would be there by now: nothing else tells that none is coming.
+  await page.waitForTimeout(1_000);
+  expect(opened).toHaveLength(0);
+});
+
+// US-C35
+test('OK to the question about a link opens its address in a new tab', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  await openFormattedBot(page);
+  answer(page, true);
+  for (const [name, url] of LINKS) expect(await opensTab(page, link(page, name))).toBe(url);
+});
+
+// US-C36
+test('Cancel to the question about a link opens nothing', async ({ page }) => {
+  test.setTimeout(1_500_000);
+  const bot = await openFormattedBot(page);
+  const asked = answer(page, false);
+  const opened = tabs(page);
+  const address = page.url();
+  await link(page, 'Our rules').click();
+  await expect.poll(() => asked.length).toBe(1);
+  await page.waitForTimeout(1_000);
+  expect(opened).toHaveLength(0);
+  expect(page.url()).toBe(address);
+  await expect(page.getByRole('heading', { level: 1, name: bot.name, exact: true })).toBeVisible();
+});
