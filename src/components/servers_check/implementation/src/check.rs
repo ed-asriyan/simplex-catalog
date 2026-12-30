@@ -64,7 +64,8 @@ impl<O: Outbound> ServersCheck<O> {
     }
 
     async fn check_server(&self, server: &Server, retry_count: u32) -> Result<(), RunError> {
-        let url = server_url(server);
+        let authority = authority(server);
+        let url = server_url(server, &authority);
         info!("Checking server status: {url}");
         let Some(ServerTest {
             availability,
@@ -76,7 +77,7 @@ impl<O: Outbound> ServersCheck<O> {
         };
         info!("Server check result: {availability:?}");
 
-        let host = parse_origin(&server.host);
+        let host = parse_origin(&authority);
         let country = match host.overlay() {
             Some(overlay) => Some(overlay.to_string()),
             None => self.outbound.country(&host.value).await,
@@ -133,11 +134,20 @@ impl<O: Outbound> Inbound for ServersCheck<O> {
     }
 }
 
-/// The address a server is tested by: its protocol, its identity and its host.
-fn server_url(server: &Server) -> String {
+/// The server's host, with `:<port>` after it when the port is not the default of its protocol, which the
+/// database keeps as none (US-B44).
+fn authority(server: &Server) -> String {
+    match server.port {
+        Some(port) => format!("{}:{port}", server.host),
+        None => server.host.clone(),
+    }
+}
+
+/// The address a server is tested by: its protocol, its identity, its host and its port, when it has one.
+fn server_url(server: &Server, authority: &str) -> String {
     let scheme = match server.protocol {
         Protocol::Smp => "smp",
         Protocol::Xftp => "xftp",
     };
-    format!("{scheme}://{}@{}", server.identity, server.host)
+    format!("{scheme}://{}@{authority}", server.identity)
 }
