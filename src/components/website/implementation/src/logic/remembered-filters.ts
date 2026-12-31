@@ -6,7 +6,7 @@ const isTexts = (value: unknown): value is string[] => Array.isArray(value) && v
 
 const isCondition = (value: unknown): value is VisitorCondition =>
     isObject(value) && typeof value.field === 'string' && typeof value.asked === 'string' && isTexts(value.values);
-const isGroups = (value: unknown): value is VisitorGroups =>
+export const isGroups = (value: unknown): value is VisitorGroups =>
     Array.isArray(value) && value.every(group => Array.isArray(group) && group.every(isCondition));
 
 /** What a visit from before the conditions kept, of the kinds it kept them: an uptime as a share. */

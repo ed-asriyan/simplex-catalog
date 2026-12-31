@@ -31,7 +31,7 @@
         { path: 'faq', component: FAQ },
     ];
 
-    const { ports, countries } = useWebsite();
+    const { ports, countries, replaced } = useWebsite();
     countries.load();
 
     const DIRECTORY = 'https://simplex.chat/directory/';
@@ -65,6 +65,10 @@
     let systemDark = $state(system.matches);
     system.addEventListener('change', () => systemDark = system.matches);
     let theme = $state(ports.appearance.theme());
+    $effect(() => {
+        void $replaced;
+        theme = ports.appearance.theme();
+    });
     let dark = $derived(theme ? theme === 'dark' : systemDark);
     const switchTheme = () => {
         theme = dark ? 'light' : 'dark';

@@ -27,8 +27,8 @@ export class LabelsStore implements Readable<Labels> {
         this.store.set(this.port.current());
     }
 
-    replace(labels: Labels) {
-        this.port.replace(labels);
+    /** The labels were put in place of others, as an import does (US-F4). */
+    reload() {
         this.store.set(this.port.current());
     }
 }

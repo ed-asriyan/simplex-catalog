@@ -67,7 +67,7 @@
     }
 
     let { list, noun, state: listed, fields, first, own, status, sizes, nameOf, picked, pick, lead, name, cell, tail, card, bulk }: Props = $props();
-    const { appearance } = useWebsite().ports;
+    const { ports: { appearance }, replaced } = useWebsite();
 
     let columns: Column[] = $derived([
         ...own, { id: status, name: 'Status' }, ...UPTIMES, { id: 'last_check', name: 'Checked', class: 'pl-8', room: MIDDLE }, { id: 'created_at', name: 'Added', room: WIDE },
@@ -76,6 +76,10 @@
     // A table is of one list as long as it is there.
     // svelte-ignore state_referenced_locally
     let hidden = $state.raw(new Set(appearance.hiddenColumns(list)));
+    $effect(() => {
+        void $replaced;
+        hidden = new Set(appearance.hiddenColumns(list));
+    });
     let shown = $derived(columns.filter(({ id }) => !hidden.has(id)));
     const show = (id: string, on: boolean) => {
         hidden = new Set(on ? [...hidden].filter(other => other !== id) : [...hidden, id]);

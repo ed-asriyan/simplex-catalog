@@ -6,23 +6,29 @@
     import Save from '@lucide/svelte/icons/save';
     import { tick } from 'svelte';
     import { toast } from 'svelte-sonner';
-    import type { ListName } from '@/ports';
+    import type { ListName, QuickFilter } from '@/ports';
     import { Button } from '@/components/ui/button';
     import * as Dialog from '@/components/ui/dialog';
     import * as Menu from '@/components/ui/dropdown-menu';
     import { Input } from '@/components/ui/input';
+    import { useWebsite } from '@/store/website';
     import type { Groups } from './conditions';
-    import { presetsOf, type Preset } from './presets';
-    import { same, savedStub, type Saved } from './saved-stub.svelte';
 
     let { list, groups, change }: { list: ListName; groups: Groups; change: (groups: Groups) => void } = $props();
 
-    type Asked = { what: 'save' } | { what: 'rename' | 'replace' | 'delete'; saved: Saved };
+    type Asked = { what: 'save' } | { what: 'rename' | 'replace' | 'delete'; saved: QuickFilter };
 
-    let presets = $derived(presetsOf(list));
-    let all = $derived(savedStub.list(list));
+    const { ports: { savedFilters }, replaced } = useWebsite();
+    /** How many times the saved filters were changed here: the browser does not say when it keeps others. */
+    let changed = $state(0);
+    let presets = $derived(savedFilters.presets(list));
+    let all = $derived.by(() => {
+        void changed;
+        void $replaced;
+        return savedFilters.saved(list);
+    });
     /** Whether the list's conditions are not those of any quick filter. */
-    let unsaved = $derived(groups.length > 0 && ![...presets, ...all].some(filter => same(filter.groups, groups)));
+    let unsaved = $derived(groups.length > 0 && ![...presets, ...all].some(filter => savedFilters.matches(filter.groups, groups)));
     let open = $state(false);
     /** What the dialog asks; it stays while the dialog closes, so what it reads does not change. */
     let asked = $state.raw<Asked>({ what: 'save' });
@@ -48,32 +54,37 @@
             ?? box?.parentElement?.querySelector<HTMLElement>('[aria-label="Filters"] button');
         next?.focus();
     };
-    const take = (saved: Saved | Preset) => change(saved.groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] }))));
+    const take = (saved: QuickFilter) => change(saved.groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] }))));
 
+    const move = (filter: string, by: -1 | 1) => {
+        savedFilters.move(list, filter, by);
+        changed++;
+    };
     const named = (event: SubmitEvent) => {
         event.preventDefault();
         const to = name.trim();
         if (!to || (asked.what !== 'save' && asked.what !== 'rename')) return;
-        if (presets.some(preset => preset.name.toLowerCase() === to.toLowerCase())
-            || savedStub.taken(list, to, asked.what === 'rename' ? asked.saved : undefined)) {
-            error = 'A filter with this name already exists';
+        const done = asked.what === 'save' ? savedFilters.save(list, to, groups) : savedFilters.rename(list, asked.saved.name, to);
+        if (!done.ok) {
+            error = done.error;
             return;
         }
-        if (asked.what === 'save') savedStub.save(list, to, groups);
-        else savedStub.rename(list, asked.saved, to);
+        changed++;
         at = to;
         open = false;
         toast.success(asked.what === 'save' ? 'Filter saved' : 'Filter renamed');
     };
     const replace = () => {
         if (asked.what !== 'replace') return;
-        savedStub.replace(list, asked.saved, groups);
+        savedFilters.replace(list, asked.saved.name, groups);
+        changed++;
         open = false;
         toast.success('Filter replaced');
     };
     const remove = () => {
         if (asked.what !== 'delete') return;
-        savedStub.remove(list, asked.saved);
+        savedFilters.remove(list, asked.saved.name);
+        changed++;
         open = false;
         toast.success('Filter deleted');
     };
@@ -85,11 +96,11 @@
     {#if presets.length > 0 || all.length > 0 || unsaved}
         <div class="mb-3 flex flex-wrap items-center gap-1.5 border-b pb-3" role="group" aria-label="Quick filters">
             {#each presets as preset (preset.name)}
-                {@const current = same(preset.groups, groups)}
+                {@const current = savedFilters.matches(preset.groups, groups)}
                 <Button variant="outline" data-chip={preset.name} aria-pressed={current} class="max-md:h-11 {current ? 'border-ring bg-muted' : 'font-normal'}" onclick={() => take(preset)}>{preset.name}</Button>
             {/each}
             {#each all as saved, place (saved.name)}
-                {@const current = same(saved.groups, groups)}
+                {@const current = savedFilters.matches(saved.groups, groups)}
                 <div class="inline-flex h-8 max-w-full items-center rounded-lg border text-sm max-md:h-11 {current ? 'border-ring bg-muted font-medium' : 'bg-card dark:bg-input/30'}">
                     <button type="button" data-chip={saved.name} aria-pressed={current} title={saved.name} onclick={() => take(saved)}
                         class="h-full min-w-0 truncate rounded-l-lg pr-1.5 pl-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">{saved.name}</button>
@@ -99,8 +110,8 @@
                     <Menu.Root>
                         <Menu.Trigger>{#snippet child({ props })}<button {...props} type="button" class="{ICON} rounded-r-lg" aria-label="Actions for {saved.name}" title="Actions for {saved.name}"><More class="size-3.5" /></button>{/snippet}</Menu.Trigger>
                         <Menu.Content align="end" class="w-44" collisionPadding={8}>
-                            <Menu.Item class="max-md:min-h-11" disabled={place === 0} onSelect={() => savedStub.move(list, saved.name, place - 1)}>Move left</Menu.Item>
-                            <Menu.Item class="max-md:min-h-11" disabled={place === all.length - 1} onSelect={() => savedStub.move(list, saved.name, place + 1)}>Move right</Menu.Item>
+                            <Menu.Item class="max-md:min-h-11" disabled={place === 0} onSelect={() => move(saved.name, -1)}>Move left</Menu.Item>
+                            <Menu.Item class="max-md:min-h-11" disabled={place === all.length - 1} onSelect={() => move(saved.name, 1)}>Move right</Menu.Item>
                             <Menu.Separator />
                             <Menu.Item class="max-md:min-h-11" onSelect={() => ask({ what: 'rename', saved })}>Rename</Menu.Item>
                             <Menu.Item variant="destructive" class="max-md:min-h-11" onSelect={() => ask({ what: 'delete', saved })}>Delete</Menu.Item>

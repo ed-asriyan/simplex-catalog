@@ -108,7 +108,7 @@ export interface WorldMap {
     countries(): Promise<Result<WorldTopology>>;
 }
 
-/** Where the website is served from, and what time it is there: they name the file the labels are saved to (US-F2). */
+/** Where the website is served from, and what time it is there: they name the file an export is saved to (US-F2). */
 export interface Environment {
     /** The host the website is served from. */
     host: string;
