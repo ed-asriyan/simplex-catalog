@@ -64,10 +64,9 @@
         tail?: Snippet<[T]>;
         card: Snippet<[T]>;
         bulk?: Snippet<[T[]]>;
-        menu?: Snippet;
     }
 
-    let { list, noun, state: listed, fields, first, own, status, sizes, nameOf, picked, pick, lead, name, cell, tail, card, bulk, menu }: Props = $props();
+    let { list, noun, state: listed, fields, first, own, status, sizes, nameOf, picked, pick, lead, name, cell, tail, card, bulk }: Props = $props();
     const { appearance } = useWebsite().ports;
 
     let columns: Column[] = $derived([
@@ -113,7 +112,7 @@
 {/snippet}
 
 <Tile bind:ref={tile}>
-    <Builder {fields} groups={listed.groups} change={groups => listed.filter(groups)} />
+    <Builder {list} {fields} groups={listed.groups} change={groups => listed.filter(groups)} />
 
     <div class="mt-6 flex flex-wrap items-center gap-2 pb-2">
         {#if listed.read}<span class="text-sm" role="status"><b class="font-medium tabular-nums">{listed.total}</b> {noun}{listed.total === 1 ? '' : 's'}</span>{/if}
@@ -128,7 +127,6 @@
                     {/each}
                 </Menu.Content>
             </Menu.Root>
-            {@render menu?.()}
         </div>
     </div>
 

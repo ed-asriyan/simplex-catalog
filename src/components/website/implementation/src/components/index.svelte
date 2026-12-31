@@ -21,6 +21,7 @@
     import Relays from './relays/index.svelte';
     import Servers from './servers/index.svelte';
     import Sponsors from './sponsors.svelte';
+    import Transfer from './transfer/transfer.svelte';
 
     const routes: RouteConfig[] = [
         { path: '', hooks: { pre: () => { goto('/#/servers'); } } },
@@ -125,6 +126,7 @@
 
 <footer class="mx-auto max-w-[1280px] px-6 pt-4 pb-12 text-sm text-muted-foreground sm:px-12">
     <p>The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.<br />Servers, bots and relays that have been inactive for 90 days or more may be removed from the directory.</p>
+    <div class="mt-4"><Transfer /></div>
     <p class="mt-4 max-lg:hidden 2xl:hidden"><Sponsors /></p>
     <p class="mt-4">Powered by{#each credits as [name, href] (name)}{' · '}<a class="underline-offset-4 hover:underline" {href} target="_blank" rel="noopener noreferrer">{name}</a>{/each}</p>
     <p class="mt-4"><a class="underline-offset-4 hover:underline" href="https://asriyan.me" target="_blank" rel="noopener noreferrer">Ed Asriyan</a></p>

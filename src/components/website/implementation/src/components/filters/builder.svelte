@@ -6,8 +6,10 @@
     import { Button } from '@/components/ui/button';
     import { askedText, valueText, type Condition, type Field, type Groups } from './conditions';
     import Picker from './picker.svelte';
+    import Saved from './saved.svelte';
+    import type { ListName } from '@/ports';
 
-    let { fields, groups, change }: { fields: Field[]; groups: Groups; change: (groups: Groups) => void } = $props();
+    let { list, fields, groups, change }: { list: ListName; fields: Field[]; groups: Groups; change: (groups: Groups) => void } = $props();
 
     // What was pressed may be gone once the conditions change: the focus goes to the one that did, or to the next.
     let box = $state<HTMLElement>();
@@ -63,14 +65,18 @@
                 <Picker {fields} apply={condition => add(groups.length, condition)}>
                     {#snippet trigger(props)}<Button {...props} variant="ghost" class="text-muted-foreground max-md:h-11"><Plus />Or</Button>{/snippet}
                 </Picker>
-                <Button variant="ghost" class="text-muted-foreground max-md:h-11 sm:ml-auto" onclick={() => { next = 0; change([]); }}>Clear all</Button>
+                <div class="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+                    <Button variant="ghost" class="text-muted-foreground max-md:h-11" onclick={() => { next = 0; change([]); }}>Clear all</Button>
+                    <Saved {list} {groups} {change} />
+                </div>
             {/if}
         </div>
     {:else}
-        <div>
+        <div class="flex flex-wrap items-center gap-1.5">
             <Picker {fields} apply={condition => add(0, condition)}>
                 {#snippet trigger(props)}<Button {...props} variant="outline" class="max-md:h-11"><Filter />Add filter</Button>{/snippet}
             </Picker>
+            <Saved {list} {groups} {change} />
         </div>
     {/each}
 </div>
