@@ -1,6 +1,6 @@
 <script lang="ts">
-    // A list's quick filters: its saved filters in a row, one click from being the list's conditions, and saving,
-    // ordering, renaming, replacing and deleting them (US-E12…US-E22).
+    // A list's quick filters in a row, one click from being the list's conditions: the website's own, then the saved
+    // ones, and saving, ordering, renaming, replacing and deleting those (US-E12…US-E22).
     import More from '@lucide/svelte/icons/ellipsis';
     import Add from '@lucide/svelte/icons/plus';
     import Save from '@lucide/svelte/icons/save';
@@ -12,15 +12,17 @@
     import * as Menu from '@/components/ui/dropdown-menu';
     import { Input } from '@/components/ui/input';
     import type { Groups } from './conditions';
+    import { presetsOf, type Preset } from './presets';
     import { same, savedStub, type Saved } from './saved-stub.svelte';
 
     let { list, groups, change }: { list: ListName; groups: Groups; change: (groups: Groups) => void } = $props();
 
     type Asked = { what: 'save' } | { what: 'rename' | 'replace' | 'delete'; saved: Saved };
 
+    let presets = $derived(presetsOf(list));
     let all = $derived(savedStub.list(list));
-    /** Whether the list's conditions are not yet saved under any name. */
-    let unsaved = $derived(groups.length > 0 && !all.some(saved => same(saved.groups, groups)));
+    /** Whether the list's conditions are not those of any quick filter. */
+    let unsaved = $derived(groups.length > 0 && ![...presets, ...all].some(filter => same(filter.groups, groups)));
     let open = $state(false);
     /** What the dialog asks; it stays while the dialog closes, so what it reads does not change. */
     let asked = $state.raw<Asked>({ what: 'save' });
@@ -46,13 +48,14 @@
             ?? box?.parentElement?.querySelector<HTMLElement>('[aria-label="Filters"] button');
         next?.focus();
     };
-    const take = (saved: Saved) => change(saved.groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] }))));
+    const take = (saved: Saved | Preset) => change(saved.groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] }))));
 
     const named = (event: SubmitEvent) => {
         event.preventDefault();
         const to = name.trim();
         if (!to || (asked.what !== 'save' && asked.what !== 'rename')) return;
-        if (savedStub.taken(list, to, asked.what === 'rename' ? asked.saved : undefined)) {
+        if (presets.some(preset => preset.name.toLowerCase() === to.toLowerCase())
+            || savedStub.taken(list, to, asked.what === 'rename' ? asked.saved : undefined)) {
             error = 'A filter with this name already exists';
             return;
         }
@@ -79,8 +82,12 @@
 </script>
 
 <div bind:this={box}>
-    {#if all.length > 0 || unsaved}
+    {#if presets.length > 0 || all.length > 0 || unsaved}
         <div class="mb-3 flex flex-wrap items-center gap-1.5 border-b pb-3" role="group" aria-label="Quick filters">
+            {#each presets as preset (preset.name)}
+                {@const current = same(preset.groups, groups)}
+                <Button variant="outline" data-chip={preset.name} aria-pressed={current} class="max-md:h-11 {current ? 'border-ring bg-muted' : 'font-normal'}" onclick={() => take(preset)}>{preset.name}</Button>
+            {/each}
             {#each all as saved, place (saved.name)}
                 {@const current = same(saved.groups, groups)}
                 <div class="inline-flex h-8 max-w-full items-center rounded-lg border text-sm max-md:h-11 {current ? 'border-ring bg-muted font-medium' : 'bg-card dark:bg-input/30'}">
