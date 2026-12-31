@@ -23,8 +23,8 @@ How a visitor gets from page to page: the website's root, the header and its men
 
 ### The header and the menu
 - **US-A1.** As a visitor, when I open the website at its root, `/` or `/#/`, I am taken to `/#/servers`.
-- **US-A2.** As a visitor, when I open any page on a computer, its header, which stays in sight as the page scrolls, shows the logo **SimpleX Catalog** and the menu **Servers**, **Bots**, **Relays**, **Groups**, **Channels**, **Themes**, **FAQ**, each with its icon, the item of the page I am on marked; on its right, on a wide computer, the sponsor buttons of US-A13, and on every computer the link **Join the chat** (hover: *Join the group chat @ SimpleX!*) and the icons *Import and export*, *View source on GitHub* and *Switch theme*.
-- **US-A3.** As a visitor, when I open any page on a phone, its header, which stays in sight as the page scrolls, shows a button, *Open menu*, the logo **SimpleX Catalog**, and the icons *Import and export*, *View source on GitHub* and *Switch theme*.
+- **US-A2.** As a visitor, when I open any page on a computer, its header, which stays in sight as the page scrolls, shows the logo **SimpleX Catalog** and the menu **Servers**, **Bots**, **Relays**, **Groups**, **Channels**, **Themes**, **FAQ**, each with its icon, the item of the page I am on marked; on its right, on a wide computer, the sponsor buttons of US-A13, and on every computer the link **Join the chat** (hover: *Join the group chat @ SimpleX!*) and the icons *View source on GitHub* and *Switch theme*.
+- **US-A3.** As a visitor, when I open any page on a phone, its header, which stays in sight as the page scrolls, shows a button, *Open menu*, the logo **SimpleX Catalog**, and the icons *View source on GitHub* and *Switch theme*.
 - **US-A4.** As a visitor, when I tap *Open menu* on a phone, the menu slides in at the side: **Servers**, **Bots**, **Relays**, **Groups**, **Channels**, **Themes**, **FAQ**, each with its icon, then **Join the chat**, then the sponsor buttons of US-A13, and its ✕, *Close menu*.
 - **US-A15.** As a visitor, when I tap the menu's ✕ (*Close menu*) on a phone, or tap beside the menu, it closes.
 - **US-A5.** As a visitor, when I click **Servers** in the menu, I am on `/#/servers` (US-B1), the item marked.
@@ -46,11 +46,13 @@ How a visitor gets from page to page: the website's root, the header and its men
   > The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.
   > Servers, bots and relays that have been inactive for 90 days or more may be removed from the directory.
   >
+  > **Import and export** (US-F1)
+  >
   > Powered by · [SimpleX](https://simplex.chat) · [Svelte](https://svelte.dev) · [Supabase](https://supabase.com) · [shadcn-svelte](https://shadcn-svelte.com) · [Lucide](https://lucide.dev)
   >
   > [Ed Asriyan](https://asriyan.me)
 
-  On a computer that is not a wide one, the sponsor buttons are between the first lines and *Powered by*: the GitHub Sponsors button, *Sponsor ed-asriyan* (a frame showing https://github.com/sponsors/ed-asriyan/button), and the link [Donate using Liberapay](https://liberapay.com/ed-asriyan/donate). On a wide computer they are in the header (US-A2), on a phone in the menu (US-A4).
+  On a computer that is not a wide one, the sponsor buttons are between **Import and export** and *Powered by*: the GitHub Sponsors button, *Sponsor ed-asriyan* (a frame showing https://github.com/sponsors/ed-asriyan/button), and the link [Donate using Liberapay](https://liberapay.com/ed-asriyan/donate). On a wide computer they are in the header (US-A2), on a phone in the menu (US-A4).
 ### The FAQ
 - **US-A14.** As a visitor, when I open `/#/faq`, I read the heading **FAQ** and the questions, each with its answer open:
   - **How to deploy your own server?**
@@ -519,7 +521,7 @@ What has no value in a field, the uptime of a server with no check in the last 9
 How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters and the filters they last used of each list, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
 
 ### Export
-- **US-F1.** As a visitor, when I click *Import and export* in the header of any page, it opens **Export** and **Import**.
+- **US-F1.** As a visitor, when I click **Import and export** at the bottom of any page, it opens **Export** and **Import**.
 - **US-F2.** As a visitor, when I click **Export** there, my browser saves everything it keeps for me as `simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json`.
 
 ### Import
