@@ -536,12 +536,12 @@ A **quick filter** is a name and conditions, in their groups, that one click put
 - **US-E23.** As a visitor, when I open `/#/servers`, the row of quick filters begins with **Reliable clearnet** and **Reliable Tor**.
 
   They have no actions: they are only to click, and cannot be changed, moved or deleted. The bots' and the relays' lists have none.
-- **US-E24.** As a visitor, when I click **Reliable clearnet**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 30 days ago` and `Location is not any of 🧅 Tor +2`.
+- **US-E24.** As a visitor, when I click **Reliable clearnet**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 90 days ago` and `Location is not any of 🧅 Tor +2`.
 
-  With `🧅 Tor`, it leaves out `🌿 Yggdrasil` and `🧄 I2P`. The address has `filter=status:is:online;uptime90:min:90;added:older:30;location:not:tor,yggdrasil,i2p`.
-- **US-E24b.** As a visitor, when I click **Reliable Tor**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 30 days ago` and `Location is 🧅 Tor`.
+  With `🧅 Tor`, it leaves out `🌿 Yggdrasil` and `🧄 I2P`. The address has `filter=status:is:online;uptime90:min:90;added:older:90;location:not:tor,yggdrasil,i2p`.
+- **US-E24b.** As a visitor, when I click **Reliable Tor**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 90 days ago` and `Location is 🧅 Tor`.
 
-  The address has `filter=status:is:online;uptime90:min:90;added:older:30;location:is:tor`.
+  The address has `filter=status:is:online;uptime90:min:90;added:older:90;location:is:tor`.
 
 ## F. Moving to another device
 How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters, in their order, and the filters they last used of each list, with the bots' search, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.

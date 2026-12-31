@@ -12,7 +12,7 @@ export interface Preset {
 const online = condition('status', 'is', 'online');
 const reliable = condition('uptime90', 'min', '90');
 // An uptime counts from the first check, so a server just added would have 100% without having shown anything.
-const known = condition('added', 'older', '30');
+const known = condition('added', 'older', '90');
 
 const PRESETS: Record<ListName, Preset[]> = {
     servers: [
