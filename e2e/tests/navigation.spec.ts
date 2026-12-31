@@ -136,6 +136,11 @@ test.describe('on a computer', () => {
     }
     await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toBeVisible();
     await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toHaveAttribute('src', 'https://github.com/sponsors/ed-asriyan/button');
+    // Below the notices, above the sponsor buttons.
+    const transfer = footer(page).getByRole('button', { name: 'Import and export', exact: true });
+    const top = async (target: ReturnType<Page['locator']>) => (await target.boundingBox())!.y;
+    expect(await top(transfer)).toBeGreaterThan(await top(footer(page).getByText('The website is not affiliated')));
+    expect(await top(transfer)).toBeLessThan(await top(footer(page).getByTitle('Sponsor ed-asriyan')));
   });
 });
 
@@ -204,6 +209,7 @@ test.describe('on a phone', () => {
     await expect(footer(page)).toContainText('The website is not affiliated with the SimpleX team.');
     await expect(footer(page).getByTitle('Sponsor ed-asriyan')).toBeHidden();
     await expect(footer(page).getByRole('link', { name: 'Donate using Liberapay' })).toBeHidden();
+    await expect(footer(page).getByRole('button', { name: 'Import and export', exact: true })).toBeVisible();
   });
 });
 
