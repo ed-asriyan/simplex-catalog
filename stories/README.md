@@ -46,11 +46,13 @@ How a visitor gets from page to page: the website's root, the header and its men
   > The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.
   > Servers, bots and relays that have been inactive for 90 days or more may be removed from the directory.
   >
-  > **Import and export** (US-F1)
+  > **Import and export**
   >
   > Powered by · [SimpleX](https://simplex.chat) · [Svelte](https://svelte.dev) · [Supabase](https://supabase.com) · [shadcn-svelte](https://shadcn-svelte.com) · [Lucide](https://lucide.dev)
   >
   > [Ed Asriyan](https://asriyan.me)
+
+  **Import and export** is a button (US-F1).
 
   On a computer that is not a wide one, the sponsor buttons are between **Import and export** and *Powered by*: the GitHub Sponsors button, *Sponsor ed-asriyan* (a frame showing https://github.com/sponsors/ed-asriyan/button), and the link [Donate using Liberapay](https://liberapay.com/ed-asriyan/donate). On a wide computer they are in the header (US-A2), on a phone in the menu (US-A4).
 ### The FAQ
@@ -85,7 +87,7 @@ A server is its type, its identity, its host and its port. The host is a host na
   >
   > 12 online · 3 on Tor · 5 countries
 
-  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the quick filters (US-E14, US-E23) and the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
+  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the quick filters (US-E14, US-E23) and the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52) and **Columns** (US-B57); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
 
   The counts are computed from the servers found online at their latest check:
   - **online** — the total number of servers online at their latest check;
@@ -472,6 +474,8 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 
 What has no value in a field, the uptime of a server with no check in the last 90 days, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
 
+A **quick filter** is a name and conditions, in their groups, that one click puts on the list: the servers' list has two of the website's own, and a visitor saves their own on each of the three lists. A quick filter **matches** the list when its conditions are the list's, in whatever order the groups, their conditions and their values are. A saved filter holds the conditions alone, not the sort, the page or the bots' search; each list has its own, saved in my browser, for me only, and there when I come back.
+
 ### Adding conditions
 - **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or** and **Clear all** at the end of the last.
 
@@ -493,23 +497,21 @@ What has no value in a field, the uptime of a server with no check in the last 9
 - **US-E11.** As a visitor, when I click **Clear all filters**, there is no condition, and the list shows everything.
 
 ### Quick filters
-A **quick filter** is a name and conditions, in their groups, that one click puts on the list: the servers' list has two of the website's own, and a visitor saves their own on each of the three lists. A quick filter **matches** the list when its conditions are the list's, in whatever order the groups, their conditions and their values are. A saved filter holds the conditions alone, not the sort, the page or the bots' search; each list has its own, saved in my browser, for me only, and there when I come back.
-
 - **US-E14.** As a visitor, when I open a list, I see above its conditions its quick filters, in one row that wraps: the website's own (US-E23), then those I saved, in the order I put them in:
 
-  - a saved filter is its name, cut with `…` when it does not fit, and *Actions for Reliable in Germany*;
+  - a saved filter is its name, cut with `…` when it does not fit (whole on hover), and *Actions for Reliable in Germany*;
   - the quick filter that matches the list is marked as chosen;
   - when the list has conditions and no quick filter matches them, each saved filter also has *Save current filters to Reliable in Germany*, and at the end of the row is **Save as new filter**.
 
   A list with no quick filter and nothing to save has no such row.
 - **US-E15.** As a visitor, when I click the saved filter `Reliable in Germany` in that row, its conditions are the list's, in place of those it had.
 
-  They apply as conditions I add do: from the first page, into the page's address, and remembered.
+  They apply from the first page, go into the page's address and are remembered. On `/#/bots`, the search stays.
 - **US-E12.** As a visitor, when I click **Save as new filter**, a dialog opens, **Save filter**, with a field, **Name**, **Cancel**, and **Save filter**, disabled while the name is empty.
-- **US-E13.** As a visitor, when I type `Reliable in Germany` there and click **Save filter**, the dialog closes, I am told "Filter saved", and the filter is the last in the row.
+- **US-E13.** As a visitor, when I click **Save filter** with `Reliable in Germany` in **Name**, the dialog closes, I am told "Filter saved", and the filter is the last in the row.
 
-  A name is kept without the spaces around it.
-- **US-E13b.** As a visitor, when I save a filter under a name that another quick filter of the list has, in any case, I am told "A filter with this name already exists" under the field, the dialog stays open, and nothing is saved.
+  A name is kept without the spaces around it. Pressing Enter in **Name** does the same.
+- **US-E13b.** As a visitor, when I click **Save filter** on `/#/servers` with `reliable tor` in **Name**, the name of another quick filter of the list in another case, I am told "A filter with this name already exists" under the field, the dialog stays open, and nothing is saved.
 - **US-E18.** As a visitor, when I click *Save current filters to Reliable in Germany*, a dialog, **Replace filter**, asks me, with **Cancel** and **Replace filter**:
 
   > The conditions saved as "Reliable in Germany" will be replaced by those of the list.
@@ -517,16 +519,18 @@ A **quick filter** is a name and conditions, in their groups, that one click put
 - **US-E25.** As a visitor, when I click *Actions for Reliable in Germany*, it opens **Move left**, **Move right**, **Rename** and **Delete**.
 
   **Move left** is disabled for the first of my saved filters, **Move right** for the last.
-- **US-E26.** As a visitor, when I click **Move left** there, the filter changes places with the saved filter before it.
-- **US-E27.** As a visitor, when I click **Move right** there, the filter changes places with the saved filter after it.
+- **US-E26.** As a visitor, when I click **Move left** in *Actions for Reliable in Germany*, the filter changes places with the saved filter before it.
+- **US-E27.** As a visitor, when I click **Move right** in *Actions for Reliable in Germany*, the filter changes places with the saved filter after it.
 - **US-E16.** As a visitor, when I click **Rename** there, a dialog opens, **Rename filter**, with **Name** holding its name, **Cancel**, and **Rename**, disabled while the name is empty.
-- **US-E17.** As a visitor, when I type `Germany` there and click **Rename**, the dialog closes, I am told "Filter renamed", and the filter is in its place under that name.
-- **US-E17b.** As a visitor, when I rename a filter to the name another quick filter of the list has, in any case, I am told "A filter with this name already exists" under the field, and the dialog stays open.
+- **US-E17.** As a visitor, when I click **Rename** in **Rename filter** with `Germany` in **Name**, the dialog closes, I am told "Filter renamed", and the filter is in its place under that name.
+
+  A name is kept without the spaces around it. Pressing Enter in **Name** does the same.
+- **US-E17b.** As a visitor, when I click **Rename** in **Rename filter** on `/#/servers` with `reliable tor` in **Name**, the name of another quick filter of the list in another case, I am told "A filter with this name already exists" under the field, and the dialog stays open.
 - **US-E20.** As a visitor, when I click **Delete** there, a dialog, **Delete filter**, asks me, with **Cancel** and **Delete filter**:
 
   > "Reliable in Germany" will be deleted.
 - **US-E21.** As a visitor, when I click **Delete filter** in that dialog, the filter is no longer in the row, and I am told "Filter deleted"; the list's conditions stay.
-- **US-E22.** As a visitor, when I click **Cancel** in a dialog of a saved filter, or press Escape, it closes, and my saved filters stay as they were.
+- **US-E22.** As a visitor, when I click **Cancel** in **Save filter**, **Rename filter**, **Replace filter** or **Delete filter**, or its ✕ (*Close*), or press Escape, it closes, and my saved filters stay as they were.
 
 ### The website's own quick filters
 - **US-E23.** As a visitor, when I open `/#/servers`, the row of quick filters begins with **Reliable clearnet** and **Reliable Tor**.
@@ -540,26 +544,32 @@ A **quick filter** is a name and conditions, in their groups, that one click put
   The address has `filter=status:is:online;uptime90:min:90;added:older:30;location:is:tor`.
 
 ## F. Moving to another device
-How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters, in their order, and the filters they last used of each list, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
+How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters, in their order, and the filters they last used of each list, with the bots' search, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
 
 ### Export
 - **US-F1.** As a visitor, when I click **Import and export** at the bottom of any page, it opens **Export** and **Import**.
 - **US-F2.** As a visitor, when I click **Export** there, my browser saves everything it keeps for me as `simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json`.
 
 ### Import
-- **US-F3.** As a visitor, when I click **Import** there and choose such a file, a dialog, **Import**, asks me, with **Cancel** and **Replace**:
+- **US-F3.** As a visitor, when I click **Import** there and choose `simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json`, a dialog, **Import**, asks me, with **Cancel** and **Replace**:
 
   > Everything saved in this browser will be replaced by the file's:
   >
   > Saved filters: 3
   > Label "added": 3 servers
   > Label "ignored": 1 server
-- **US-F3b.** As a visitor, when I choose a file that is not an export of the catalog, I am told "The file is not an export of SimpleX Catalog", and what my browser keeps stays as it was.
-- **US-F3c.** As a visitor, when I choose a file of labels alone, `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`, the dialog asks me to replace my labels only:
+
+  **Saved filters** counts those of the three lists together.
+- **US-F3b.** As a visitor, when I click **Import** there and choose a file that is not an export of the catalog, I am told "The file is not an export of SimpleX Catalog", and what my browser keeps stays as it was.
+- **US-F3c.** As a visitor, when I click **Import** there and choose a file of labels alone, `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`, a dialog, **Import**, asks me, with **Cancel** and **Replace**:
 
   > The labels in this browser will be replaced by the file's:
   >
   > Label "added": 3 servers
   > Label "ignored": 1 server
+
+  A file of labels alone is a JSON object with a list of servers under `added`, `ignored` or both; a label it does not have is cleared.
 - **US-F4.** As a visitor, when I click **Replace** in that dialog, what the file holds is what my browser keeps, the page I am on shows it, and I am told "Imported".
-- **US-F5.** As a visitor, when I click **Cancel** in that dialog, or press Escape, what my browser keeps stays as it was.
+
+  A list whose address has `filter` keeps those conditions; the file's last used filters are those of a list opened without it. With a file of labels alone, only my labels change. A file with no light or dark chosen leaves mine as it is.
+- **US-F5.** As a visitor, when I click **Cancel** in that dialog, or its ✕ (*Close*), or press Escape, what my browser keeps stays as it was.
