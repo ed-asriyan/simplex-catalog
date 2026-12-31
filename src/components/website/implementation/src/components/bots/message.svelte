@@ -1,11 +1,11 @@
 <!-- What a bot wrote, formatted as SimpleX shows it (US-C12). Its links are not `<a href>`: a middle click or
-     the browser's menu would open one past the question (US-C34). -->
+     the browser's menu would open one past the question (US-C37). -->
 <script lang="ts">
     import { addressOf, blocksOf, type Span } from '@/logic/message';
 
     let { text }: { text: string } = $props();
 
-    /** The browser's own question, then a new tab (US-C34, US-C35, US-C36). */
+    /** The browser's own question, then a new tab (US-C37, US-C35, US-C36). */
     function open(url: string) {
         if (window.confirm(`Open ${addressOf(url)}?`)) window.open(url, '_blank', 'noopener,noreferrer');
     }

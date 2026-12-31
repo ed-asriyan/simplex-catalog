@@ -284,7 +284,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, formatted as in SimpleX (bold, italic, strikethrough, code, headings, lists, quotes, links), line breaks kept;
   - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
   - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
-- **US-C34.** As a visitor, when I click a link in a bot's **First message**, `[text](https://example.com)` or a bare address, the browser asks me:
+- **US-C37.** As a visitor, when I click a link in a bot's **First message**, `[text](https://example.com)` or a bare address, the browser asks me:
 
   > Open https://example.com?
 
