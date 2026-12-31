@@ -11,11 +11,13 @@ export interface Preset {
 
 const online = condition('status', 'is', 'online');
 const reliable = condition('uptime90', 'min', '90');
+// An uptime counts from the first check, so a server just added would have 100% without having shown anything.
+const known = condition('added', 'older', '30');
 
 const PRESETS: Record<ListName, Preset[]> = {
     servers: [
-        { name: 'Reliable clearnet', groups: [[online, reliable, condition('location', 'not', 'tor', 'yggdrasil', 'i2p')]] },
-        { name: 'Reliable Tor', groups: [[online, reliable, condition('location', 'is', 'tor')]] },
+        { name: 'Reliable clearnet', groups: [[online, reliable, known, condition('location', 'not', 'tor', 'yggdrasil', 'i2p')]] },
+        { name: 'Reliable Tor', groups: [[online, reliable, known, condition('location', 'is', 'tor')]] },
     ],
     bots: [],
     relays: [],
