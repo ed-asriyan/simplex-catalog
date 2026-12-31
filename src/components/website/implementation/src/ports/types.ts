@@ -24,6 +24,28 @@ export interface Filters {
     text: string;
 }
 
+/** A quick filter of a list: its name and the conditions it puts there (US-E14, US-E23). */
+export interface QuickFilter {
+    name: string;
+    groups: VisitorGroups;
+}
+
+/** What an export holds: what the browser keeps for the visitor, each as it keeps it (US-F2). */
+export interface Export {
+    version: 1;
+    filters: Partial<Record<ListName, unknown>>;
+    savedFilters: Record<ListName, QuickFilter[]>;
+    labels: Labels;
+    hiddenColumns: Record<TableName, string[]>;
+    /** Absent when none was chosen. */
+    theme?: Theme;
+}
+
+/** What a chosen file holds: everything a browser keeps, or labels alone (US-F3, US-F3c). */
+export type Import =
+    | { everything: true; contents: Export }
+    | { everything: false; labels: Labels };
+
 /** How many a list has online, and in all (US-C1, US-D1). */
 export interface ListCounts {
     online: number;

@@ -30,6 +30,18 @@ export class LocalVisitorStorage implements VisitorStorage {
         return this.save(FILTERS_KEY[list], filters);
     }
 
+    removeFilters(_list: ListName): Result<void> {
+        throw new Error('todo');
+    }
+
+    loadSavedFilters(_list: ListName): Result<unknown | null> {
+        throw new Error('todo');
+    }
+
+    saveSavedFilters(_list: ListName, _filters: unknown): Result<void> {
+        throw new Error('todo');
+    }
+
     loadLabels(): Result<Labels | null> {
         return this.load(LABELS_KEY) as Result<Labels | null>;
     }

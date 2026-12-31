@@ -192,6 +192,25 @@ export class FakeStorage implements VisitorStorage {
         return ok(undefined);
     }
 
+    savedFilters = new Map<ListName, unknown>();
+
+    removeFilters(list: ListName): Result<void> {
+        if (this.saveFailure) return err(this.saveFailure);
+        this.filters.delete(list);
+        return ok(undefined);
+    }
+
+    loadSavedFilters(list: ListName): Result<unknown | null> {
+        if (this.loadFailure) return err(this.loadFailure);
+        return ok(this.savedFilters.has(list) ? this.savedFilters.get(list) : null);
+    }
+
+    saveSavedFilters(list: ListName, filters: unknown): Result<void> {
+        if (this.saveFailure) return err(this.saveFailure);
+        this.savedFilters.set(list, JSON.parse(JSON.stringify(filters)));
+        return ok(undefined);
+    }
+
     loadLabels(): Result<Labels | null> {
         if (this.loadFailure) return err(this.loadFailure);
         return ok(this.labels);

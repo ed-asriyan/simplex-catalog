@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FakeFiles, FakeStorage, err, ok, unwrap } from './fakes';
+import { FakeFiles, FakeStorage } from './fakes';
 import type { Environment } from '../ports';
 import { ServerLabels } from './server-labels';
 
@@ -117,97 +117,9 @@ describe('the added label', () => {
     });
 });
 
-describe('export', () => {
-    // US-F2
-    it('makes the browser save the labels as <host>_labels_<time>.json', () => {
-        labels.toggle('a', 'added');
-        labels.export();
-        expect(files.saved).toHaveLength(1);
-        expect(files.saved[0].name).toBe('simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json');
-        expect(files.saved[0].type).toBe('application/json');
-    });
-
-    // US-F2
-    it('saves the labels as a file that holds them, and imports back as they were', async () => {
-        labels.toggle('a', 'added');
-        labels.toggle('b', 'ignored');
-        labels.export();
-        expect(JSON.parse(files.saved[0].contents)).toEqual({ added: ['a'], ignored: ['b'] });
-
-        files.chosen = ok(files.saved[0].contents);
-        expect(unwrap(await labels.read())).toEqual({ added: ['a'], ignored: ['b'] });
-    });
-
-    // US-F2
-    it('names the file by the time of the export', () => {
-        let now = new Date('2026-11-25T10:00:00.000Z');
-        const clock = new ServerLabels(storage, files, { host: 'h.example', now: () => now });
-        clock.export();
-        now = new Date('2026-11-26T11:30:15.250Z');
-        clock.export();
-        expect(files.saved.map(f => f.name)).toEqual([
-            'h.example_labels_2026-11-25T10:00:00.000Z.json',
-            'h.example_labels_2026-11-26T11:30:15.250Z.json',
-        ]);
-    });
-
-    // US-F2
-    it('exports the label marked as added too, though it is not saved', () => {
-        labels.markAdded('a');
-        labels.export();
-        expect(JSON.parse(files.saved[0].contents).added).toEqual(['a']);
-    });
-});
-
-describe('import', () => {
-    // US-F3
-    it('gives the labels of the file the visitor chooses, changing none yet', async () => {
-        labels.toggle('x', 'added');
-        files.chosen = ok(JSON.stringify({ added: ['a', 'b', 'c'], ignored: ['d'] }));
-        expect(unwrap(await labels.read())).toEqual({ added: ['a', 'b', 'c'], ignored: ['d'] });
-        expect(files.opened).toEqual(['application/json']);
-        expect(labels.current().added).toEqual(['x']);
-    });
-
-    // US-F3
-    it('gives null when the visitor chooses no file', async () => {
-        files.chosen = ok(null);
-        expect(unwrap(await labels.read())).toBeNull();
-    });
-
-    // US-F3
-    it('gives an error when the file cannot be read', async () => {
-        files.chosen = err('Error reading file');
-        expect(await labels.read()).toEqual({ ok: false, error: 'Error reading file' });
-    });
-
-    // US-F3
-    it('gives an error, and does not throw, for a file that is not JSON', async () => {
-        files.chosen = ok('this is not json');
-        const result = await labels.read();
-        expect(result.ok).toBe(false);
-    });
-
-    // US-F3b
-    it('says so of a file that is not one of labels, or has neither label, and changes none', async () => {
-        labels.toggle('x', 'added');
-        for (const contents of ['not JSON', '{}', '[]', '"added"', '{"other": ["a"]}']) {
-            files.chosen = ok(contents);
-            expect(await labels.read(), contents).toEqual({ ok: false, error: 'The file is not a labels file' });
-        }
-        expect(labels.current().added).toEqual(['x']);
-    });
-
-    // US-F3
-    it('gives an error for a file whose labels are not lists of servers', async () => {
-        for (const contents of ['null', '[]', '"added"', '{"added": "a"}', '{"added": [1, 2]}']) {
-            files.chosen = ok(contents);
-            expect((await labels.read()).ok, contents).toBe(false);
-        }
-    });
-
+describe('labels put in place of the visitor\'s', () => {
     // US-F4
-    it('puts the labels of the file in place of the visitor\'s, and saves them', () => {
+    it('puts them in place of the visitor\'s, and saves them', () => {
         labels.toggle('x', 'added');
         labels.toggle('y', 'ignored');
         labels.replace({ added: ['a', 'b'], ignored: [] });
@@ -215,23 +127,15 @@ describe('import', () => {
         expect(storage.labels).toEqual({ added: ['a', 'b'], ignored: [] });
     });
 
-    // US-F3
-    it('has both labels after a file that holds one', () => {
+    // US-F3c
+    it('clears a label that what replaces them does not have', () => {
+        labels.toggle('x', 'ignored');
         labels.replace({ added: ['a'] });
         expect(labels.current()).toEqual({ added: ['a'], ignored: [] });
     });
 
-    // US-F5
-    it('leaves the labels as they were when the visitor cancels, which is not to replace', async () => {
-        labels.toggle('x', 'added');
-        files.chosen = ok(JSON.stringify({ added: ['a'], ignored: [] }));
-        await labels.read();
-        expect(labels.current()).toEqual({ added: ['x'], ignored: [] });
-        expect(storage.labels).toEqual({ added: ['x'], ignored: [] });
-    });
-
-    // US-F3
-    it('still replaces the labels on the page, and does not throw, when the browser does not keep them', () => {
+    // US-F4
+    it('still replaces them on the page, and does not throw, when the browser does not keep them', () => {
         storage.saveFailure = 'quota';
         expect(() => labels.replace({ added: ['a'], ignored: [] })).not.toThrow();
         expect(labels.current().added).toEqual(['a']);

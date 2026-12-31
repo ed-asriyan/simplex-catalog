@@ -33,7 +33,7 @@ it('makes the servers\' table see the labels the visitor sets through the labels
     expect(result.items.map(s => s.uuid)).toEqual(['b']);
 });
 
-// US-B1
+// US-B1, US-E14, US-F2
 it('gives every inbound port, each over the outbound port it needs', async () => {
     const ports = outbound();
     (ports.bots as FakeBotsRead).bots = [bot('a')];
@@ -50,6 +50,7 @@ it('gives every inbound port, each over the outbound port it needs', async () =>
     expect(inbound.filters.recall('bots')).toEqual(left);
     inbound.appearance.chooseTheme('dark');
     expect((ports.storage as FakeStorage).theme).toBe('dark');
-    inbound.labels.export();
-    expect((ports.files as FakeFiles).saved[0].name).toBe('simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json');
+    expect(inbound.savedFilters.save('bots', 'Offline', [[{ field: 'status', asked: 'is', values: ['offline'] }]]).ok).toBe(true);
+    inbound.transfer.export();
+    expect((ports.files as FakeFiles).saved[0].name).toBe('simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json');
 });

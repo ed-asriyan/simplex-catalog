@@ -3,7 +3,7 @@
 // list is a page of it (`types.ts`).
 
 import type {
-    Bot, BotCheck, BotDetails, CountryCount, Filters, Labels, ListCounts, ListName, Page, PageOf, Relay, RelayCheck,
+    Bot, BotCheck, BotDetails, CountryCount, Filters, Import, Labels, ListCounts, ListName, Page, PageOf, QuickFilter, Relay, RelayCheck,
     Result, Server, ServerCheck, Sort, TableName, Theme, VisitorGroups, WorldTopology,
 } from './types';
 
@@ -103,6 +103,36 @@ export interface RememberedFilters {
     remember(list: ListName, filters: Filters): void;
 }
 
+/** The quick filters of the lists: the website's own, and those the visitor saves in this browser (US-E12…US-E27). */
+export interface SavedFilters {
+    /** The website's own for the list, which are only to take (US-E23, US-E24, US-E24b). */
+    presets(list: ListName): QuickFilter[];
+    /** Those the visitor saved of the list, in the order they put them in (US-E14). */
+    saved(list: ListName): QuickFilter[];
+    /** Whether the two are the same conditions, whatever the order of the groups, their conditions and their values (US-E14). */
+    matches(one: VisitorGroups, other: VisitorGroups): boolean;
+    /** Saves the conditions, last, under the name without the spaces around it; an error, to show as it is, when a quick filter of the list has the name in any case (US-E13, US-E13b). */
+    save(list: ListName, name: string, groups: VisitorGroups): Result<void>;
+    /** Refused as `save` is; the filter's own name in another case is its to take (US-E17, US-E17b). */
+    rename(list: ListName, name: string, to: string): Result<void>;
+    /** Gives the saved filter these conditions (US-E19). */
+    replace(list: ListName, name: string, groups: VisitorGroups): void;
+    /** Changes the filter's place with the one before it, or after it; nothing at an end (US-E26, US-E27). */
+    move(list: ListName, name: string, by: -1 | 1): void;
+    /** Forgets the saved filter (US-E21). */
+    remove(list: ListName, name: string): void;
+}
+
+/** Taking everything the browser keeps for the visitor to another one, as a file (US-F2…US-F5). */
+export interface Transfer {
+    /** Makes the browser save it all as `<host>_<time>.json` (US-F2). */
+    export(): void;
+    /** Lets the visitor choose a file, and gives what it holds, changing nothing; `null` when none is chosen; an error, to show as it is, when it is no export (US-F3, US-F3b, US-F3c). */
+    read(): Promise<Result<Import | null>>;
+    /** Puts what the file holds in place of what is kept, the labels on the page too (US-F4). */
+    replace(imported: Import): void;
+}
+
 /** How the visitor chose the website to look, in this browser (US-A17, US-B58, US-D26). */
 export interface Appearance {
     /** `null` when none was chosen here. */
@@ -132,6 +162,8 @@ export interface InboundPorts {
     labels: ServerLabels;
     filters: RememberedFilters;
     appearance: Appearance;
+    savedFilters: SavedFilters;
+    transfer: Transfer;
     copying: Copying;
     world: WorldShapes;
 }

@@ -63,6 +63,13 @@ export interface VisitorStorage {
     loadFilters(list: ListName): Result<unknown | null>;
     /** An error when the browser did not keep them. */
     saveFilters(list: ListName, filters: unknown): Result<void>;
+    /** Forgets the filters of a list, as if it was never filtered here (US-F4). */
+    removeFilters(list: ListName): Result<void>;
+
+    /** The saved filters of a list, as they were saved last; `null` when there are none, an error when the browser does not let them be read (US-E14). */
+    loadSavedFilters(list: ListName): Result<unknown | null>;
+    /** An error when the browser did not keep them. */
+    saveSavedFilters(list: ListName, filters: unknown): Result<void>;
 
     /** The labels of the servers; `null` when there are none, an error when the browser does not let them be read. */
     loadLabels(): Result<Labels | null>;
