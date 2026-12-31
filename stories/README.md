@@ -85,7 +85,7 @@ A server is its type, its identity, its host and its port. The host is a host na
   >
   > 12 online · 3 on Tor · 5 countries
 
-  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
+  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the quick filters (US-E14, US-E23) and the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
 
   The counts are computed from the servers found online at their latest check:
   - **online** — the total number of servers online at their latest check;
@@ -246,7 +246,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   >
   > 14 online · 16 in all
 
-  the bots listed that were online at their latest check, and all of them; then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search* and the filters (US-C7); `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Checked 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
+  the bots listed that were online at their latest check, and all of them; then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search*, the quick filters (US-E14) and the filters (US-C7); `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Checked 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
 - **US-C2.** As a visitor, when I click **Visit** on a bot's card, the bot's address opens in a new tab, for SimpleX to connect to it.
 - **US-C3.** As a visitor, when I click a bot's card anywhere but **Visit**, I am on the bot's page, `/#/bots/<id>` (US-C12).
 - **US-C4.** As a visitor, when I click [How to create your own bot?](/#/faq) on `/#/bots`, I am on `/#/faq` (US-A14).
@@ -368,7 +368,7 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   >
   > 9 online · 11 in all
 
-  the relays listed that were online at their latest check, and all of them; then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are its filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays match these filters", with **Clear all filters** (US-E11).
+  the relays listed that were online at their latest check, and all of them; then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are its quick filters (US-E14) and its filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays match these filters", with **Clear all filters** (US-E11).
 - **US-D2.** As a visitor, when I click *Copy address* beside a relay's address in the table, the address is copied, and I am told "Address copied".
 - **US-D3.** As a visitor, when I click a relay's row anywhere but *Copy address*, I am on the relay's page, `/#/relays/<id>` (US-D14).
 - **US-D4.** As a visitor, when I click [How to deploy your own relay?](/#/faq) on `/#/relays`, I am on `/#/faq` (US-A14).
@@ -473,7 +473,7 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 What has no value in a field, the uptime of a server with no check in the last 90 days, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
 
 ### Adding conditions
-- **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or**, **Clear all** and **Save filter** (US-E12) at the end of the last; and, when I have saved a filter of this list, **Saved filters** (US-E14).
+- **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or** and **Clear all** at the end of the last.
 
   A condition with more than two values names the first and counts the rest: `Location is not any of 🧅 Tor +2`.
 - **US-E2.** As a visitor, when I click **Add filter**, **And** or **Or**, a list of the fields opens, in groups, *About*, *Mine*, *Availability* and *Dates*, with a search, *Filter by…*, ready to type in.
@@ -492,33 +492,55 @@ What has no value in a field, the uptime of a server with no check in the last 9
 - **US-E10.** As a visitor, when the conditions of the servers' or the relays' list find nothing, I read `0 servers` and "No servers match these filters", with **Clear all filters**.
 - **US-E11.** As a visitor, when I click **Clear all filters**, there is no condition, and the list shows everything.
 
-### Saved filters
-- **US-E12.** As a visitor, when I click **Save filter** beside the conditions of a list, a dialog opens, **Save filter**, with a field, **Name**, **Cancel**, and **Save filter**, disabled while the name is empty.
-- **US-E13.** As a visitor, when I type `Reliable in Germany` there and click **Save filter**, the dialog closes, I am told "Filter saved", and **Saved filters** of this list holds it.
+### Quick filters
+A **quick filter** is a name and conditions, in their groups, that one click puts on the list: the servers' list has two of the website's own, and a visitor saves their own on each of the three lists. A quick filter **matches** the list when its conditions are the list's, in whatever order the groups, their conditions and their values are. A saved filter holds the conditions alone, not the sort, the page or the bots' search; each list has its own, saved in my browser, for me only, and there when I come back.
 
-  A saved filter is a name and the conditions of the list, in their groups; not the sort, the page or the bots' search. Each list has its own, saved in my browser, for me only, and there when I come back. A name is kept without the spaces around it.
-- **US-E13b.** As a visitor, when I save a filter under a name that another saved filter of the list has, in any case, I am told "A filter with this name already exists" under the field, the dialog stays open, and nothing is saved.
-- **US-E14.** As a visitor, when I click **Saved filters** on a list, it opens the names of the filters I saved of that list, `A` to `Z`, each with a menu, *Actions for Reliable in Germany*, which holds **Rename**, **Replace with current filters** and **Delete**.
-- **US-E15.** As a visitor, when I click `Reliable in Germany` in **Saved filters**, its conditions are the list's, in place of those it had.
+- **US-E14.** As a visitor, when I open a list, I see above its conditions its quick filters, in one row that wraps: the website's own (US-E23), then those I saved, in the order I put them in:
+
+  - a saved filter is its name, cut with `…` when it does not fit, and *Actions for Reliable in Germany*;
+  - the quick filter that matches the list is marked as chosen;
+  - when the list has conditions and no quick filter matches them, each saved filter also has *Save current filters to Reliable in Germany*, and at the end of the row is **Save as new filter**.
+
+  A list with no quick filter and nothing to save has no such row.
+- **US-E15.** As a visitor, when I click the saved filter `Reliable in Germany` in that row, its conditions are the list's, in place of those it had.
 
   They apply as conditions I add do: from the first page, into the page's address, and remembered.
-- **US-E16.** As a visitor, when I click **Rename** of a saved filter, a dialog opens, **Rename filter**, with **Name** holding its name, **Cancel**, and **Rename**, disabled while the name is empty.
-- **US-E17.** As a visitor, when I type `Germany` there and click **Rename**, the dialog closes, I am told "Filter renamed", and the filter is listed under that name.
-- **US-E17b.** As a visitor, when I rename a filter to the name another saved filter of the list has, in any case, I am told "A filter with this name already exists" under the field, and the dialog stays open.
-- **US-E18.** As a visitor, when I click **Replace with current filters** of a saved filter, a dialog, **Replace filter**, asks me, with **Cancel** and **Replace filter**:
+- **US-E12.** As a visitor, when I click **Save as new filter**, a dialog opens, **Save filter**, with a field, **Name**, **Cancel**, and **Save filter**, disabled while the name is empty.
+- **US-E13.** As a visitor, when I type `Reliable in Germany` there and click **Save filter**, the dialog closes, I am told "Filter saved", and the filter is the last in the row.
+
+  A name is kept without the spaces around it.
+- **US-E13b.** As a visitor, when I save a filter under a name that another quick filter of the list has, in any case, I am told "A filter with this name already exists" under the field, the dialog stays open, and nothing is saved.
+- **US-E18.** As a visitor, when I click *Save current filters to Reliable in Germany*, a dialog, **Replace filter**, asks me, with **Cancel** and **Replace filter**:
 
   > The conditions saved as "Reliable in Germany" will be replaced by those of the list.
-
-  **Replace with current filters** is disabled while the list has no condition.
 - **US-E19.** As a visitor, when I click **Replace filter** in that dialog, the saved filter has the list's conditions, and I am told "Filter replaced".
-- **US-E20.** As a visitor, when I click **Delete** of a saved filter, a dialog, **Delete filter**, asks me, with **Cancel** and **Delete filter**:
+- **US-E25.** As a visitor, when I click *Actions for Reliable in Germany*, it opens **Move left**, **Move right**, **Rename** and **Delete**.
+
+  **Move left** is disabled for the first of my saved filters, **Move right** for the last.
+- **US-E26.** As a visitor, when I click **Move left** there, the filter changes places with the saved filter before it.
+- **US-E27.** As a visitor, when I click **Move right** there, the filter changes places with the saved filter after it.
+- **US-E16.** As a visitor, when I click **Rename** there, a dialog opens, **Rename filter**, with **Name** holding its name, **Cancel**, and **Rename**, disabled while the name is empty.
+- **US-E17.** As a visitor, when I type `Germany` there and click **Rename**, the dialog closes, I am told "Filter renamed", and the filter is in its place under that name.
+- **US-E17b.** As a visitor, when I rename a filter to the name another quick filter of the list has, in any case, I am told "A filter with this name already exists" under the field, and the dialog stays open.
+- **US-E20.** As a visitor, when I click **Delete** there, a dialog, **Delete filter**, asks me, with **Cancel** and **Delete filter**:
 
   > "Reliable in Germany" will be deleted.
-- **US-E21.** As a visitor, when I click **Delete filter** in that dialog, the filter is no longer saved, and I am told "Filter deleted"; the list's conditions stay, and with no saved filter left there is no **Saved filters**.
+- **US-E21.** As a visitor, when I click **Delete filter** in that dialog, the filter is no longer in the row, and I am told "Filter deleted"; the list's conditions stay.
 - **US-E22.** As a visitor, when I click **Cancel** in a dialog of a saved filter, or press Escape, it closes, and my saved filters stay as they were.
 
+### The website's own quick filters
+- **US-E23.** As a visitor, when I open `/#/servers`, the row of quick filters begins with **Reliable clearnet** and **Reliable Tor**.
+
+  They have no actions: they are only to click, and cannot be changed, moved or deleted. The bots' and the relays' lists have none.
+- **US-E24.** As a visitor, when I click **Reliable clearnet**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 30 days ago` and `Location is not any of 🧅 Tor +2`.
+
+  With `🧅 Tor`, it leaves out `🌿 Yggdrasil` and `🧄 I2P`. The address has `filter=status:is:online;uptime90:min:90;added:older:30;location:not:tor,yggdrasil,i2p`.
+- **US-E24b.** As a visitor, when I click **Reliable Tor**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 30 days ago` and `Location is 🧅 Tor`.
+
+  The address has `filter=status:is:online;uptime90:min:90;added:older:30;location:is:tor`.
+
 ## F. Moving to another device
-How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters and the filters they last used of each list, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
+How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters, in their order, and the filters they last used of each list, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
 
 ### Export
 - **US-F1.** As a visitor, when I click **Import and export** at the bottom of any page, it opens **Export** and **Import**.
