@@ -185,7 +185,7 @@ They are [shadcn-svelte](https://shadcn-svelte.com)'s, in its *nova* style on *n
   - What is as it should be is in `muted-foreground`: *Online*, 100%, a date, a type. What differs is in `foreground`, what is broken in `destructive`. So a column of the same values recedes, and the row that is not like the others is seen.
   - Columns are as wide as what is in them, and the name takes the rest; those read together, the three uptimes, stand closer to each other than to the others.
   - No badge and no filled button in a row. The actions of a row are icons, shown on the row under the pointer or in focus, and always on a touch screen; one that is set, a label, always shows.
-- **Filters.** A condition is a chip that reads as a sentence, `Location is not Tor`; pressing it edits it, its ✕ removes it. They are the same on every list.
+- **Filters.** A condition is a chip that reads as a sentence, `Location is not Tor`; pressing it edits it, its ✕ removes it. They are the same on every list. The saved filters are chips of the same shape in a row above the conditions, the one that is the list's marked; what saves one is a chip too, its outline dashed.
 - **Asking.** A question opens in a dialog of the page, never the browser's, but the one before a link someone else wrote opens: it is the browser's own. What was done is said in a toast. What takes the place of something a person kept, or deletes it, is asked first, by a button that names it; one that deletes is `destructive`.
 
 Each list and each form has all its states:

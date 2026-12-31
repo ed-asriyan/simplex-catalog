@@ -6,7 +6,7 @@
     import { Button } from '@/components/ui/button';
     import { askedText, valueText, type Condition, type Field, type Groups } from './conditions';
     import Picker from './picker.svelte';
-    import Saved from './saved.svelte';
+    import QuickFilters from './quick-filters.svelte';
     import type { ListName } from '@/ports';
 
     let { list, fields, groups, change }: { list: ListName; fields: Field[]; groups: Groups; change: (groups: Groups) => void } = $props();
@@ -34,6 +34,8 @@
         change(groups.map((group, i) => i === at ? group.filter((_, j) => j !== place) : group).filter(group => group.length > 0));
     };
 </script>
+
+<QuickFilters {list} {groups} {change} />
 
 <div class="flex flex-col gap-2" role="group" aria-label="Filters" bind:this={box}>
     {#each groups as group, at (at)}
@@ -65,18 +67,14 @@
                 <Picker {fields} apply={condition => add(groups.length, condition)}>
                     {#snippet trigger(props)}<Button {...props} variant="ghost" class="text-muted-foreground max-md:h-11"><Plus />Or</Button>{/snippet}
                 </Picker>
-                <div class="flex flex-wrap items-center gap-1.5 sm:ml-auto">
-                    <Button variant="ghost" class="text-muted-foreground max-md:h-11" onclick={() => { next = 0; change([]); }}>Clear all</Button>
-                    <Saved {list} {groups} {change} />
-                </div>
+                <Button variant="ghost" class="text-muted-foreground max-md:h-11 sm:ml-auto" onclick={() => { next = 0; change([]); }}>Clear all</Button>
             {/if}
         </div>
     {:else}
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div>
             <Picker {fields} apply={condition => add(0, condition)}>
                 {#snippet trigger(props)}<Button {...props} variant="outline" class="max-md:h-11"><Filter />Add filter</Button>{/snippet}
             </Picker>
-            <Saved {list} {groups} {change} />
         </div>
     {/each}
 </div>

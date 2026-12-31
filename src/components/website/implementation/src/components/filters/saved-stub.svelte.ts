@@ -12,6 +12,11 @@ export interface Saved {
 const kept = $state<Record<ListName, Saved[]>>({ servers: [], bots: [], relays: [] });
 const copy = (groups: Groups): Groups => groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] })));
 
+/** The conditions whatever their order, their groups' order and their values'. */
+const canonical = (groups: Groups) => groups
+    .map(group => group.map(({ field, asked, values }) => JSON.stringify([field, asked, [...values].sort()])).sort().join()).sort().join('|');
+export const same = (a: Groups, b: Groups) => canonical(a) === canonical(b);
+
 export const savedStub = {
     list: (list: ListName): Saved[] => [...kept[list]].sort((a, b) => a.name.localeCompare(b.name)),
     /** Whether a filter of the list, other than `except`, has the name, in any case. */

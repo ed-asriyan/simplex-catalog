@@ -1,9 +1,9 @@
 <script lang="ts">
-    // A list's saved filters: saving its conditions under a name, and taking, renaming, replacing and deleting what
-    // was saved (US-E12…US-E22).
-    import Bookmark from '@lucide/svelte/icons/bookmark';
-    import Save from '@lucide/svelte/icons/bookmark-plus';
+    // A list's quick filters: its saved filters in a row, one click from being the list's conditions, and saving,
+    // renaming, replacing and deleting them (US-E12…US-E22).
     import More from '@lucide/svelte/icons/ellipsis';
+    import Add from '@lucide/svelte/icons/plus';
+    import Save from '@lucide/svelte/icons/save';
     import { tick } from 'svelte';
     import { toast } from 'svelte-sonner';
     import type { ListName } from '@/ports';
@@ -11,16 +11,16 @@
     import * as Dialog from '@/components/ui/dialog';
     import * as Menu from '@/components/ui/dropdown-menu';
     import { Input } from '@/components/ui/input';
-    import * as Popover from '@/components/ui/popover';
     import type { Groups } from './conditions';
-    import { savedStub, type Saved } from './saved-stub.svelte';
+    import { same, savedStub, type Saved } from './saved-stub.svelte';
 
     let { list, groups, change }: { list: ListName; groups: Groups; change: (groups: Groups) => void } = $props();
 
     type Asked = { what: 'save' } | { what: 'rename' | 'replace' | 'delete'; saved: Saved };
 
     let all = $derived(savedStub.list(list));
-    let listOpen = $state(false);
+    /** Whether the list's conditions are not yet saved under any name. */
+    let unsaved = $derived(groups.length > 0 && !all.some(saved => same(saved.groups, groups)));
     let open = $state(false);
     /** What the dialog asks; it stays while the dialog closes, so what it reads does not change. */
     let asked = $state.raw<Asked>({ what: 'save' });
@@ -28,23 +28,25 @@
     let error = $state('');
 
     let box = $state<HTMLElement>();
+    /** The filter whose chip has the focus once the dialog is closed. */
+    let at = '';
     const ask = (next: Asked) => {
         asked = next;
         name = next.what === 'rename' ? next.saved.name : '';
         error = '';
-        listOpen = false;
+        at = next.what === 'save' ? '' : next.saved.name;
         open = true;
     };
-    // What opened the dialog is gone with the list it was in, or with the last filter saved.
+    // What opened the dialog may be gone by now: the focus goes to the chip it was about, or to what is next to it.
     const back = async (event: Event) => {
         event.preventDefault();
         await tick();
-        (box?.querySelector<HTMLElement>('[data-back]') ?? box?.closest('[aria-label="Filters"]')?.querySelector<HTMLElement>('button'))?.focus();
+        const chips = [...box?.querySelectorAll<HTMLElement>('[data-chip]') ?? []];
+        const next = chips.find(chip => chip.dataset.chip === at) ?? chips[0]
+            ?? box?.parentElement?.querySelector<HTMLElement>('[aria-label="Filters"] button');
+        next?.focus();
     };
-    const take = (saved: Saved) => {
-        listOpen = false;
-        change(saved.groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] }))));
-    };
+    const take = (saved: Saved) => change(saved.groups.map(group => group.map(({ field, asked, values }) => ({ field, asked, values: [...values] }))));
 
     const named = (event: SubmitEvent) => {
         event.preventDefault();
@@ -56,6 +58,7 @@
         }
         if (asked.what === 'save') savedStub.save(list, to, groups);
         else savedStub.rename(list, asked.saved, to);
+        at = to;
         open = false;
         toast.success(asked.what === 'save' ? 'Filter saved' : 'Filter renamed');
     };
@@ -71,35 +74,34 @@
         open = false;
         toast.success('Filter deleted');
     };
+
+    const ICON = 'flex h-full items-center px-1.5 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:px-3';
 </script>
 
-<div class="contents" bind:this={box}>
-    {#if groups.length > 0}
-        <Button data-back={all.length === 0 ? '' : undefined} variant="ghost" class="text-muted-foreground max-md:h-11" onclick={() => ask({ what: 'save' })}><Save />Save filter</Button>
-    {/if}
-    {#if all.length > 0}
-        <Popover.Root bind:open={listOpen}>
-            <Popover.Trigger>{#snippet child({ props })}<Button {...props} data-back variant="ghost" class="text-muted-foreground max-md:h-11"><Bookmark />Saved filters</Button>{/snippet}</Popover.Trigger>
-            <!-- With conditions its button is at the right of its row, without them at the left. -->
-            <Popover.Content align={groups.length > 0 ? 'end' : 'start'} collisionPadding={8} class="w-72 gap-0 p-1" aria-label="Saved filters">
-                <ul class="max-h-80 overflow-y-auto">
-                    {#each all as saved (saved.name)}
-                        <li class="flex items-center gap-1">
-                            <button type="button" class="min-w-0 flex-1 truncate rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset max-md:min-h-11"
-                                title={saved.name} onclick={() => take(saved)}>{saved.name}</button>
-                            <Menu.Root>
-                                <Menu.Trigger>{#snippet child({ props })}<Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground max-md:size-11" aria-label="Actions for {saved.name}" title="Actions for {saved.name}"><More /></Button>{/snippet}</Menu.Trigger>
-                                <Menu.Content align="end" class="w-60">
-                                    <Menu.Item class="max-md:min-h-11" onSelect={() => ask({ what: 'rename', saved })}>Rename</Menu.Item>
-                                    <Menu.Item class="max-md:min-h-11" disabled={groups.length === 0} onSelect={() => ask({ what: 'replace', saved })}>Replace with current filters</Menu.Item>
-                                    <Menu.Item variant="destructive" class="max-md:min-h-11" onSelect={() => ask({ what: 'delete', saved })}>Delete</Menu.Item>
-                                </Menu.Content>
-                            </Menu.Root>
-                        </li>
-                    {/each}
-                </ul>
-            </Popover.Content>
-        </Popover.Root>
+<div bind:this={box}>
+    {#if all.length > 0 || unsaved}
+        <div class="mb-3 flex flex-wrap items-center gap-1.5 border-b pb-3" role="group" aria-label="Quick filters">
+            {#each all as saved (saved.name)}
+                {@const current = same(saved.groups, groups)}
+                <div class="inline-flex h-8 max-w-full items-center rounded-lg border text-sm max-md:h-11 {current ? 'border-ring bg-muted font-medium' : 'bg-card dark:bg-input/30'}">
+                    <button type="button" data-chip={saved.name} aria-pressed={current} title={saved.name} onclick={() => take(saved)}
+                        class="h-full min-w-0 truncate rounded-l-lg pr-1.5 pl-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">{saved.name}</button>
+                    {#if unsaved}
+                        <button type="button" class={ICON} aria-label="Save current filters to {saved.name}" title="Save current filters to {saved.name}" onclick={() => ask({ what: 'replace', saved })}><Save class="size-3.5" /></button>
+                    {/if}
+                    <Menu.Root>
+                        <Menu.Trigger>{#snippet child({ props })}<button {...props} type="button" class="{ICON} rounded-r-lg" aria-label="Actions for {saved.name}" title="Actions for {saved.name}"><More class="size-3.5" /></button>{/snippet}</Menu.Trigger>
+                        <Menu.Content align="end" class="w-44" collisionPadding={8}>
+                            <Menu.Item class="max-md:min-h-11" onSelect={() => ask({ what: 'rename', saved })}>Rename</Menu.Item>
+                            <Menu.Item variant="destructive" class="max-md:min-h-11" onSelect={() => ask({ what: 'delete', saved })}>Delete</Menu.Item>
+                        </Menu.Content>
+                    </Menu.Root>
+                </div>
+            {/each}
+            {#if unsaved}
+                <Button variant="outline" class="border-dashed text-muted-foreground max-md:h-11" onclick={() => ask({ what: 'save' })}><Add />Save as new filter</Button>
+            {/if}
+        </div>
     {/if}
 </div>
 
