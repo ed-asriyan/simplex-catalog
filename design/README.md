@@ -54,7 +54,7 @@ flowchart LR
 ## Components
 
 ### website
-**Responsible for:** the pages, their routes, the menu and the footer; what the visitor asks a list for, its conditions in groups, its sort and its page, in the page's address and in the older forms of it, and the request that says it to the database; the visitor's labels, which the database does not have: a condition on them is sent as one on the ids of the servers that have them; the labels' import and export as `<host>_labels_<time>.json`, and bulk mode; the theme and the columns hidden; the clipboard; telling the visitor what the functions answered; the map of the servers' countries, from the shapes of the world's countries at 1:110m that a CDN serves; Sentry's error reports and the analytics, each when the build gives it its key.
+**Responsible for:** the pages, their routes, the menu and the footer; what the visitor asks a list for, its conditions in groups, its sort and its page, in the page's address and in the older forms of it, and the request that says it to the database; the quick filters of the lists: the two of the website's own for the servers, and those a visitor saves, their order, their names and which of them matches a list; the visitor's labels, which the database does not have: a condition on them is sent as one on the ids of the servers that have them; and bulk mode; taking all it keeps for the visitor to another browser and back, as a file `<host>_<time>.json`; the theme and the columns hidden; the clipboard; telling the visitor what the functions answered; the map of the servers' countries, from the shapes of the world's countries at 1:110m that a CDN serves; Sentry's error reports and the analytics, each when the build gives it its key.
 
 **Not responsible for:** filtering, sorting and paging the servers, the bots and the relays (`database`): it reads the page it shows and no more of a list, and a count beside a list (`14 online · 16 in all`) is the total of a page asked for with the count's conditions; checking anything (the validators); deciding what is a valid address (`submissions`); computing uptime and knowing which bots are approved (`database`).
 
@@ -67,7 +67,17 @@ flowchart LR
 - `listRelays(groups, sort, page)`, `relayChecks(relayUuids, page)`
 - `addServer(uri)`, `addBot(url)`, `addRelay(url)`: the function's answer, or an error when it could not be reached
 
-**Stateful:** Yes. The browser's `localStorage` of the visitor, as JSON text: the filters a list was last left with under `serversFilter`, `botsFilter` and `relaysFilter`, the servers' labels, by server, under `labels_servers_uuid`, the theme chosen, and the columns hidden in the servers' and the relays' tables. Each is read as earlier visits left it; the database keeps nothing of a visitor: the ids of the servers labelled reach it in a request that has a condition on the labels, some 200 of them at most, and are not stored.
+**Stateful:** Yes. The browser's `localStorage` of the visitor, as JSON text: the filters a list was last left with under `serversFilter`, `botsFilter` and `relaysFilter`, the filters the visitor saved of each list under `serversSavedFilters`, `botsSavedFilters` and `relaysSavedFilters`, an array, in the visitor's order, of a `name` and its `groups` of conditions; the servers' labels, by server, under `labels_servers_uuid`; the theme chosen under `theme`; and the columns hidden in the servers' and the relays' tables under `serversHiddenColumns` and `relaysHiddenColumns`. Each is read as earlier visits left it; the database keeps nothing of a visitor: the ids of the servers labelled reach it in a request that has a condition on the labels, some 200 of them at most, and are not stored.
+
+An export is a JSON object of what is kept, each as it is under its key:
+
+- `version`: `1`, by which an export is known;
+- `filters` and `savedFilters`: by list, `servers`, `bots` and `relays`;
+- `labels`: `added` and `ignored`;
+- `hiddenColumns`: by table, `servers` and `relays`;
+- `theme`: `light` or `dark`; absent when none was chosen.
+
+An import puts what the file holds in place of what is kept, and removes what the file has none of, but for the theme, which stays. A JSON object with no `version` and a list of servers under `added`, `ignored` or both is a file of labels alone, which replaces the labels only. Any other file is no export.
 
 ### submissions
 **Responsible for:** what a request to a function means: its method (`OPTIONS` answered, anything but `POST` refused), its JSON, whether it holds an address of its kind (a server's with its identity, hosts and port, a bot's, a relay's, short links included), the answer the visitor gets (accepted, or refused with the words the website shows as they are), and storing what it accepts. An address with several hosts is several servers of one identity and one port; a server's default port (5223 for SMP, 443 for XFTP) is no port.
