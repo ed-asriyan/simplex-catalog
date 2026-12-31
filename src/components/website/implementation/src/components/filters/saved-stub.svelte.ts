@@ -18,7 +18,14 @@ const canonical = (groups: Groups) => groups
 export const same = (a: Groups, b: Groups) => canonical(a) === canonical(b);
 
 export const savedStub = {
-    list: (list: ListName): Saved[] => [...kept[list]].sort((a, b) => a.name.localeCompare(b.name)),
+    /** In the order the visitor put them in; a new one is the last. */
+    list: (list: ListName): Saved[] => kept[list],
+    /** Puts the filter at the place `to`, from 0, the others keeping their order. */
+    move: (list: ListName, name: string, to: number) => {
+        const moved = kept[list].find(saved => saved.name === name);
+        const others = kept[list].filter(saved => saved.name !== name);
+        if (moved) kept[list] = others.toSpliced(to, 0, moved);
+    },
     /** Whether a filter of the list, other than `except`, has the name, in any case. */
     taken: (list: ListName, name: string, except?: Saved) =>
         kept[list].some(saved => saved.name !== except?.name && saved.name.toLowerCase() === name.toLowerCase()),

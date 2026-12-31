@@ -1,6 +1,9 @@
 <script lang="ts">
     // A list's quick filters: its saved filters in a row, one click from being the list's conditions, and saving,
-    // renaming, replacing and deleting them (US-E12…US-E22).
+    // ordering, renaming, replacing and deleting them (US-E12…US-E22).
+    //
+    // A filter is dragged by its name: by a mouse at once, by a finger after holding it, so that a swipe over the
+    // filters still scrolls the page. Its menu moves it too, for a keyboard.
     import More from '@lucide/svelte/icons/ellipsis';
     import Add from '@lucide/svelte/icons/plus';
     import Save from '@lucide/svelte/icons/save';
@@ -75,23 +78,77 @@
         toast.success('Filter deleted');
     };
 
+    // Dragging a chip to another place among them.
+    const HOLD = 350;
+    const SLIP = 6;
+    let dragged = $state<string | null>(null);
+    let pressed: { name: string; x: number; y: number; touch: boolean } | null = null;
+    let holding: ReturnType<typeof setTimeout> | undefined;
+    /** Whether the press that ends was a drag, so its click takes no filter. */
+    let moved = false;
+
+    const press = (event: PointerEvent, name: string) => {
+        if (event.button !== 0) return;
+        moved = false;
+        pressed = { name, x: event.clientX, y: event.clientY, touch: event.pointerType !== 'mouse' };
+        if (pressed.touch) holding = setTimeout(() => { dragged = name; moved = true; }, HOLD);
+    };
+    const drag = (event: PointerEvent) => {
+        if (!pressed) return;
+        if (dragged === null) {
+            if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < SLIP) return;
+            // A finger that moves before it has held is scrolling.
+            if (pressed.touch) return drop();
+            dragged = pressed.name;
+            moved = true;
+        }
+        const over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-place]');
+        if (!over || !box?.contains(over)) return;
+        const from = all.findIndex(saved => saved.name === dragged);
+        const to = Number(over.dataset.place);
+        if (from < 0 || to === from) return;
+        // Past the middle of one in the same row, or chips of different widths would swap back and forth.
+        const there = over.getBoundingClientRect();
+        const here = box.querySelector(`[data-place="${from}"]`)?.getBoundingClientRect();
+        if (here && Math.abs(here.top - there.top) < there.height / 2
+            && (to > from ? event.clientX < there.left + there.width / 2 : event.clientX > there.left + there.width / 2)) return;
+        savedStub.move(list, dragged, to);
+    };
+    const drop = () => {
+        clearTimeout(holding);
+        pressed = null;
+        dragged = null;
+    };
+    // The page does not scroll under a finger that is dragging; the listener must not be passive to stop it.
+    $effect(() => {
+        const stay = (event: TouchEvent) => { if (dragged !== null) event.preventDefault(); };
+        addEventListener('touchmove', stay, { passive: false });
+        return () => removeEventListener('touchmove', stay);
+    });
+
     const ICON = 'flex h-full items-center px-1.5 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:px-3';
 </script>
+
+<svelte:window onpointermove={drag} onpointerup={drop} onpointercancel={drop} />
 
 <div bind:this={box}>
     {#if all.length > 0 || unsaved}
         <div class="mb-3 flex flex-wrap items-center gap-1.5 border-b pb-3" role="group" aria-label="Quick filters">
-            {#each all as saved (saved.name)}
+            {#each all as saved, place (saved.name)}
                 {@const current = same(saved.groups, groups)}
-                <div class="inline-flex h-8 max-w-full items-center rounded-lg border text-sm max-md:h-11 {current ? 'border-ring bg-muted font-medium' : 'bg-card dark:bg-input/30'}">
-                    <button type="button" data-chip={saved.name} aria-pressed={current} title={saved.name} onclick={() => take(saved)}
-                        class="h-full min-w-0 truncate rounded-l-lg pr-1.5 pl-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">{saved.name}</button>
+                <div data-place={place} class="inline-flex h-8 max-w-full items-center rounded-lg border text-sm max-md:h-11 {current ? 'border-ring bg-muted font-medium' : 'bg-card dark:bg-input/30'} {dragged === saved.name ? 'border-ring opacity-60' : ''}">
+                    <button type="button" data-chip={saved.name} aria-pressed={current} title={saved.name} onclick={() => { if (!moved) take(saved); moved = false; }}
+                        onpointerdown={event => press(event, saved.name)} oncontextmenu={event => { if (pressed?.touch) event.preventDefault(); }}
+                        class="h-full min-w-0 truncate rounded-l-lg pr-1.5 pl-2.5 outline-none select-none [-webkit-touch-callout:none] {dragged === saved.name ? 'cursor-grabbing' : ''} hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">{saved.name}</button>
                     {#if unsaved}
                         <button type="button" class={ICON} aria-label="Save current filters to {saved.name}" title="Save current filters to {saved.name}" onclick={() => ask({ what: 'replace', saved })}><Save class="size-3.5" /></button>
                     {/if}
                     <Menu.Root>
                         <Menu.Trigger>{#snippet child({ props })}<button {...props} type="button" class="{ICON} rounded-r-lg" aria-label="Actions for {saved.name}" title="Actions for {saved.name}"><More class="size-3.5" /></button>{/snippet}</Menu.Trigger>
                         <Menu.Content align="end" class="w-44" collisionPadding={8}>
+                            <Menu.Item class="max-md:min-h-11" disabled={place === 0} onSelect={() => savedStub.move(list, saved.name, place - 1)}>Move left</Menu.Item>
+                            <Menu.Item class="max-md:min-h-11" disabled={place === all.length - 1} onSelect={() => savedStub.move(list, saved.name, place + 1)}>Move right</Menu.Item>
+                            <Menu.Separator />
                             <Menu.Item class="max-md:min-h-11" onSelect={() => ask({ what: 'rename', saved })}>Rename</Menu.Item>
                             <Menu.Item variant="destructive" class="max-md:min-h-11" onSelect={() => ask({ what: 'delete', saved })}>Delete</Menu.Item>
                         </Menu.Content>
