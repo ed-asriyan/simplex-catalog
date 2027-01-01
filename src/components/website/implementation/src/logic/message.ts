@@ -3,7 +3,7 @@
  * differs: `*text*` is bold (US-C12). The result is data for the page to draw, so nothing a bot wrote is
  * ever read as HTML, and what the page has no drawing for is kept as written. The only addresses that become
  * links are `http`, `https` and `simplex:` ones a browser can open, with no user name before the host, which
- * would read as the host (US-C34). The characters that reorder text are dropped, so an address reads as it is.
+ * would read as the host (US-C37). The characters that reorder text are dropped, so an address reads as it is.
  */
 import { Marked, type Token, type Tokens } from 'marked';
 
@@ -63,7 +63,7 @@ function canOpen({ raw, href }: Tokens.Link): boolean {
     return !username && !password;
 }
 
-/** The address as the browser will open it, a look-alike letter in its host spelled out (US-C34). */
+/** The address as the browser will open it, a look-alike letter in its host spelled out (US-C37). */
 export function addressOf(url: string): string {
     const { href } = new URL(url);
     return href.endsWith('/') && !url.endsWith('/') ? href.slice(0, -1) : href;

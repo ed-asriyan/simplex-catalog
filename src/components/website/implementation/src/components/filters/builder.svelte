@@ -6,8 +6,10 @@
     import { Button } from '@/components/ui/button';
     import { askedText, valueText, type Condition, type Field, type Groups } from './conditions';
     import Picker from './picker.svelte';
+    import QuickFilters from './quick-filters.svelte';
+    import type { ListName } from '@/ports';
 
-    let { fields, groups, change }: { fields: Field[]; groups: Groups; change: (groups: Groups) => void } = $props();
+    let { list, fields, groups, change }: { list: ListName; fields: Field[]; groups: Groups; change: (groups: Groups) => void } = $props();
 
     // What was pressed may be gone once the conditions change: the focus goes to the one that did, or to the next.
     let box = $state<HTMLElement>();
@@ -32,6 +34,8 @@
         change(groups.map((group, i) => i === at ? group.filter((_, j) => j !== place) : group).filter(group => group.length > 0));
     };
 </script>
+
+<QuickFilters {list} {groups} {change} />
 
 <div class="flex flex-col gap-2" role="group" aria-label="Filters" bind:this={box}>
     {#each groups as group, at (at)}

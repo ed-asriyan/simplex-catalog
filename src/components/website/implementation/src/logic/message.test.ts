@@ -54,7 +54,7 @@ describe('formatting', () => {
 });
 
 describe('links', () => {
-    // US-C34
+    // US-C37
     it('makes a link of `[text](url)` and of a bare address', () => {
         expect(links('[Our rules](https://example.com/rules) or https://example.org/docs.')).toEqual([
             ['Our rules', 'https://example.com/rules'],
@@ -66,7 +66,7 @@ describe('links', () => {
         ]);
     });
 
-    // US-C34. A rule no story states: only web and SimpleX addresses are links, as a `javascript:` one would run
+    // US-C37. A rule no story states: only web and SimpleX addresses are links, as a `javascript:` one would run
     // in the catalog's page.
     it('makes no link of another scheme', () => {
         const message = '[x](javascript:alert(1)) [y](data:text/html,z) file:///etc/passwd';
@@ -74,12 +74,12 @@ describe('links', () => {
         expect(shown(message)).toBe(message);
     });
 
-    // US-C34: a link leads somewhere, so what no browser can open is none.
+    // US-C37: a link leads somewhere, so what no browser can open is none.
     it('makes no link of an address that cannot be opened', () => {
         expect(links('[empty](https://[) and https://[')).toEqual([]);
     });
 
-    // US-C34. A rule no story states: whatever a bot writes is drawn, as one message must not take its page down.
+    // US-C37. A rule no story states: whatever a bot writes is drawn, as one message must not take its page down.
     it('reads a very long run of brackets', () => {
         expect(links(`https://a.com/${')'.repeat(50_000)}`)).toEqual([['https://a.com/', 'https://a.com/']]);
     });

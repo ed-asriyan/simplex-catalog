@@ -853,7 +853,7 @@ test('the first message of a bot is formatted as in SimpleX', async ({ page }) =
   await looks(page, 'bot-formatted-message', botMasked(page));
 });
 
-// US-C34
+// US-C37
 test('a link of the first message asks before it opens, and opens no other way', async ({ page }) => {
   test.setTimeout(1_500_000);
   await openFormattedBot(page);

@@ -7,7 +7,6 @@
 //
 // What a run makes red, grey or green is on the approved screenshots.
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   informingServer, downServer, i2pServer, onionServer, portServer, smpServer, token, xftpServer, yggServer, smpIdentity, strangerServer, unknownServer, type Address,
@@ -178,8 +177,10 @@ test('the servers page: the text, the counts, the add button, the filters and th
   await expect(page.getByRole('columnheader', { name: 'Checked', exact: true })).toHaveAttribute('aria-sort', 'descending');
   await expect(pageSize(page)).toHaveText('50 per page');
   await expect(page.getByText(/^Page 1 of \d+$/)).toBeVisible();
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await expect(page.getByRole('menuitem')).toHaveText(['Import labels', 'Export labels']);
+  const quick = page.getByRole('group', { name: 'Quick filters', exact: true });
+  await expect(quick.getByRole('button', { name: 'Reliable clearnet', exact: true })).toBeVisible();
+  await expect(quick.getByRole('button', { name: 'Reliable Tor', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
   await screenshotted(page);
   await looks(page, 'servers', tableMasked(page));
 });
@@ -755,90 +756,6 @@ test('the labels of a server: set by a click, cleared by another, always shown w
   await labelled(page, catalog.sibling, 'Ignored');
   await label(page, catalog.online, 'Added');
   await labelled(page, catalog.online, 'Mark as added');
-});
-
-const menuItem = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: 'More actions' }).click();
-  return page.getByRole('menuitem', { name });
-};
-/** Chooses a file for **Import labels**. */
-async function importLabels(page: Page, file: string) {
-  const item = await menuItem(page, 'Import labels');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), item.click()]);
-  await chooser.setFiles({ name: 'labels.json', mimeType: 'application/json', buffer: Buffer.from(file) });
-}
-/** What **Export labels** saves: the file's name and what is in it. */
-async function exportLabels(page: Page): Promise<[string, string]> {
-  const item = await menuItem(page, 'Export labels');
-  const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
-  const file = test.info().outputPath(`labels-${Date.now()}.json`);
-  await download.saveAs(file);
-  return [download.suggestedFilename(), await readFile(file, 'utf8')];
-}
-const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import labels' });
-
-// US-B31, US-B32, US-B60
-test('labels exported from one browser and imported in another are its labels, once it has confirmed', async ({ page, browser }) => {
-  await servers(page, OURS);
-  for (const a of [catalog.online, catalog.xftp, catalog.jp]) await label(page, a, 'Mark as added');
-  await label(page, catalog.down, 'Mark as ignored');
-  const [name, file] = await exportLabels(page);
-  // The website is on another host here; the browser saves the colons of the time as underscores.
-  expect(name).toMatch(/^127\.0\.0\.1_labels_\d{4}-\d{2}-\d{2}T\d{2}[:_]\d{2}[:_]\d{2}\.\d{3}Z\.json$/);
-
-  const other = await browser.newPage();
-  await servers(other, `${OURS}&sortField=host&sortOrder=asc`);
-  await label(other, catalog.sibling, 'Mark as added');
-  await servers(other, NOTHING);
-  await importLabels(other, file);
-  const dialog = importDialog(other);
-  await expect(dialog).toContainText('The current labels in this browser will be replaced by the import:');
-  await expect(dialog.getByRole('listitem')).toHaveText(['Label "added": 3 servers', 'Label "ignored": 1 server']);
-  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  await looks(other, 'import-labels', tableMasked(other), true);
-  await dialog.getByRole('button', { name: 'Replace labels' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(messages(other)).toHaveText('Labels replaced');
-  const replaced = async () => {
-    for (const a of [catalog.online, catalog.xftp, catalog.jp]) await labelled(other, a, 'Added');
-    await labelled(other, catalog.down, 'Ignored');
-    await labelled(other, catalog.sibling, 'Mark as added');
-  };
-  // The list the file was imported over is empty: the conditions are removed, and the table has the labels at once.
-  await filters(other).getByRole('button', { name: 'Clear all', exact: true }).click();
-  await replaced();
-  await servers(other, OURS);
-  await replaced();
-  await other.close();
-});
-
-// US-B32b
-test('a file that is not one of labels is refused, and my labels stay', async ({ page }) => {
-  await servers(page, OURS);
-  await label(page, catalog.online, 'Mark as added');
-  for (const file of ['not JSON', '{}', '[]', '"added"', '{"other": ["a"]}']) {
-    await importLabels(page, file);
-    await expect(messages(page).first(), file).toHaveText('The file is not a labels file');
-    await expect(importDialog(page)).toBeHidden();
-    await labelled(page, catalog.online, 'Added');
-    await servers(page, OURS);
-  }
-  await labelled(page, catalog.online, 'Added');
-});
-
-// US-B33
-test('Cancel, or Escape, leaves my labels as they were', async ({ page }) => {
-  await servers(page, OURS);
-  await label(page, catalog.online, 'Mark as added');
-  for (const leave of [() => importDialog(page).getByRole('button', { name: 'Cancel' }).click(), () => page.keyboard.press('Escape')]) {
-    await importLabels(page, '{"added": [], "ignored": ["a"]}');
-    await expect(importDialog(page)).toBeVisible();
-    await leave();
-    await expect(importDialog(page)).toBeHidden();
-    await labelled(page, catalog.online, 'Added');
-  }
-  await servers(page, OURS);
-  await labelled(page, catalog.online, 'Added');
 });
 
 // ---- Bulk mode

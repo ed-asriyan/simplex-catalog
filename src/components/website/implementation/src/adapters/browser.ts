@@ -14,6 +14,11 @@ const FILTERS_KEY: Record<ListName, string> = {
     bots: 'botsFilter',
     relays: 'relaysFilter',
 };
+const SAVED_FILTERS_KEY: Record<ListName, string> = {
+    servers: 'serversSavedFilters',
+    bots: 'botsSavedFilters',
+    relays: 'relaysSavedFilters',
+};
 const LABELS_KEY = 'labels_servers_uuid';
 const THEME_KEY = 'theme';
 const HIDDEN_COLUMNS_KEY: Record<TableName, string> = {
@@ -28,6 +33,21 @@ export class LocalVisitorStorage implements VisitorStorage {
 
     saveFilters(list: ListName, filters: unknown): Result<void> {
         return this.save(FILTERS_KEY[list], filters);
+    }
+
+    removeFilters(list: ListName): Result<void> {
+        return attemptNow(() => {
+            localStorage.removeItem(FILTERS_KEY[list]);
+            return ok(undefined);
+        });
+    }
+
+    loadSavedFilters(list: ListName): Result<unknown | null> {
+        return this.load(SAVED_FILTERS_KEY[list]);
+    }
+
+    saveSavedFilters(list: ListName, filters: unknown): Result<void> {
+        return this.save(SAVED_FILTERS_KEY[list], filters);
     }
 
     loadLabels(): Result<Labels | null> {

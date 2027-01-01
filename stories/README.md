@@ -8,7 +8,7 @@ This is a living document: it always describes the current intended behaviour, a
 The catalog at [simplex-catalog.asriyan.me](https://simplex-catalog.asriyan.me) lists the community's [SimpleX](https://simplex.chat) **servers** (SMP and XFTP), **bots** and **chat relays**. Anyone adds one by its address, anonymously, on the website. Every 12 hours the catalog **checks** everything it lists: whether a server answers, where it is and whether it has an info page; whether a bot accepts a contact, what its profile says and what it says first; whether a relay answers, and its name and image. The website shows the result of the latest check of each, the history of its checks and its **uptime**: the share of the checks of the last 7, 30 and 90 days that found it working. A bot is listed only once the maintainer has approved it.
 
 ## Roles
-- **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (the filters they last used, the columns they hid, light or dark, their labels) stays in that browser.
+- **Visitor** — anyone who opens the website. A visitor needs no account; whatever they add, they add anonymously. What a visitor sets in their browser (their saved filters, the filters they last used, the columns they hid, light or dark, their labels) stays in that browser, and goes to another one only as a file they export and import (epic F).
 - **Maintainer** — the person who runs the catalog. They approve the bots visitors add, in the catalog's Supabase project, not on the website.
 - **Bot's owner** — whoever runs a bot the catalog lists, and sees what the bot sees in SimpleX. The catalog is one of the bot's contacts while it checks the bot.
 
@@ -46,11 +46,15 @@ How a visitor gets from page to page: the website's root, the header and its men
   > The website is not affiliated with the SimpleX team. Content is contributed by anonymous users.
   > Servers, bots and relays that have been inactive for 90 days or more may be removed from the directory.
   >
+  > **Import and export**
+  >
   > Powered by · [SimpleX](https://simplex.chat) · [Svelte](https://svelte.dev) · [Supabase](https://supabase.com) · [shadcn-svelte](https://shadcn-svelte.com) · [Lucide](https://lucide.dev)
   >
   > [Ed Asriyan](https://asriyan.me)
 
-  On a computer that is not a wide one, the sponsor buttons are between the first lines and *Powered by*: the GitHub Sponsors button, *Sponsor ed-asriyan* (a frame showing https://github.com/sponsors/ed-asriyan/button), and the link [Donate using Liberapay](https://liberapay.com/ed-asriyan/donate). On a wide computer they are in the header (US-A2), on a phone in the menu (US-A4).
+  **Import and export** is a button (US-F1).
+
+  On a computer that is not a wide one, the sponsor buttons are between **Import and export** and *Powered by*: the GitHub Sponsors button, *Sponsor ed-asriyan* (a frame showing https://github.com/sponsors/ed-asriyan/button), and the link [Donate using Liberapay](https://liberapay.com/ed-asriyan/donate). On a wide computer they are in the header (US-A2), on a phone in the menu (US-A4).
 ### The FAQ
 - **US-A14.** As a visitor, when I open `/#/faq`, I read the heading **FAQ** and the questions, each with its answer open:
   - **How to deploy your own server?**
@@ -83,7 +87,7 @@ A server is its type, its identity, its host and its port. The host is a host na
   >
   > 12 online · 3 on Tor · 5 countries
 
-  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52), **Columns** (US-B57) and the menu *More actions*, which holds **Import labels** and **Export labels** (US-B31); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
+  then **Add server**, the link [How to deploy your own server?](/#/faq), and the world map (US-B2). Below are the quick filters (US-E14, US-E23) and the filters (US-B10); `37 servers`, the number they find, with *Refresh* (US-B52) and **Columns** (US-B57); the table of the servers (US-B5), sorted by *Checked*, the latest first; and under it **50 per page** (US-B28) and the pages (US-B29).
 
   The counts are computed from the servers found online at their latest check:
   - **online** — the total number of servers online at their latest check;
@@ -159,16 +163,6 @@ A server is its type, its identity, its host and its port. The host is a host na
 - **US-B30.** As a visitor, when I click *Mark as added* or *Mark as ignored* among a server's *Labels*, the label is set, its hover *Added* or *Ignored*; when I click it again, it is cleared.
 
   A label that is set always shows; one that is not shows on the row the pointer or the keyboard's focus is on, and always on a touch screen. My labels are saved in my browser, for me only, and are there when I come back.
-- **US-B31.** As a visitor, when I click **Export labels** in *More actions*, my browser saves my labels as `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`.
-- **US-B32.** As a visitor, when I click **Import labels** in *More actions* and choose such a file, a dialog, **Import labels**, asks me, with **Cancel** and **Replace labels**:
-
-  > The current labels in this browser will be replaced by the import:
-  >
-  > Label "added": 3 servers
-  > Label "ignored": 1 server
-- **US-B32b.** As a visitor, when I choose a file that is not one of labels, or has neither "added" nor "ignored" in it, I am told "The file is not a labels file", and my labels stay as they were.
-- **US-B60.** As a visitor, when I click **Replace labels** in that dialog, my labels are those of the file, in the table and saved in my browser, and I am told "Labels replaced".
-- **US-B33.** As a visitor, when I click **Cancel** in that dialog, or press Escape, my labels stay as they were.
 
 ### Bulk mode
 - **US-B34.** As a visitor, when I tick a server's check box, **Bulk mode (1)** and **Deselect** are above the table.
@@ -254,7 +248,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   >
   > 14 online · 16 in all
 
-  the bots listed that were online at their latest check, and all of them; then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search* and the filters (US-C7); `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Checked 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
+  the bots listed that were online at their latest check, and all of them; then **Add bot** and the link [How to create your own bot?](/#/faq). Below are the search field *Search*, the quick filters (US-E14) and the filters (US-C7); `14 bots`, the number they find, with *Refresh*; the bots as cards, 12 a page, the most recently checked first, bots checked at the same time by their names, `A` to `Z`; and under them the pages (US-C11). A bot's card shows its image, or the icon of a bot without one; its name; *Offline* in red when it was offline at its latest check; `Checked 2 hours ago`; its description, or "No description"; and **Visit**. With no bot to show, I read `0 bots`.
 - **US-C2.** As a visitor, when I click **Visit** on a bot's card, the bot's address opens in a new tab, for SimpleX to connect to it.
 - **US-C3.** As a visitor, when I click a bot's card anywhere but **Visit**, I am on the bot's page, `/#/bots/<id>` (US-C12).
 - **US-C4.** As a visitor, when I click [How to create your own bot?](/#/faq) on `/#/bots`, I am on `/#/faq` (US-A14).
@@ -290,7 +284,7 @@ The bots the catalog lists: their list and its search, a bot's own page, adding 
   - **First message**, when the catalog's checks found one: the welcome message its address gives or, without one, what it wrote first to whoever connected to it, formatted as in SimpleX (bold, italic, strikethrough, code, headings, lists, quotes, links), line breaks kept;
   - **Commands**, when it offers any: a table of each command's keyword, `/help`, and its label, `Show help`;
   - **Availability history**: a bar for each of the last 90 days, the last 45 below 768 px, green when every check of the day found it online, red when none did, half red when some did not, grey with no check, its day on hover; under it, each change of its status, the latest first, with its date and time, `Nov 25, 2026 10:00 AM`, and *Online* or *Offline*, the latest 6 of them and **Show all 7** when there are more; before its first check, "No availability data yet."
-- **US-C34.** As a visitor, when I click a link in a bot's **First message**, `[text](https://example.com)` or a bare address, the browser asks me:
+- **US-C37.** As a visitor, when I click a link in a bot's **First message**, `[text](https://example.com)` or a bare address, the browser asks me:
 
   > Open https://example.com?
 
@@ -376,7 +370,7 @@ The chat relays the catalog lists: their list, a relay's own page, adding a rela
   >
   > 9 online · 11 in all
 
-  the relays listed that were online at their latest check, and all of them; then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are its filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays match these filters", with **Clear all filters** (US-E11).
+  the relays listed that were online at their latest check, and all of them; then **Add relay** and the link [How to deploy your own relay?](/#/faq). Below are its quick filters (US-E14) and its filters (US-D6); `4 relays`, the number they find, with *Refresh* (US-D5) and **Columns** (US-D25); the table of the relays, sorted by *Checked*, the latest first; and under it **50 per page** (US-D12) and the pages (US-D13). The table has the columns *Name*, *Address*, *Status*, *Uptime 7d*, *30d*, *90d*, *Checked* and *Added*; a relay's row shows its image, or the icon of a relay without one, and its name, or `—`; its address, its first 40 characters then `…` when longer, and *Copy address*; *Online* with a green dot or *Offline* in red at its latest check; its uptime over each period, `100%`, `97%`, `85%`, grey when 100%, red when below 90%; when it was last checked and when it was added, `2 hours ago`. *Copy address* shows on the row the pointer or the keyboard's focus is on, and always on a touch screen; the table's head stays in sight as the rows scroll. With no relay to show, I read `0 relays` and "No relays match these filters", with **Clear all filters** (US-E11).
 - **US-D2.** As a visitor, when I click *Copy address* beside a relay's address in the table, the address is copied, and I am told "Address copied".
 - **US-D3.** As a visitor, when I click a relay's row anywhere but *Copy address*, I am on the relay's page, `/#/relays/<id>` (US-D14).
 - **US-D4.** As a visitor, when I click [How to deploy your own relay?](/#/faq) on `/#/relays`, I am on `/#/faq` (US-A14).
@@ -480,6 +474,8 @@ A **condition** reads as a sentence: a field, what is asked of it, and a value, 
 
 What has no value in a field, the uptime of a server with no check in the last 90 days, meets of its conditions only *is not*, *doesn't contain* and *has no data*. A change of the conditions applies at once, from the first page of the list, goes into the page's address and is what the browser remembers. In the address, `filter` holds the groups parted by `|`, the conditions of a group by `;`, and a condition's field, question and values by `:` and `,`, `filter=status:is:online;location:not:tor,i2p|label:is:added`; `filter=none` is no condition.
 
+A **quick filter** is a name and conditions, in their groups, that one click puts on the list: the servers' list has two of the website's own, and a visitor saves their own on each of the three lists. A quick filter **matches** the list when its conditions are the list's, in whatever order the groups, their conditions and their values are. A saved filter holds the conditions alone, not the sort, the page or the bots' search; each list has its own, saved in my browser, for me only, and there when I come back.
+
 ### Adding conditions
 - **US-E1.** As a visitor, when I open a list with no condition, I see **Add filter**; with some, I see each as `Status is Online` with ✕, *and* between those of a group, *or* between groups, **And** at the end of each group, and **Or** and **Clear all** at the end of the last.
 
@@ -499,3 +495,81 @@ What has no value in a field, the uptime of a server with no check in the last 9
   What I left is remembered: when I open the list again, there is still no condition.
 - **US-E10.** As a visitor, when the conditions of the servers' or the relays' list find nothing, I read `0 servers` and "No servers match these filters", with **Clear all filters**.
 - **US-E11.** As a visitor, when I click **Clear all filters**, there is no condition, and the list shows everything.
+
+### Quick filters
+- **US-E14.** As a visitor, when I open a list, I see above its conditions its quick filters, in one row that wraps: the website's own (US-E23), then those I saved, in the order I put them in:
+
+  - a saved filter is its name, cut with `…` when it does not fit (whole on hover), and *Actions for Reliable in Germany*;
+  - the quick filter that matches the list is marked as chosen;
+  - when the list has conditions and no quick filter matches them, each saved filter also has *Save current filters to Reliable in Germany*, and at the end of the row is **Save as new filter**.
+
+  A list with no quick filter and nothing to save has no such row.
+- **US-E15.** As a visitor, when I click the saved filter `Reliable in Germany` in that row, its conditions are the list's, in place of those it had.
+
+  They apply from the first page, go into the page's address and are remembered. On `/#/bots`, the search stays.
+- **US-E12.** As a visitor, when I click **Save as new filter**, a dialog opens, **Save filter**, with a field, **Name**, **Cancel**, and **Save filter**, disabled while the name is empty.
+- **US-E13.** As a visitor, when I click **Save filter** with `Reliable in Germany` in **Name**, the dialog closes, I am told "Filter saved", and the filter is the last in the row.
+
+  A name is kept without the spaces around it. Pressing Enter in **Name** does the same.
+- **US-E13b.** As a visitor, when I click **Save filter** on `/#/servers` with `reliable tor` in **Name**, the name of another quick filter of the list in another case, I am told "A filter with this name already exists" under the field, the dialog stays open, and nothing is saved.
+- **US-E18.** As a visitor, when I click *Save current filters to Reliable in Germany*, a dialog, **Replace filter**, asks me, with **Cancel** and **Replace filter**:
+
+  > The conditions saved as "Reliable in Germany" will be replaced by those of the list.
+- **US-E19.** As a visitor, when I click **Replace filter** in that dialog, the saved filter has the list's conditions, and I am told "Filter replaced".
+- **US-E25.** As a visitor, when I click *Actions for Reliable in Germany*, it opens **Move left**, **Move right**, **Rename** and **Delete**.
+
+  **Move left** is disabled for the first of my saved filters, **Move right** for the last.
+- **US-E26.** As a visitor, when I click **Move left** in *Actions for Reliable in Germany*, the filter changes places with the saved filter before it.
+- **US-E27.** As a visitor, when I click **Move right** in *Actions for Reliable in Germany*, the filter changes places with the saved filter after it.
+- **US-E16.** As a visitor, when I click **Rename** there, a dialog opens, **Rename filter**, with **Name** holding its name, **Cancel**, and **Rename**, disabled while the name is empty.
+- **US-E17.** As a visitor, when I click **Rename** in **Rename filter** with `Germany` in **Name**, the dialog closes, I am told "Filter renamed", and the filter is in its place under that name.
+
+  A name is kept without the spaces around it. Pressing Enter in **Name** does the same.
+- **US-E17b.** As a visitor, when I click **Rename** in **Rename filter** on `/#/servers` with `reliable tor` in **Name**, the name of another quick filter of the list in another case, I am told "A filter with this name already exists" under the field, and the dialog stays open.
+- **US-E20.** As a visitor, when I click **Delete** there, a dialog, **Delete filter**, asks me, with **Cancel** and **Delete filter**:
+
+  > "Reliable in Germany" will be deleted.
+- **US-E21.** As a visitor, when I click **Delete filter** in that dialog, the filter is no longer in the row, and I am told "Filter deleted"; the list's conditions stay.
+- **US-E22.** As a visitor, when I click **Cancel** in **Save filter**, **Rename filter**, **Replace filter** or **Delete filter**, or its ✕ (*Close*), or press Escape, it closes, and my saved filters stay as they were.
+
+### The website's own quick filters
+- **US-E23.** As a visitor, when I open `/#/servers`, the row of quick filters begins with **Reliable clearnet** and **Reliable Tor**.
+
+  They have no actions: they are only to click, and cannot be changed, moved or deleted. The bots' and the relays' lists have none.
+- **US-E24.** As a visitor, when I click **Reliable clearnet**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 90 days ago` and `Location is not any of 🧅 Tor +2`.
+
+  With `🧅 Tor`, it leaves out `🌿 Yggdrasil` and `🧄 I2P`. The address has `filter=status:is:online;uptime90:min:90;added:older:90;location:not:tor,yggdrasil,i2p`.
+- **US-E24b.** As a visitor, when I click **Reliable Tor**, the list's conditions are these, in place of those it had: `Status is Online`, `Uptime 90d at least 90%`, `Added more than 90 days ago` and `Location is 🧅 Tor`.
+
+  The address has `filter=status:is:online;uptime90:min:90;added:older:90;location:is:tor`.
+
+## F. Moving to another device
+How a visitor takes everything this browser keeps for them to another one, as a file: their saved filters, in their order, and the filters they last used of each list, with the bots' search, their labels, the columns they hid of the servers' and the relays' tables, and light or dark.
+
+### Export
+- **US-F1.** As a visitor, when I click **Import and export** at the bottom of any page, it opens **Export** and **Import**.
+- **US-F2.** As a visitor, when I click **Export** there, my browser saves everything it keeps for me as `simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json`.
+
+### Import
+- **US-F3.** As a visitor, when I click **Import** there and choose `simplex-catalog.asriyan.me_2026-11-25T10:00:00.000Z.json`, a dialog, **Import**, asks me, with **Cancel** and **Replace**:
+
+  > Everything saved in this browser will be replaced by the file's:
+  >
+  > Saved filters: 3
+  > Label "added": 3 servers
+  > Label "ignored": 1 server
+
+  **Saved filters** counts those of the three lists together.
+- **US-F3b.** As a visitor, when I click **Import** there and choose a file that is not an export of the catalog, I am told "The file is not an export of SimpleX Catalog", and what my browser keeps stays as it was.
+- **US-F3c.** As a visitor, when I click **Import** there and choose a file of labels alone, `simplex-catalog.asriyan.me_labels_2026-11-25T10:00:00.000Z.json`, a dialog, **Import**, asks me, with **Cancel** and **Replace**:
+
+  > The labels in this browser will be replaced by the file's:
+  >
+  > Label "added": 3 servers
+  > Label "ignored": 1 server
+
+  A file of labels alone is a JSON object with a list of servers under `added`, `ignored` or both; a label it does not have is cleared.
+- **US-F4.** As a visitor, when I click **Replace** in that dialog, what the file holds is what my browser keeps, the page I am on shows it, and I am told "Imported".
+
+  A list whose address has `filter` keeps those conditions; the file's last used filters are those of a list opened without it. With a file of labels alone, only my labels change. A file with no light or dark chosen leaves mine as it is.
+- **US-F5.** As a visitor, when I click **Cancel** in that dialog, or its ✕ (*Close*), or press Escape, what my browser keeps stays as it was.

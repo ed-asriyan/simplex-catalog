@@ -64,11 +64,10 @@
         tail?: Snippet<[T]>;
         card: Snippet<[T]>;
         bulk?: Snippet<[T[]]>;
-        menu?: Snippet;
     }
 
-    let { list, noun, state: listed, fields, first, own, status, sizes, nameOf, picked, pick, lead, name, cell, tail, card, bulk, menu }: Props = $props();
-    const { appearance } = useWebsite().ports;
+    let { list, noun, state: listed, fields, first, own, status, sizes, nameOf, picked, pick, lead, name, cell, tail, card, bulk }: Props = $props();
+    const { ports: { appearance }, replaced } = useWebsite();
 
     let columns: Column[] = $derived([
         ...own, { id: status, name: 'Status' }, ...UPTIMES, { id: 'last_check', name: 'Checked', class: 'pl-8', room: MIDDLE }, { id: 'created_at', name: 'Added', room: WIDE },
@@ -77,6 +76,10 @@
     // A table is of one list as long as it is there.
     // svelte-ignore state_referenced_locally
     let hidden = $state.raw(new Set(appearance.hiddenColumns(list)));
+    $effect(() => {
+        void $replaced;
+        hidden = new Set(appearance.hiddenColumns(list));
+    });
     let shown = $derived(columns.filter(({ id }) => !hidden.has(id)));
     const show = (id: string, on: boolean) => {
         hidden = new Set(on ? [...hidden].filter(other => other !== id) : [...hidden, id]);
@@ -113,7 +116,7 @@
 {/snippet}
 
 <Tile bind:ref={tile}>
-    <Builder {fields} groups={listed.groups} change={groups => listed.filter(groups)} />
+    <Builder {list} {fields} groups={listed.groups} change={groups => listed.filter(groups)} />
 
     <div class="mt-6 flex flex-wrap items-center gap-2 pb-2">
         {#if listed.read}<span class="text-sm" role="status"><b class="font-medium tabular-nums">{listed.total}</b> {noun}{listed.total === 1 ? '' : 's'}</span>{/if}
@@ -128,7 +131,6 @@
                     {/each}
                 </Menu.Content>
             </Menu.Root>
-            {@render menu?.()}
         </div>
     </div>
 

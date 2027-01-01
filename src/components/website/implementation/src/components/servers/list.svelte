@@ -18,7 +18,6 @@
     import { addressOf, hostOf, infoPageOf, shortHost } from './address';
     import BulkDialog from './bulk-dialog.svelte';
     import Labels from './labels.svelte';
-    import LabelsMenu from './labels-menu.svelte';
     import WorldMap from './world-map.svelte';
 
     let { route } = $props();
@@ -92,7 +91,6 @@
         <span title={chosen.length < 2 ? 'Select 2 or more servers' : undefined}><Button size="sm" class="max-md:h-11" variant="secondary" disabled={chosen.length < 2} onclick={() => { walked = chosen; walking = true; }}>Bulk mode ({chosen.length})</Button></span>
         <Button size="sm" class="max-md:h-11" variant="ghost" onclick={() => picked = new Set()}>Deselect</Button>
     {/snippet}
-    {#snippet menu()}<LabelsMenu />{/snippet}
 </TableList>
 
 <BulkDialog bind:open={walking} servers={walked} />

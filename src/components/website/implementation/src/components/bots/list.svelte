@@ -66,7 +66,7 @@
         <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input type="search" class="pl-8 max-md:h-11" placeholder="Search" aria-label="Search" value={typed ?? listed.text} oninput={event => search(event.currentTarget.value)} />
     </div>
-    <Builder fields={botFields} groups={listed.groups} change={groups => listed.filter(groups)} />
+    <Builder list="bots" fields={botFields} groups={listed.groups} change={groups => listed.filter(groups)} />
 
     <div class="mt-6 flex min-h-8 items-center pb-2">
         {#if listed.read}<span class="text-sm" role="status"><b class="font-medium tabular-nums">{listed.total}</b> bot{listed.total === 1 ? '' : 's'}</span>{/if}
