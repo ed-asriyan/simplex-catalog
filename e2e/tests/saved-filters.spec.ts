@@ -2,12 +2,15 @@
 // and what can be done with them.
 //
 // A saved filter is its browser's, and each test has a browser of its own: it saves what it needs. The tests use what
-// the database starts with.
+// the database starts with, and of its servers only those with no uptime: an uptime moves with the time, and the
+// screenshots show the rows.
 import { expect, test, type Page } from '@playwright/test';
 import { expectConditions, filterBy, filterInAddress, filters, found, looks, messages, open, rows, type Masked } from '../harness/site';
 
-/** A server offline at its latest check, months ago, and one online until 4 days ago. */
-const [DEAD, LAPSED] = ['dead.server.xyz', 'xftp.example.com'];
+/** A server offline at its latest check, months ago, so with no uptime, and one never checked. */
+const [DEAD, UNCHECKED] = ['dead.server.xyz', 'statusless.server.xyz'];
+/** What both have in their hosts. */
+const BOTH = 'server.xyz';
 const [CLEARNET, TOR] = ['Reliable clearnet', 'Reliable Tor'];
 const PRESETS = [CLEARNET, TOR];
 const TAKEN = 'A filter with this name already exists';
@@ -57,12 +60,12 @@ async function host(page: Page, text: string) {
   await filterBy(page, 'Add filter', { field: 'Host', typed: text });
 }
 
-/** Saves the filters `Dead` and `Lapsed` of the servers; the list is left with the conditions of `Lapsed`. */
+/** Saves the filters `Dead` and `Unchecked` of the servers; the list is left with the conditions of `Unchecked`. */
 async function two(page: Page) {
   await list(page);
   await save(page, 'Dead');
-  await host(page, LAPSED);
-  await save(page, 'Lapsed');
+  await host(page, UNCHECKED);
+  await save(page, 'Unchecked');
 }
 
 const masked = (page: Page): Masked[] => {
@@ -98,10 +101,10 @@ test('the bots and the relays have no row until there is something to save, and 
 // US-E14
 test('a saved filter is in the row with its actions, marked when its conditions are the list\'s, and offers to take the others', async ({ page }) => {
   await two(page);
-  await reads(page, [...PRESETS, 'Dead', 'Actions for Dead', 'Lapsed*', 'Actions for Lapsed']);
-  await host(page, 'example');
+  await reads(page, [...PRESETS, 'Dead', 'Actions for Dead', 'Unchecked*', 'Actions for Unchecked']);
+  await host(page, BOTH);
   await reads(page, [
-    ...PRESETS, 'Dead', 'Save current filters to Dead', 'Actions for Dead', 'Lapsed', 'Save current filters to Lapsed', 'Actions for Lapsed', 'Save as new filter',
+    ...PRESETS, 'Dead', 'Save current filters to Dead', 'Actions for Dead', 'Unchecked', 'Save current filters to Unchecked', 'Actions for Unchecked', 'Save as new filter',
   ]);
   await quiet(page);
   await looks(page, 'quick-filters', masked(page));
@@ -156,7 +159,7 @@ test('on the bots a saved filter leaves the search as it is', async ({ page }) =
 test('a saved filter is there when the visitor comes back, on its own list, and in no other browser', async ({ page, browser }) => {
   await two(page);
   await list(page, 'servers', 'none');
-  await reads(page, [...PRESETS, 'Dead', 'Actions for Dead', 'Lapsed', 'Actions for Lapsed']);
+  await reads(page, [...PRESETS, 'Dead', 'Actions for Dead', 'Unchecked', 'Actions for Unchecked']);
   await list(page, 'relays', 'none');
   await expect(quick(page)).toHaveCount(0);
   const other = await browser.newPage();
@@ -191,7 +194,7 @@ test('a filter saved is the last in the row, its name without the spaces around 
   await expect(dialog(page, 'Save filter')).toBeHidden();
   await told(page, 'Filter saved');
   await reads(page, [...PRESETS, 'Reliable in Germany*', 'Actions for Reliable in Germany']);
-  await host(page, LAPSED);
+  await host(page, UNCHECKED);
   await saveNew(page).click();
   await field(page).fill('Alpha');
   await field(page).press('Enter');
@@ -202,7 +205,8 @@ test('a filter saved is the last in the row, its name without the spaces around 
 test('a name another quick filter of the list has, in any case, is refused, and nothing is saved', async ({ page }) => {
   await list(page);
   await save(page, 'Dead');
-  await host(page, LAPSED);
+  await host(page, UNCHECKED);
+  await quiet(page);
   for (const name of ['reliable tor', 'DEAD']) {
     await saveNew(page).click();
     await field(page).fill(name);
@@ -220,7 +224,7 @@ test('a name another quick filter of the list has, in any case, is refused, and 
 // US-E18, US-E19
 test('Save current filters to a saved filter asks, and Replace filter gives it the list\'s conditions', async ({ page }) => {
   await two(page);
-  await host(page, 'example');
+  await host(page, BOTH);
   await quiet(page);
   await saveTo(page, 'Dead').click();
   const asked = dialog(page, 'Replace filter');
@@ -231,9 +235,9 @@ test('Save current filters to a saved filter asks, and Replace filter gives it t
   await expect(asked).toBeHidden();
   await told(page, 'Filter replaced');
   await expect(button(page, 'Dead')).toHaveAttribute('aria-pressed', 'true');
-  await button(page, 'Lapsed').click();
+  await button(page, 'Unchecked').click();
   await button(page, 'Dead').click();
-  await expectConditions(page, ['Host contains example']);
+  await expectConditions(page, [`Host contains ${BOTH}`]);
 });
 
 // ---- A saved filter's actions
@@ -248,7 +252,7 @@ test('Actions for a saved filter: Move left, Move right, Rename, Delete, the fir
   await expect(item(page, 'Move right')).toBeEnabled();
   await looks(page, 'filter-actions', masked(page), true);
   await page.keyboard.press('Escape');
-  await actions(page, 'Lapsed').click();
+  await actions(page, 'Unchecked').click();
   await expect(item(page, 'Move left')).toBeEnabled();
   await expect(item(page, 'Move right')).toBeDisabled();
 });
@@ -256,19 +260,19 @@ test('Actions for a saved filter: Move left, Move right, Rename, Delete, the fir
 // US-E26, US-E27
 test('Move left and Move right change a saved filter\'s place with the one beside it, and it stays so', async ({ page }) => {
   await two(page);
-  await host(page, 'example');
+  await host(page, BOTH);
   await save(page, 'Third');
   const order = (...names: string[]) => expect(quick(page).getByRole('button', { name: /^Actions for / })).toHaveCount(names.length).then(() => expect
     .poll(() => quick(page).getByRole('button', { name: /^Actions for / }).evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')!.replace('Actions for ', ''))))
     .toEqual(names));
   await actions(page, 'Third').click();
   await item(page, 'Move left').click();
-  await order('Dead', 'Third', 'Lapsed');
+  await order('Dead', 'Third', 'Unchecked');
   await actions(page, 'Dead').click();
   await item(page, 'Move right').click();
-  await order('Third', 'Dead', 'Lapsed');
+  await order('Third', 'Dead', 'Unchecked');
   await list(page, 'servers', 'none');
-  await order('Third', 'Dead', 'Lapsed');
+  await order('Third', 'Dead', 'Unchecked');
 });
 
 // US-E16, US-E17
@@ -288,7 +292,7 @@ test('Rename asks for the name, holding the one it has, and keeps the filter in 
     else await field(page).press('Enter');
     await expect(asked).toBeHidden();
     await told(page, 'Filter renamed');
-    await reads(page, [...PRESETS, to, `Actions for ${to}`, 'Lapsed*', 'Actions for Lapsed']);
+    await reads(page, [...PRESETS, to, `Actions for ${to}`, 'Unchecked*', 'Actions for Unchecked']);
   }
 });
 
@@ -296,7 +300,7 @@ test('Rename asks for the name, holding the one it has, and keeps the filter in 
 test('Rename to a name another quick filter of the list has, in any case, is refused', async ({ page }) => {
   await two(page);
   await quiet(page);
-  await actions(page, 'Lapsed').click();
+  await actions(page, 'Unchecked').click();
   await item(page, 'Rename').click();
   const asked = dialog(page, 'Rename filter');
   await looks(page, 'rename-filter', masked(page), true);
@@ -307,24 +311,24 @@ test('Rename to a name another quick filter of the list has, in any case, is ref
     await expect(asked).toBeVisible();
   }
   await asked.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(button(page, 'Lapsed')).toBeVisible();
+  await expect(button(page, 'Unchecked')).toBeVisible();
 });
 
 // US-E20, US-E21
 test('Delete asks, and Delete filter removes the saved filter and leaves the list\'s conditions', async ({ page }) => {
   await two(page);
   await quiet(page);
-  await actions(page, 'Lapsed').click();
+  await actions(page, 'Unchecked').click();
   await item(page, 'Delete').click();
   const asked = dialog(page, 'Delete filter');
-  await expect(asked).toContainText('"Lapsed" will be deleted.');
+  await expect(asked).toContainText('"Unchecked" will be deleted.');
   await expect(asked.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
   await looks(page, 'delete-filter', masked(page), true);
   await asked.getByRole('button', { name: 'Delete filter', exact: true }).click();
   await expect(asked).toBeHidden();
   await told(page, 'Filter deleted');
-  await expect(button(page, 'Lapsed')).toHaveCount(0);
-  await expectConditions(page, [`Host contains ${LAPSED}`]);
+  await expect(button(page, 'Unchecked')).toHaveCount(0);
+  await expectConditions(page, [`Host contains ${UNCHECKED}`]);
   await list(page, 'servers', 'none');
   await reads(page, [...PRESETS, 'Dead', 'Actions for Dead']);
 });
@@ -332,7 +336,7 @@ test('Delete asks, and Delete filter removes the saved filter and leaves the lis
 // US-E22
 test('Cancel, ✕ or Escape close a dialog of a saved filter, and the saved filters stay', async ({ page }) => {
   await two(page);
-  await host(page, 'example');
+  await host(page, BOTH);
   const opened: [string, () => Promise<void>][] = [
     ['Save filter', () => saveNew(page).click()],
     ['Rename filter', async () => { await actions(page, 'Dead').click(); await item(page, 'Rename').click(); }],
@@ -386,7 +390,7 @@ test.describe('on a phone', () => {
   // US-E14
   test('the quick filters wrap in the width of the screen', async ({ page }) => {
     await two(page);
-    await host(page, 'example');
+    await host(page, BOTH);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await quiet(page);
     await looks(page, 'quick-filters-phone', [[page.getByRole('main').getByRole('time'), '10em'], [page.getByRole('button', { name: /^\d+ (online|on Tor|countries)$/ }), '6em']]);
